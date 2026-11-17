@@ -141,9 +141,10 @@ Then `npm run crawl -- sync-comps` (the `comps` table still holds 4 rows while s
   defining trait). Draven Fast 9: 355 games, **8.14% pick, 4.13 avg place, 55.8% top-4,
   23.7% win**. With one comp, most of the lobby is unclassified by construction — that share is
   the honest limit of a single-comp catalogue, not a crawler fault.
-- **Throughput:** ~65 matches/min on the development key's 100-requests/2-minutes ceiling, so
-  20k matches is about 5 hours. A pilot of that size needs `npm run crawl -- run` left running,
-  or a production key.
+- **Throughput:** ~30–33 requests/min on the development key, which is its 100-requests/2-minute
+  ceiling at the default 65% budget. The ~65 matches/min quoted here originally was wrong (it
+  exceeded the key's own quota); a whole EUW Master 72 h window is now measured at ~4–5k matches,
+  not 20k — see §4d.
 - **Not visible on the deployed site yet:** no Postgres in the deployment, so pages still read the
   curated snapshot and say "collecting data". These numbers are local until hosted Postgres
   exists.
@@ -181,6 +182,50 @@ Then `npm run crawl -- sync-comps` (the `comps` table still holds 4 rows while s
   match/board/classified-game counts, so a rotated secret or an unaggregated database is visible
   without opening a page. It is `no-store` and carries no connection details.
 
+
+## 4d. Whole-ladder discovery measurement (2026-11-17)
+
+First run against the **whole EUW apex pool** rather than a capped slice. Config:
+`CRAWL_SEED_TIERS=challenger,grandmaster,master`, `CRAWL_SEED_MAX_PLAYERS=12000`, 65% of the
+development quota, 72 h discovery window, 100 ids per player. Target: the local
+`teefftee_rehearsal` Postgres, not Neon. Numbers below were recorded mid-pass, at
+1,105/10,176 players processed.
+
+- **Ladder:** 300 challenger + 600 grandmaster + **9,276 master** = **10,176 players**, seeded
+  in 7 s (3 requests). The 12,000 cap was not hit, so nothing was truncated. Master has grown
+  from the 9,145 in the earlier logs.
+- **Discovery:** one request per player, measured at **33.4 players/min**. At 1,105 players the
+  queue held **2,592 unique match ids**, 0 failures and no 401 — **2.35 ids per player**.
+- **The queue saturates.** A TFT lobby holds 8 players drawn from the same ladder, so each new
+  player mostly re-finds matches already queued. Fitting `captured(n) = M·(1 − (1 − n/N)^8)`
+  with `N = 10,176` to five checkpoints (585→1,465, 780→1,837, 910→2,141, 975→2,279,
+  1,105→2,592) gives **M ≈ 3,900–4,300**, drifting upward as lobbies containing non-tracked
+  players appear. A whole EUW Master **72 h corpus is ~4,000–5,000 matches (~32–40k boards)**.
+- **Retraction.** The earlier planning estimate of **~20k matches per 72 h for this ladder is
+  wrong and must not be quoted**. It assumed each player's games were disjoint; 8-way lobby
+  overlap means 10k players discover ~4–5k matches, and the last 10% of the corpus costs 4×
+  the requests of the first 90%. The blueprint's "~20k–80k matches/day" for KR+EUW
+  challenger/grandmaster is a different, unmeasured scope — it is not evidence for this one.
+- **Storage, measured on the production corpus (9,914 matches):** **64.5 KB per match**
+  including indexes — `matches` 8.3 KB (raw jsonb 7.3 KB), `participants` 2.6 KB,
+  `participant_units` 23.8 KB, `participant_traits` 29.8 KB, `participant_augments` 0 (set-18
+  payloads carry no `augments` key, D13). So the real ~4.5k queue is **~290 MB** and 20k would
+  have been ~1.3 GB; production Neon is already 655 MB. Trait and unit rows are 83% of it, so
+  pruning `matches.raw` saves little.
+- **Fetch cost:** one request per match at the same budget, so ~4.5k matches is **~2.2–2.6 h**,
+  not the ~11 h the 20k figure implied. Discovery (5.1 h) + fetch (2.3 h) fits inside one 24 h
+  development key; `names` (a second 10,176 requests, ~5.2 h) is the job that would need
+  another key.
+- **Coverage curve for a cheaper rotation.** 90% of the corpus needs
+  `1 − (1 − n/N)^8 = 0.90` → **n ≈ 2,550 players (25% of the ladder, ~78 min of discovery)**;
+  80% needs ~1,850 (~56 min), 95% needs ~3,200 (~95 min), 99% needs ~4,450 (~2.2 h). The full
+  ladder buys the last 10% for 4× the requests. If lobbies average 7 tracked players instead of
+  8, the 90% point moves to ~2,850 — still under 90 minutes. Caveat: `seed` truncates in the
+  ladder endpoint's returned order, which Riot does not document, so a capped seed is not a
+  random sample; stratify by LP if the corpus must represent the whole tier.
+
+Re-running the 90% rotation daily keeps a 72 h window fresh: ~2,550 discovery requests plus the
+~1,000–1,400 matches played since the previous rotation, i.e. **about 2 h/day instead of 5+**.
 
 ## 5. What I still need from you
 1. **A domain.** `TeeFFTee` is a name, not a URL. Everything canonical — sitemap, metadata,
