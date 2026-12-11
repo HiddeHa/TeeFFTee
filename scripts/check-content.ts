@@ -21,6 +21,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { comps } from "../src/content/comps";
+import { set19UnitIds } from "../src/content/set-19-catalogue";
 import {
   set19CostCurve,
   set19PrismaticTraits,
@@ -78,7 +79,13 @@ async function main(): Promise<void> {
   }
 
   for (const comp of published) {
-    const units = new Set((catalogue.sets[String(comp.setNumber)] ?? []).map((row) => row.id));
+    // Set 19 has no loaded catalogue yet, so a board is checked against the ids
+    // its published roster defines. Item ids cannot be checked until the set's
+    // item list exists — an unchecked id renders as a raw id, never as a guess.
+    const units =
+      comp.setNumber === 19
+        ? set19UnitIds()
+        : new Set((catalogue.sets[String(comp.setNumber)] ?? []).map((row) => row.id));
     const items = new Set(
       (catalogue.items?.[String(comp.setNumber)] ?? []).map((row) => row.id),
     );

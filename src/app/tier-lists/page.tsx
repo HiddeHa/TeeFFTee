@@ -184,9 +184,9 @@ export default async function TierListsPage() {
           <div className="mt-4 max-w-2xl">
             <DataNote>
               The unit pool is the Set 19 reveal roster. Item cards are the shared
-              completed/component list from 18.6, and augments are empty until the 19.1
-              catalogue exists — Set 19-only items, emblems and augments are not invented
-              here.
+              completed/component list from 18.6, and augments stay empty until the Set 19
+              catalogue is loaded — Set 19-only items, emblems and augments are not
+              invented here.
             </DataNote>
           </div>
         ) : null}

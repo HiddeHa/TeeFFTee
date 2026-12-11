@@ -54,15 +54,17 @@ test("the header moves between the main pages", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Teambuilder" })).toBeVisible();
 });
 
-test("the meta page stays open with an honest empty Set 19 state", async ({ page }) => {
+test("the meta page lists the published Set 19 comps and keeps Set 18 archived", async ({
+  page,
+}) => {
   await page.goto("/meta");
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Meta");
-  await expect(page.getByText(/No Set 19 comps are published yet/).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "reference pages" })).toHaveAttribute(
-    "href",
-    "/set-19",
-  );
+  // The empty-state copy is gone because twelve comps are published.
+  await expect(page.getByText(/No Set 19 comps are published yet/)).toHaveCount(0);
+  await expect(page.locator('a[href="/meta/full-ionic-spark"]').first()).toBeVisible();
+  await expect(page.locator('a[href="/meta/hyperpop-reroll"]').first()).toBeVisible();
+  await expect(page.locator('a[href="/meta/goth-baddie"]').first()).toBeVisible();
   // Set 18 comps are archived in content, not rendered under a Set 19 header.
   expect(await page.locator('a[href="/meta/riftbeast-brambleback"]').count()).toBe(0);
 
@@ -84,8 +86,10 @@ test("the stats page surfaces data health, or says the crawler is not attached",
   // This suite runs without DATABASE_URL on purpose: the block must admit that
   // instead of printing a zero match count as if it were measured.
   await expect(page.getByText(/No crawler database is attached here/)).toBeVisible();
-  await expect(page.getByText(/No Set 19 comps are published yet, so this table is empty/)).toBeVisible();
-  await expect(page.locator("tbody tr")).toHaveCount(0);
+  // Comps are published, so the table has rows even with no crawl sample: every
+  // measured column shows a dash rather than a zero.
+  await expect(page.locator("tbody tr").first()).toBeVisible();
+  await expect(page.locator('a[href="/meta/renata-guards"]').first()).toBeVisible();
 });
 
 test("the lab page states that it needs the crawl corpus", async ({ page }) => {
@@ -347,12 +351,15 @@ test("every Set 19 cross-link fragment resolves on its target page", async ({ pa
   }
 });
 
-test("the comp stats table waits for Set 19 comps instead of showing Set 18 rows", async ({ page }) => {
+test("the comp stats table lists Set 19 comps and no Set 18 rows", async ({ page }) => {
   await page.goto("/meta/stats");
 
-  await expect(page.locator("tbody tr")).toHaveCount(0);
-  await expect(page.getByText(/No Set 19 comps are published yet/).first()).toBeVisible();
-  // The view switch still works; only the rows are absent.
+  await expect(page.locator("tbody tr").first()).toBeVisible();
+  await expect(page.locator('a[href="/meta/prodigy-malzahar"]').first()).toBeVisible();
+  await expect(page.getByText(/No Set 19 comps are published yet/)).toHaveCount(0);
+  // A Set 18 archive comp has no row under a Set 19 header.
+  expect(await page.locator('a[href="/meta/riftbeast-brambleback"]').count()).toBe(0);
+  // The view switch still works.
   await page.getByRole("navigation", { name: "View" }).getByRole("link", { name: "Board" }).click();
   await expect(page).toHaveURL(/\/meta$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Meta");

@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import catalogue from "@/content/catalogue.json";
+import { set19UnitIndex } from "@/content/set-19-catalogue";
 import { getDb } from "@/db/client";
 import { units } from "@/db/schema";
 
@@ -111,6 +112,12 @@ export async function loadUnitCatalogue(setNumber: number): Promise<UnitIndex | 
       })
       .from(units)
       .where(eq(units.setNumber, setNumber));
+
+    // A set the crawler has not loaded yet has no rows: that is not an outage,
+    // and for Set 19 it is the normal state until Community Dragon publishes the
+    // set. Fall back to the derived roster index so a board resolves to a
+    // champion name and a portrait instead of a raw `SET19_` id.
+    if (rows.length === 0) return snapshotIndex(setNumber) ?? set19UnitIndex();
 
     const index: UnitIndex = new Map();
     for (const row of rows) {

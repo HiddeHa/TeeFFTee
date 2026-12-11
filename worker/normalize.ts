@@ -3,6 +3,7 @@ import { patches } from "../src/content/patches";
 import { config } from "./config";
 import { db } from "./db";
 import type { TftMatchDto, TftParticipantDto, TftUnitDto } from "./riot-types";
+import { canonicalSet19ItemId, canonicalSet19UnitId } from "./set19-ids";
 
 /**
  * Payload → rows.
@@ -162,6 +163,20 @@ export function normalizeMatch(
     if (participant) participants.push(participant);
   }
   if (participants.length === 0) return null;
+
+  // Set 19's live payload names units `DA_Galio19`; the comps and the fallback
+  // catalogue name the same champion `SET19_galio`. Translate once, at write
+  // time, so assignment and every page read the same id.
+  if (setNumber === 19) {
+    for (const participant of participants) {
+      for (const unit of participant.units) {
+        unit.unitId = canonicalSet19UnitId(unit.unitId);
+        unit.item0 = unit.item0 === null ? null : canonicalSet19ItemId(unit.item0);
+        unit.item1 = unit.item1 === null ? null : canonicalSet19ItemId(unit.item1);
+        unit.item2 = unit.item2 === null ? null : canonicalSet19ItemId(unit.item2);
+      }
+    }
+  }
 
   const gameDatetime =
     typeof info.game_datetime === "number" && Number.isFinite(info.game_datetime)

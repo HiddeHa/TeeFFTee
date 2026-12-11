@@ -1,9 +1,9 @@
 /**
  * SET 19 — PRISMATIC TOUR
  *
- * This is the one page on the site about a set that is not live yet, so it follows
- * a stricter rule than the rest: every claim carries where it came from, and
- * nothing is inferred from a leak or a datamine. Statuses, rendered differently:
+ * Riot's reveal pre-dates the set's launch, so this page follows a stricter rule
+ * than the rest: every claim carries where it came from, and nothing is inferred
+ * from a leak or a datamine. Statuses, rendered differently:
  *
  *   "riot"      — stated by Riot in a dev post, patch note, schedule or their own video.
  *   "devdrop"   — shown in Riot's 15 November Dev Drop, read here through a
@@ -877,9 +877,9 @@ export const set19Unknowns: Unknown[] = [
       "350+ augments including 6 hero augments is the count. The pool itself, and what the reworked Blue Buff, Crownguard and Rabadon's Deathcap do now, is not something to transcribe from a teaser.",
   },
   {
-    topic: "Whether this site will have Set 19 comps on day one",
+    topic: "How the set actually plays on the live ladder",
     why:
-      "No. See below — comps and tier lists here are built from crawled Challenger and Grandmaster boards, and on day one there are none.",
+      "Riot's reveal describes the set; only ranked games show which boards work. This site's crawl has no Set 19 sample yet, so the tier list keeps its pre-launch letters and says “collecting data” until it does.",
   },
 ];
 

@@ -61,7 +61,7 @@ without it.
 | Route | State |
 |---|---|
 | `/` | Home: current patch, top comps, meta read teaser, coaching band |
-| `/meta` | Meta tier list by consensus letter, every source's letter printed beside it (`/comps` redirects here) |
+| `/meta` | Meta tier list by consensus letter, every source's letter printed beside it and marked as the pre-launch read (`/comps` redirects here) |
 | `/meta/stats` | Every measured column per comp in one table: consensus, board cost, crawl sample, Wilson floor |
 | `/meta/[slug]` | Comp detail: board, stats, leveling, augments, matchups, your notes, inline CTA |
 | `/ainalyses` | Pattern mining over the crawled boards: units, the unit pairs and three-unit cores played together, items, popular and best-finishing item × unit pairings, traits — read from a snapshot `crawl -- patterns` materialises |
@@ -85,8 +85,10 @@ without it.
 
 ## Content and the placeholder flag
 
-The shipped content is real: ten Set 18 comps with their guides, the 18.6 patch
+The shipped content is real: twelve Set 19 comps with their guides, the 19.1 patch
 entry, prices, the author block and the contact address (docs/decisions.md D3–D6).
+The comp letters are the 24 November 2026 pre-launch read and say so on every card;
+they have not been re-read against live tier lists since the set launched.
 So [src/content/flags.ts](src/content/flags.ts) has `PLACEHOLDER_CONTENT = false` and
 no banner renders.
 
@@ -110,6 +112,39 @@ npm run db:generate   # after editing the schema
 npm run db:migrate    # apply to DATABASE_URL
 npm run db:studio     # browse
 ```
+
+#### Keeping the database under the size limit
+
+A crawled match costs **about 64 KB** with indexes — 29 KB of traits, 24 KB of
+units, 8 KB of raw payload, 3 KB of participants. A 1 GB Neon database therefore
+holds about 15,000 matches, which is roughly one set. The raw rows of a set the
+site no longer reads are what fill it; the derived tables (`comp_stats`,
+`board_patterns`) are under 1 MB together and are kept.
+
+```bash
+npm run db:prune -- --set 18              # dry run: counts and sizes, deletes nothing
+npm run db:prune -- --set 18 --apply      # delete that set's raw rows
+npm run db:prune -- --set 18 --apply --vacuum   # then hand the space back
+```
+
+The script refuses to prune the set `site.setNumber` points at, and the dry run
+is the default. Two further reductions need a normalizer change, not a cleanup:
+skip `participant_traits` rows with `tier_current = 0` (34% of that table, and no
+query reads them), and store unit and trait ids as small integers rather than
+text (the trait primary-key index alone is 267 MB).
+
+At the 1 GB project limit a `DELETE` cannot run at all: it writes a log record
+for every row, and Neon counts that against the same limit. The failure is
+"could not extend file because project size limit ... has been exceeded". Empty
+the raw tables instead, and keep the derived ones:
+
+```sql
+truncate table matches cascade;                 -- cascades to participants
+truncate table participant_augments, participant_traits, participant_units;
+```
+
+That removes every set's raw rows, not one set's, and the queue rows that point
+at them are cancelled so the crawler does not fetch them again.
 
 ### Where the numbers come from
 
@@ -520,9 +555,12 @@ Deployed: production and preview both serve the current build from Freebuff Site
 (above).
 
 Not yet done: there is no Riot **production** key yet (development keys expire every
-24 h), so the crawl only advances while one is supplied; Set 19 has no crawled
-boards until it launches, and every stats page stays on Set 18 until then. Sign in
-with Freebuff is wired but nothing is gated behind an account yet.
+24 h), and the development key in `.env` has expired. Set 19 launched on
+2 December 2026, but the raw corpus is empty — Set 18's rows were removed on
+11 December 2026 to free the database — so every stats page shows "collecting
+data" and the tier letters remain the pre-launch read. A new key plus
+`npm run crawl -- once && npm run crawl -- aggregate` starts the Set 19 sample.
+Sign in with Freebuff is wired but nothing is gated behind an account yet.
 
 ## License
 

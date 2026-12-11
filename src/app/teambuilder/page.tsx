@@ -104,9 +104,9 @@ export default async function TeamBuilderPage({ searchParams }: { searchParams: 
             <DataNote>
               Champions, costs and traits are the Set 19 reveal roster, and the portraits are
               the set's own unit art from the 19.0 files. The item palette is the shared
-              completed/component list from 18.6 until Riot ships the 19.1 catalogue; Set
-              19-only items and emblems appear once that load exists. Nothing is invented to
-              fill the gap.
+              completed/component list from 18.6 until Community Dragon ships the Set 19
+              catalogue; Set 19-only items and emblems appear once that load exists. Nothing
+              is invented to fill the gap.
             </DataNote>
           </div>
         ) : null}

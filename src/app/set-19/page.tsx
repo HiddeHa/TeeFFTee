@@ -30,7 +30,7 @@ export const revalidate = 3_600;
 export const metadata: Metadata = {
   title: `Set ${set19.number}: ${set19.name}`,
   description:
-    "What Riot has actually confirmed about TFT Set 19, Prismatic Tour — the 19.1 dates, the Dev Drop's 94 champions and five Prismatic traits, returning champion unlocks, and what is still unpublished.",
+    "TFT Set 19, Prismatic Tour, is live. The 19.1 dates, Riot's 94 champions, the 47 traits and five Prismatic traits, the returning champion unlocks, and what is still unpublished.",
   alternates: { canonical: "/set-19" },
 };
 
@@ -113,7 +113,7 @@ export default async function Set19Page() {
             {isLive ? `Live since ${set19.launchDate}` : `Launches ${set19.launchDate}`}
           </span>
           <span className="chip">Patch {set19.patch}</span>
-          <span className="chip">PBE ~{set19.pbeDate}</span>
+          {isLive ? null : <span className="chip">PBE ~{set19.pbeDate}</span>}
           <span className="chip">94 champions</span>
           <span className="chip">5 Prismatic traits</span>
           <span className="chip">{set19.nextPatch} on {set19.nextPatchDate}</span>
@@ -216,9 +216,9 @@ export default async function Set19Page() {
       </section>
 
       <section className="mt-12">
-        <h2 className="text-xl font-semibold">What is still unpublished</h2>
+        <h2 className="text-xl font-semibold">What is still missing</h2>
         <p className="mt-1 text-xs text-muted">
-          Shorter than it was yesterday, and still the part that decides whether any of this is
+          Shorter than it was in November, and still the part that decides whether any of this is
           playable. A page that lists only the known half reads as complete.
         </p>
 

@@ -16,11 +16,10 @@ import { seedComps, startHarness, type Harness } from "./database";
  *   2. **The dates.** `/api/health` dates the crawl and the aggregate separately,
  *      which is what makes a stopped crawler visible.
  *
- * The measured *pages* (a comp's numbers on the tier list, risers and fallers per
- * patch) cannot be asserted here while Set 19 has no published comps — there is
- * no page that renders a seeded row. `stats-source.db.spec.ts` covers the SQL
- * those pages read, and the tier-list version of these assertions returns with
- * the first Set 19 comps on 2 December.
+ * Set 19 comps are published, but the rows seeded here belong to Set 18, so the
+ * pages can only prove the gate: a Set 19 card renders, and neither archived
+ * comp's seeded numbers appear. `stats-source.db.spec.ts` covers the SQL those
+ * pages read.
  */
 
 const PG_PORT = Number(process.env.E2E_PG_PORT ?? 55441);
@@ -125,28 +124,29 @@ test.describe("measured rows under the Set 19 surface", () => {
     const response = await page.goto(`${harness.origin}/meta`);
     expect(response?.status()).toBe(200);
 
-    // The database answered and holds rows for these two comps…
-    await expect(page.getByText(/not being seeded with Set 18 boards/)).toBeVisible();
+    // The database answered and holds rows for two Set 18 comps…
+    await expect(page.locator('a[href="/meta/full-ionic-spark"]').first()).toBeVisible();
 
-    // …and neither of them is presented as part of the current set.
+    // …and neither archived comp is presented as part of the current set.
     expect(await page.locator(`a[href="/meta/${RISER}"]`).count()).toBe(0);
     expect(await page.locator(`a[href="/meta/${FALLER}"]`).count()).toBe(0);
   });
 
-  test("/meta/stats stays empty rather than showing an archive set's numbers", async ({ page }) => {
+  test("/meta/stats lists Set 19 comps rather than an archive set's numbers", async ({
+    page,
+  }) => {
     test.skip(!harness?.ready, "Docker is unavailable, so there is no populated database.");
 
     const response = await page.goto(`${harness.origin}/meta/stats`);
     expect(response?.status()).toBe(200);
 
-    await expect(
-      page.getByText(/No Set 19 comps are published yet, so this table is empty/),
-    ).toBeVisible();
+    await expect(page.locator('a[href="/meta/prodigy-malzahar"]').first()).toBeVisible();
 
-    // No comps means no table at all: there is nowhere for an archive set's
-    // numbers, or a fabricated 0.0%, to appear.
-    await expect(page.locator("table")).toHaveCount(0);
+    // The table exists because Set 19 comps do; what it must not contain is a
+    // row for either archive comp whose seeded numbers are in this database.
+    await expect(page.locator("table").first()).toBeVisible();
     await expect(page.locator(`a[href="/meta/${RISER}"]`)).toHaveCount(0);
+    await expect(page.locator(`a[href="/meta/${FALLER}"]`)).toHaveCount(0);
   });
 
   test("/api/health dates the aggregate and reports the absent crawl honestly", async ({

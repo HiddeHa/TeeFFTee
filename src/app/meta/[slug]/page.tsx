@@ -125,7 +125,12 @@ export default async function CompPage({ params }: { params: Params }) {
             {comp.summary}
           </p>
           <div className="mt-3 flex flex-wrap gap-1.5">
-            <span className="chip">Patch {comp.patch}</span>
+            <span
+              className="chip"
+              title="The tier letter comes from the 24 November 2026 pre-launch read; the patch is the one this board is played on"
+            >
+              Patch {comp.patch}
+            </span>
             <span className="chip">{comp.playstyle}</span>
             <span className="chip">{comp.difficulty}</span>
             <span className="chip">Tier {comp.tier}</span>

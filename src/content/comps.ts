@@ -1,3 +1,4 @@
+import { set19Comps } from "./comps-set-19";
 import type { Comp } from "./types";
 
 /**
@@ -24,7 +25,7 @@ import type { Comp } from "./types";
  *  - Numbers in the notes are measurements from our own crawl, dated and scoped in
  *    the sentence that uses them. Nothing else is presented as measured.
  */
-export const comps: Comp[] = [
+const set18Comps: Comp[] = [
   {
     slug: "riftbeast-brambleback",
     name: "Riftbeast Brambleback",
@@ -1086,3 +1087,11 @@ export const comps: Comp[] = [
     updatedAt: "2026-11-13",
   },
 ];
+
+/**
+ * The public catalogue: Set 18 as the archive, Set 19 as the live set.
+ *
+ * `listComps` filters on `site.setNumber`, so which half of this array a reader
+ * sees is a content edit, not a deploy.
+ */
+export const comps: Comp[] = [...set18Comps, ...set19Comps];

@@ -1,5 +1,3 @@
-import { eq } from "drizzle-orm";
-
 import catalogue from "@/content/catalogue.json";
 import { getDb } from "@/db/client";
 import { items } from "@/db/schema";
@@ -47,8 +45,12 @@ const SNAPSHOT = catalogue as unknown as CatalogueFile;
 let warnedAboutDatabase = false;
 
 function snapshotIndex(setNumber: number): ItemIndex | null {
-  const rows = SNAPSHOT.items?.[String(setNumber)];
-  if (!rows || rows.length === 0) return null;
+  const own = SNAPSHOT.items?.[String(setNumber)] ?? [];
+  // Item ids are global: when the requested set has no snapshot of its own (Set
+  // 19, while Community Dragon has no tree for it), the shared items still
+  // resolve. An id no set knows stays unresolved.
+  const rows = own.length > 0 ? own : Object.values(SNAPSHOT.items ?? {}).flat();
+  if (rows.length === 0) return null;
 
   const index: ItemIndex = new Map();
   for (const row of rows) {
@@ -69,6 +71,10 @@ export async function loadItemCatalogue(setNumber: number): Promise<ItemIndex | 
   }
 
   try {
+    // Not filtered by set on purpose. Item ids are global, and a set with no
+    // catalogue load would otherwise resolve nothing: Set 19's live boards shipped
+    // with an empty item index and every slot printed its raw `DA_` id. Ordered by
+    // set so the newest row wins for a shared id.
     const rows = await db
       .select({
         itemId: items.itemId,
@@ -77,7 +83,7 @@ export async function loadItemCatalogue(setNumber: number): Promise<ItemIndex | 
         imageUrl: items.imageUrl,
       })
       .from(items)
-      .where(eq(items.setNumber, setNumber));
+      .orderBy(items.setNumber);
 
     const index: ItemIndex = new Map();
     for (const row of rows) {

@@ -14,7 +14,7 @@ export const site = {
   name: "TeeFFTee",
   tagline: "High-elo TFT stats, read by someone who plays there.",
   description:
-    "Tier lists, comp stats and patch reads for Teamfight Tactics, built from Challenger and Grandmaster games on EUW and KR.",
+    "Set 19 tier lists, comp stats and patch reads for Teamfight Tactics, built from Challenger and Grandmaster games on EUW and KR.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
 
   //
