@@ -82,6 +82,14 @@ export const config = {
   matchIdsPerRequest: Math.min(100, intEnv("CRAWL_MATCH_IDS_PER_REQUEST", 100)),
   playersPerDiscoveryRun: intEnv("CRAWL_PLAYERS_PER_RUN", 150),
   /**
+   * Matches one loop cycle fetches. A cycle costs discovery (~1 request per
+   * player) plus this many match requests, so on a development key, at ~1.8 s
+   * per match, 500 is ~15 minutes. The number is what decides how often the
+   * aggregate timer gets a chance to fire: 1,000 made every cycle 40 minutes and
+   * left the site reading a half-hour-old aggregate.
+   */
+  fetchLimitPerCycle: intEnv("CRAWL_FETCH_LIMIT", 500),
+  /**
    * Players whose Riot ID is resolved per `crawl -- names` run. One request per
    * player, so this is a quota decision: raise it on a production key.
    */

@@ -35,9 +35,20 @@ services:
       CRAWL_SEED_TIERS: ${CRAWL_SEED_TIERS:-challenger,grandmaster}
       CRAWL_SEED_MAX_PLAYERS: ${CRAWL_SEED_MAX_PLAYERS:-2000}
       CRAWL_CONCURRENCY: ${CRAWL_CONCURRENCY:-4}
-      CRAWL_LOOP_INTERVAL_SECONDS: ${CRAWL_LOOP_INTERVAL_SECONDS:-300}
+      # Matches per cycle. On a development key each one is ~1.8 s, so 500 is ~15
+      # minutes of fetching; 1,000 made every cycle 40 minutes long, and the
+      # aggregate below could only run once per cycle.
+      CRAWL_FETCH_LIMIT: ${CRAWL_FETCH_LIMIT:-500}
+      # No nap between cycles. The rate limiter is the throttle, and sleeping on
+      # top of it is quota that never becomes matches: 500 matches plus ~5 min of
+      # discovery is a ~20 minute cycle at the same fetch duty cycle as the old
+      # 1,000-match fetch followed by 5 idle minutes, so the daily corpus is
+      # unchanged while the aggregate runs twice as often.
+      CRAWL_LOOP_INTERVAL_SECONDS: ${CRAWL_LOOP_INTERVAL_SECONDS:-0}
       # Pages revalidate every 5 minutes, so this is the freshness of the numbers.
-      CRAWL_AGGREGATE_MINUTES: ${CRAWL_AGGREGATE_MINUTES:-30}
+      # Keep it under one cycle or a cycle can end just short of the timer and
+      # leave the site stale for two.
+      CRAWL_AGGREGATE_MINUTES: ${CRAWL_AGGREGATE_MINUTES:-15}
       # Dates are compared against local midnight upstream (check:content), so the
       # worker runs in the same zone the CI gate does.
       TZ: UTC

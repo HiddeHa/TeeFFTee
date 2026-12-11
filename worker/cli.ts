@@ -64,6 +64,7 @@ Environment
   RIOT_API_BASE_URL   point at worker/dev/stub-riot.ts to rehearse offline
   RIOT_KEY_TYPE       development (default) | production
   CRAWL_BUDGET_PERCENT  share of the published limit to use (default 65)
+  CRAWL_FETCH_LIMIT   matches fetched per loop cycle (default 500)
   CDRAGON_URL         catalogue source for load-assets (default: CDragon latest)
 `;
 
@@ -222,6 +223,9 @@ async function main(): Promise<void> {
 
   const regions = regionOption(values.region);
   const fetchLimit = intOption(values.limit, 1_000);
+  // The loop fetches less per pass than a one-off `fetch`: a shorter cycle is a
+  // fresher aggregate, and total matches per day is set by the rate budget.
+  const cycleFetchLimit = intOption(values.limit, config.fetchLimitPerCycle);
   const concurrency = intOption(values.concurrency, config.concurrency);
   const playerLimit = intOption(values.players, config.playersPerDiscoveryRun);
 
@@ -447,7 +451,7 @@ async function main(): Promise<void> {
 
           phase = "fetch";
           const fetched = await fetchMatches(client, {
-            limit: fetchLimit,
+            limit: cycleFetchLimit,
             concurrency,
             shouldStop: () => stopping,
           });

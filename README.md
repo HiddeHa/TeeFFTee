@@ -420,7 +420,7 @@ docker compose -f compose.crawl.yml stop     # SIGTERM, exits 0 in about a secon
 
 | Behaviour | What actually happens |
 |---|---|
-| Cycle | re-seed every 12th cycle, discover, fetch, then aggregate once `CRAWL_AGGREGATE_MINUTES` has elapsed |
+| Cycle | re-seed every 12th cycle, discover, fetch `CRAWL_FETCH_LIMIT` matches, then aggregate once `CRAWL_AGGREGATE_MINUTES` has elapsed |
 | Freshness | pages revalidate every 5 minutes, so a new aggregation is visible within 5 minutes without a redeploy |
 | Stop | SIGTERM sets a flag checked between players and between matches; the run loop exits 0 and never interrupts a write |
 | Hung shutdown | a 20 s watchdog exits anyway, logging the stage it was in — a stuck socket must not become a SIGKILL |
@@ -511,9 +511,9 @@ evidence — and returns **503** for any failure a reader would notice.
 | `/api/health?maxAgeMinutes=120` | all of the above **and** the corpus is fresh | the crawler or the aggregate timer has fallen behind |
 
 Point an uptime monitor at the second form. Set `maxAgeMinutes` to a few aggregate
-intervals so one slow cycle is not an incident: aggregation runs every
-`CRAWL_AGGREGATE_MINUTES` (30), so 120 minutes tolerates three misses before it
-pages. The body carries `corpus.crawlAgeMinutes`, `corpus.statsAgeMinutes` and, when
+intervals so one slow cycle is not an incident: the loop is tuned to a ~20 minute
+cycle and re-aggregates on every one (`CRAWL_AGGREGATE_MINUTES` 15), so 120
+minutes tolerates about five missed cycles before it pages. The body carries `corpus.crawlAgeMinutes`, `corpus.statsAgeMinutes` and, when
 the gate is used, `strictness.exceeded` — `["crawl"]`, `["stats"]` or both, which is
 the difference between "restart the crawler" and "the aggregate pass is failing".
 
