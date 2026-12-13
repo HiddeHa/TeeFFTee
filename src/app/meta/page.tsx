@@ -6,6 +6,13 @@ import { CompViewTabs } from "@/components/comp-view-tabs";
 import { DataAsOf } from "@/components/data-as-of";
 import { DataNote } from "@/components/data-note";
 import { Set19LaunchBand } from "@/components/set-19-launch-band";
+import {
+  LETTER_SCORE,
+  metaRead,
+  placementPicks,
+  sitePicks,
+  type SitePick,
+} from "@/content/meta-read-set-19";
 import { METHODOLOGY, site } from "@/content/site";
 import type { BoardUnit, Tier } from "@/content/types";
 import { COST_BORDER } from "@/lib/costs";
@@ -75,6 +82,58 @@ function UnitPortrait({ unit }: { unit: BoardUnit }) {
   );
 }
 
+/** A list's letter, cut into the same bands a pooled score uses. */
+function tierOfLetter(letter: string): Tier | null {
+  const score = LETTER_SCORE[letter];
+  if (score === undefined) return null;
+  if (score >= 3.5) return "S";
+  if (score >= 2.5) return "A";
+  if (score >= 1.5) return "B";
+  return "C";
+}
+
+/**
+ * A board another site letters that this site has no guide for. It carries the
+ * site's own name, letter and unit list, and links to it: nothing is added,
+ * because nothing else was published.
+ */
+function SitePickCard({ pick }: { pick: SitePick }) {
+  return (
+    <article className="flex flex-col rounded-lg border border-dashed border-line bg-raised/30 p-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <a
+            href={pick.url}
+            target="_blank"
+            rel="noreferrer"
+            className="block truncate font-semibold hover:text-accent"
+          >
+            {pick.name}
+          </a>
+          <p className="mt-0.5 text-[11px] text-muted">
+            {pick.traits ?? "units as published"}
+          </p>
+        </div>
+        <div className="shrink-0 text-right">
+          <p className="stat-value text-lg font-semibold leading-none">{pick.tier}</p>
+          <p className="mt-1 text-[9px] uppercase tracking-wider text-muted">{pick.site}</p>
+        </div>
+      </div>
+
+      <p className="mt-3 text-[11px] leading-relaxed text-muted">
+        {pick.units.join(" · ")}
+      </p>
+
+      <div className="mt-3 flex items-center gap-3 border-t border-line/60 pt-2 text-[11px] text-muted">
+        <span>Site pick — no guide here yet</span>
+        <a href={pick.url} target="_blank" rel="noreferrer" className="ml-auto text-accent hover:underline">
+          Read it there
+        </a>
+      </div>
+    </article>
+  );
+}
+
 function ConsensusCard({ comp }: { comp: CompListItem }) {
   const stats = comp.visibleStats;
   const sourceCount = comp.consensus.sources.length;
@@ -94,17 +153,23 @@ function ConsensusCard({ comp }: { comp: CompListItem }) {
           </p>
         </div>
         <div className="shrink-0 text-right">
-          <p className="stat-value text-lg font-semibold leading-none">
-            {comp.consensus.score.toFixed(2)}
-          </p>
+          {sourceCount === 0 ? (
+            <p className="text-sm font-semibold leading-none text-muted">no letter</p>
+          ) : (
+            <p className="stat-value text-lg font-semibold leading-none">
+              {comp.consensus.score.toFixed(2)}
+            </p>
+          )}
           <p className="mt-1 text-[9px] uppercase tracking-wider text-muted">
-            {sourceCount} {sourceCount === 1 ? "source" : "sources"}
+            {sourceCount === 0
+              ? "no live list"
+              : `${sourceCount} ${sourceCount === 1 ? "source" : "sources"}`}
           </p>
           <p
             className="mt-0.5 text-[9px] uppercase tracking-wider text-muted/70"
-            title="Tier letter from the 24 November 2026 pre-launch read"
+            title="Tier letters from the 12 December 2026 read of TFT Academy and Mobalytics"
           >
-            pre-launch read
+            12 Dec read
           </p>
         </div>
       </div>
@@ -146,10 +211,20 @@ function ConsensusCard({ comp }: { comp: CompListItem }) {
 }
 
 function BoardView({ comps }: { comps: CompListItem[] }) {
+  // A comp with no live letter is not in a band: it would be a letter we made up
+  // or an old one carried forward. It is listed under the bands instead.
+  const lettered = comps.filter((comp) => comp.consensus.sources.length > 0);
+  const unlettered = comps.filter((comp) => comp.consensus.sources.length === 0);
+
   const byTier = (tier: Tier) =>
-    comps
+    lettered
       .filter((comp) => comp.tier === tier)
       .sort((a, b) => b.consensus.score - a.consensus.score);
+
+  const picksByTier = (tier: Tier) =>
+    sitePicks
+      .filter((pick) => tierOfLetter(pick.tier) === tier)
+      .sort((a, b) => (LETTER_SCORE[b.tier] ?? 0) - (LETTER_SCORE[a.tier] ?? 0));
 
   return (
     <>
@@ -157,36 +232,39 @@ function BoardView({ comps }: { comps: CompListItem[] }) {
         <p className="font-semibold">How the letters are made</p>
         <p className="text-muted">
           Each source&apos;s letter becomes a number — S and S+ = 4, A = 3, B = 2, C = 1,
-          D = 0 — and the comp&apos;s score is the mean across every list that mentions
-          it. The Set 19 letters come from a pre-launch read on 24 November 2026 of La
-          Casita del TFT, TFT Academy and tft.ninja&apos;s PBE comps, so most boards
-          average three verdicts, and Mobalytics adds a fourth where its Set 19 grid could
-          be read. A board only one list covers shows that single verdict and says “1
+          D = 0 — and a board&apos;s score is the mean across every list that letters the
+          same unit list. This read is from {metaRead.asOf}, on patch {metaRead.patch}:{" "}
+          TFT Academy&apos;s set 19 comp list (patch 19.1b) and Mobalytics&apos; set 19 team
+          comps. A board only one list covers shows that single verdict and says “1
           source” rather than pretending to a consensus. Bands are cuts on that score:
           S ≥ 3.5, A ≥ 2.5, B ≥ 1.5, C below.
         </p>
         <p className="text-muted">
-          Set 19 has been live since 2 December 2026. These letters have not been re-read
-          against live tier lists yet, so each one is a starting point, not a live
-          verdict — which is why every card marks it “pre-launch read”. Where two sites
-          publish the same board under different names, the letters are pooled under the
-          board, and the published name travels with the letter — on Set 19 that pool is
-          La Casita del TFT, Mobalytics, TFT Academy and tft.ninja. tactics.tools is not
-          in it: at the time of the read its comp tool published the live set only, and a
-          site with no verdict for a set is not evidence about it.
+          tactics.tools is read and printed but never averaged: it publishes average
+          placement, top-4 and win rates, not letter tiers, and a placement is not a
+          letter. Its top five sit under the bands exactly as it prints them. Where two
+          sites publish the same board under different names, the letters pool under the
+          board and each site&apos;s own name travels with its letter. Where no live list
+          letters a board, the card prints no letter at all.
         </p>
         <p className="text-muted">
-          Entries whose boards cannot be mapped to a unit list with confidence are left
-          out rather than guessed at, so a comp&apos;s source count can be lower than the
-          number of lists covering the set. Our own crawl numbers sit under each letter and
-          say “collecting data” until Set 19 boards are classified. A letter is a published
-          verdict; a number here is a measurement.
+          A card with a dashed border is a site pick: a board a list letters that this site
+          has no guide for. It carries that list&apos;s own name, its letter and the units it
+          printed, and links to it. Nothing else is added, because nothing else was
+          published — those cards have no items, no position and no stage plan, and they are
+          not counted as our comps.
+        </p>
+        <p className="text-muted">
+          Our own crawl numbers sit under each letter and say “collecting data” until a
+          board has a sample. A letter is a published verdict; a number here is a
+          measurement, and the two never stand in for each other.
         </p>
       </div>
 
       {TIER_ORDER.map((tier) => {
         const entries = byTier(tier);
-        if (entries.length === 0) return null;
+        const picks = picksByTier(tier);
+        if (entries.length === 0 && picks.length === 0) return null;
 
         return (
           <section key={tier} className="mt-4 overflow-hidden rounded-xl border border-line">
@@ -206,11 +284,67 @@ function BoardView({ comps }: { comps: CompListItem[] }) {
                 {entries.map((comp) => (
                   <ConsensusCard key={comp.slug} comp={comp} />
                 ))}
+                {picks.map((pick) => (
+                  <SitePickCard key={`${pick.site}-${pick.name}`} pick={pick} />
+                ))}
               </div>
             </div>
           </section>
         );
       })}
+
+      {unlettered.length > 0 ? (
+        <section className="mt-6 rounded-xl border border-line bg-surface p-4">
+          <p className="text-sm font-semibold">No live list letters these boards</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted">
+            {unlettered.map((comp) => comp.name).join(", ")}{" "}
+            {unlettered.length === 1 ? "has a guide here, but" : "have guides here, but"} the
+            latest read found no list that letters the same unit list. They keep their
+            guides and print no letter, instead of borrowing a verdict for a different
+            board.
+          </p>
+        </section>
+      ) : null}
+
+      {placementPicks.length > 0 ? (
+        <section className="mt-6 overflow-hidden rounded-xl border border-line">
+          <div className="border-b border-line bg-raised/40 px-3 py-2">
+            <p className="text-sm font-semibold">tactics.tools — by average placement</p>
+            <p className="mt-0.5 text-[11px] text-muted">
+              Patch {metaRead.patch}, read {metaRead.asOf}. This list ranks boards rather
+              than lettering them, so it adds no tier letter here. Units and numbers are as
+              printed.
+            </p>
+          </div>
+          <ul className="divide-y divide-line/60">
+            {placementPicks.map((pick) => (
+              <li
+                key={pick.name}
+                className="flex flex-wrap items-baseline gap-x-3 gap-y-1 bg-surface px-3 py-2 text-[12px]"
+              >
+                <a
+                  href={pick.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold hover:text-accent"
+                >
+                  {pick.name}
+                </a>
+                <span className="text-muted">{pick.units.slice(0, 5).join(" · ")}</span>
+                <span className="ml-auto text-muted">
+                  avg <span className="stat-value text-fg/90">{pick.avgPlace.toFixed(2)}</span>
+                </span>
+                <span className="text-muted">
+                  top 4 <span className="stat-value text-fg/90">{pick.top4}</span>
+                </span>
+                <span className="text-muted">
+                  win <span className="stat-value text-fg/90">{pick.win}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {comps.length === 0 ? (
         <div className="mt-6">
@@ -257,7 +391,7 @@ export default async function CompsPage() {
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
           {comps.length === 0
             ? `No Set ${site.setNumber} comps are published yet. The tier list is open and will fill once the crawler has boards to classify — it is not being seeded with Set 18 boards.`
-            : `${comps.length} comps, each lettered by the average of the published tier lists that cover it. Every site's verdict is printed next to the score, because an average you cannot audit is just an opinion with decimals. The letters are the 24 November pre-launch read; the numbers under them are ours, and they fill in as Set 19 boards are crawled.`}
+            : `${comps.length} guides plus ${sitePicks.length} boards that other lists rate, banded S to C by the 12 December 2026 read of TFT Academy and Mobalytics. Every site's verdict is printed next to the score, because an average you cannot audit is just an opinion with decimals. The numbers under each card are ours.`}
         </p>
       </header>
 
@@ -267,8 +401,8 @@ export default async function CompsPage() {
 
       {comps.length > 0 ? (
         <p className="mt-6 text-sm text-muted">
-          Every comp here has a full guide — preconditions, the leave signal, and where the
-          guide is wrong.{" "}
+          Every comp with a guide has one — preconditions, the leave signal, and where the
+          guide is wrong. The dashed cards are other sites&apos; boards, not ours.{" "}
           <Link
             href={`/meta/${comps[0]?.slug ?? ""}`}
             className="font-semibold text-accent hover:underline"

@@ -1,29 +1,19 @@
 import type { Comp } from "./types";
 
 /**
- * SET 19 COMPS — pre-launch read 2026-11-24; live on patch 19.1 since 2026-12-02.
+ * SET 19 COMPS — live read 2026-12-12; Set 19 is live on patch 19.1 since 2026-12-02.
  *
- * Twelve boards, each one a full guide. Six were written on 18 November from La
- * Casita del TFT's Set 19 tier list alone; the page was re-lettered on 22 November
- * against the four lists that published Set 19 comps, then again on 24 November
- * after every one of them moved. The 24 November read:
+ * Twelve boards, each one a full guide. The guides were written before launch from
+ * three PBE comp lists. The letters here are the 12 December 2026 read of the two
+ * live lists that publish Set 19 letter tiers:
  *
- *  - La Casita del TFT — Set 19 tier list, 58 comps, updated 24 November.
- *  - TFT Academy — Set 19 comp tier list, patch 18.7, updated 24 November.
- *  - tft.ninja — Set 19 PBE comps graded from 512.5k boards (last day).
- *  - Mobalytics — its Set 19 grid blocks the crawl (HTTP 403), so only the boards
- *    its own search snippet exposed (Hype Train, Nine at the Disco) carry a
- *    Mobalytics letter here.
+ *  - TFT Academy — Set 19 comp tier list, patch 19.1b. It has no S comp.
+ *  - Mobalytics — Set 19 team comps, cards stamped 19.1 (some still 18.7).
  *
- * tactics.tools is deliberately not a source: at the time of this read its comp
- * tool published the live set only — Set 18 boards at patch 18.7 — with no Set 19
- * letter to average. A site with no verdict for a set is not evidence about it.
- *
- * Every source's own name for the board travels with its letter, because the lists
- * do not agree on names: Classic Jhin is "Jazz Jhin Flex" at La Casita, "Jazz
- * Jhin" at TFT Academy and "Classical Jhin" at tft.ninja. Where a list has no
- * counterpart for a board it is absent rather than guessed at, which is why most
- * comps here carry three sources rather than four.
+ * tactics.tools is read but not averaged: its Set 19 page publishes average
+ * placement, top-4 and win rates, not letter tiers. A placement is not a letter,
+ * so its numbers go on /meta as published and enter no score. The site picks and
+ * the tactics.tools rows live in `meta-read-set-19.ts`.
  *
  * Rules kept from the Set 18 file:
  *  - `stats: null` renders as "collecting data", never as a zero.
@@ -32,23 +22,18 @@ import type { Comp } from "./types";
  *    guessed id would silently fail the hard gate after launch.
  *  - Unit ids are `SET19_<champion>` (see `set-19-catalogue.ts`); item ids are Riot's
  *    `TFT_Item_*` names, which do not resolve until the set's item list loads.
- *  - The letters are published verdicts from the pre-launch PBE read, and the numbers
- *    quoted beside them are PBE games: unranked, moving daily, and not one of them is
- *    ours. Set 19 has been live since 2 December, but the letters have not been
- *    re-read against live tier lists yet.
+ *  - A letter is only ever a list's verdict on *this* unit list. Where no live list
+ *    letters the board, `sources` is empty and the page prints no letter, rather
+ *    than borrowing a verdict for different units or carrying an old one forward.
  */
 export const set19Comps: Comp[] = [
   {
     slug: "full-potencial-kda",
     name: "Full Potencial K/DA",
-    tier: "A",
+    tier: "C",
     consensus: {
-      score: 2.67,
-      sources: [
-        { source: "La Casita del TFT (Full Potencial K/DA)", tier: "A" },
-        { source: "TFT Academy (K/DA Reroll)", tier: "A" },
-        { source: "tft.ninja (K/DA Ahri)", tier: "B" },
-      ],
+      score: 0,
+      sources: [],
     },
     setNumber: 19,
     patch: "19.1",
@@ -147,7 +132,7 @@ export const set19Comps: Comp[] = [
     ],
     notes: {
       whyNow:
-        "K/DA is the set's strangest trait and its cheapest vertical: the breakpoints count the sum of star levels, so three three-star one-costs land on the first tier without a single four-cost. On 24 November the lists broke the other way: La Casita has Full Potencial K/DA at A (with an A+ upgrade behind two augments), TFT Academy has K/DA Reroll at A, and tft.ninja measures K/DA Ahri in B at a 4.16 average across 512.5k PBE boards on the last day, with its Neeko Reroll in B as well. Consensus 2.67, A — a band below the S it carried on 22 November, because the two lists that read data no longer agree with the comp list that liked it most. Every number behind the letter is PBE, not live.",
+        "K/DA counts star levels rather than bodies, so three three-star one-costs reach the first breakpoint without a four-cost — the cheapest vertical in the set. The 12 December read letters no board with Lillia, Neeko and Gragas as its carries: Mobalytics has K/DA World Tour and tactics.tools has K/DA Qiyana and Evelynn, and both are different unit lists. A letter for other units is not a letter for this board, so the card prints none.",
       howToPlay:
         "Park at 6 and reroll. Lillia and Neeko are the two that matter; Gragas is the third star and the frontline. Neeko takes the caster items because she is the only unit on the board that converts gold into damage, and Gragas takes Night Harvester and Gargoyle's so the wall survives long enough for her to cast twice. Akali, Ahri and the rest are bodies until the reroll is finished.",
       mistakes:
@@ -155,20 +140,15 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-11-24",
+    updatedAt: "2026-12-12",
   },
   {
     slug: "hyperpop-reroll",
     name: "Hyperpop Reroll",
     tier: "S",
     consensus: {
-      score: 3.5,
-      sources: [
-        { source: "La Casita del TFT (Ziggy-Ziggs Seraphine)", tier: "A" },
-        { source: "Mobalytics (Hype Train)", tier: "S" },
-        { source: "TFT Academy (Hyperpop Reroll)", tier: "A" },
-        { source: "tft.ninja (Ziggs Reroll)", tier: "S" },
-      ],
+      score: 4,
+      sources: [{ source: "Mobalytics (Hype Train)", tier: "S" }],
     },
     setNumber: 19,
     patch: "19.1",
@@ -275,7 +255,7 @@ export const set19Comps: Comp[] = [
     ],
     notes: {
       whyNow:
-        "Hyperpop is where the set's unlock mechanic bites: Kobuko is an unlock whose published quest asks for a star level and items on Ziggs, and Teemo is an unlock whose card shows collect Hyperpop Hype without a published condition — both are reasons the board is a level-5 reroll for Ziggs rather than a fast 8. The letters split on 24 November: tft.ninja's Ziggs Reroll is S at a 3.55 average with 4.5% play across 512.5k PBE boards and Mobalytics' Hype Train is S, but both comp lists moved it to A — La Casita's Ziggy-Ziggs Seraphine and TFT Academy's Hyperpop Reroll. Consensus 3.50, the bottom of S rather than the top of the page, and PBE data rather than a live measurement.",
+        "Hyperpop is where the set's unlock mechanic bites: Kobuko and Teemo are unlocks that pay the board for holding the trait, which is why this is a level-5 reroll for Ziggs. On 12 December Mobalytics keeps Hype Train at S, and it is the only live list with a letter for the board: TFT Academy no longer lists Hyperpop and tactics.tools opens with Bodyguard Jax. Consensus 4.00, S, on one source — the card says one source because there is one.",
       howToPlay:
         "Park at 5 and roll. Kobuko holds the front with Gargoyle's, Warmog's and a Spectral Gauntlet; Seraphine takes Shojin's, a Jeweled Gauntlet and Morellonomicon and is the primary caster; Ziggs takes the attack-speed line and is the second damage source. Lulu and Tristana are bodies that finish the trait, and Teemo at 8 is the unit the whole reroll is paying for.",
       mistakes:
@@ -283,19 +263,15 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-11-24",
+    updatedAt: "2026-12-12",
   },
   {
     slug: "prodigy-malzahar",
     name: "Prodigy Malzahar",
-    tier: "A",
+    tier: "B",
     consensus: {
-      score: 3,
-      sources: [
-        { source: "La Casita del TFT (Prodigy Malzahar)", tier: "A" },
-        { source: "TFT Academy (Malzahar Prodigy)", tier: "A" },
-        { source: "tft.ninja (Malzahar Reroll)", tier: "A" },
-      ],
+      score: 2,
+      sources: [{ source: "TFT Academy (Malzahar Prodigy)", tier: "B" }],
     },
     setNumber: 19,
     patch: "19.1",
@@ -406,7 +382,7 @@ export const set19Comps: Comp[] = [
     ],
     notes: {
       whyNow:
-        "Prodigy is the set's mana engine, and Malzahar is its three-cost engine: the team gains Mana Regen and Prodigies gain more, and at 5 the lowest-Health ally is healed for a share of Prodigy ability damage — which is why the board fields five Prodigies behind a front that has to survive the extra casts. All three re-read lists now agree on A — La Casita's Prodigy Malzahar (four variations), TFT Academy's Malzahar Prodigy, and tft.ninja's Malzahar Reroll at a 3.99 average across 512.5k PBE boards — after two of them had it at S on 22 November. Consensus 3.00, A: the board has not changed, the lobbies around it have. It is also the only board on this page that uses a 7-cost unlock as a carry; Baron Nashor takes two team slots, so the complete board is a level-9 board. Every number behind the letter is PBE, not live.",
+        "Prodigy is the set's mana engine, and Malzahar is its three-cost engine: five Prodigies give the team Mana Regen and heal the lowest-Health ally for a share of Prodigy ability damage. On 12 December TFT Academy has Malzahar Prodigy at B, and no other live list letters this board. Consensus 2.00, B. It is also the only board here that carries a 7-cost unlock: Baron Nashor takes two team slots, so the finished board is a level-9 board.",
       howToPlay:
         "Roll at 7 for Malzahar and Ekko, and treat Braum as the third star that makes the front legal. Malzahar takes a Jeweled Gauntlet, Rabadon's and a Guardbreaker and is the only unit that has to be itemised; Alune holds Shojin's and the second Prodigy item line; Ekko takes the tank items because he and Braum are the board's two Juggernauts, and that pair is what gives the front its Durability. Neeko and Lux are Prodigy bodies, and Baron Nashor is the second threat once the Composer unlock completes.",
       mistakes:
@@ -414,19 +390,15 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-11-24",
+    updatedAt: "2026-12-12",
   },
   {
     slug: "full-ionic-spark",
     name: "Full Ionic Spark",
-    tier: "A",
+    tier: "C",
     consensus: {
-      score: 2.67,
-      sources: [
-        { source: "La Casita del TFT (Full Ionic Spark)", tier: "A" },
-        { source: "TFT Academy (Ionic Spark)", tier: "A" },
-        { source: "tft.ninja (Vertical Ionic Spark)", tier: "B" },
-      ],
+      score: 1,
+      sources: [{ source: "TFT Academy (Ionic Spark)", tier: "C" }],
     },
     setNumber: 19,
     patch: "19.1",
@@ -530,7 +502,7 @@ export const set19Comps: Comp[] = [
     ],
     notes: {
       whyNow:
-        "The trait is the reason: at seven Ionic Spark units the board receives a consumable upgrade that is permanent, so a board that holds the seven-piece early keeps the value even after it flexes a unit out. On 24 November it is A at La Casita and A at TFT Academy, while tft.ninja measures both of its Ionic Spark boards in B (4.17 and 4.23 across 512.5k PBE boards). Consensus 2.67, A — it keeps the comp lists' A and loses the S it held a week ago. The letter is still the pre-launch read; the numbers on this page are our own crawl of live 19.1 boards.",
+        "The trait is the reason: at seven Ionic Spark units the board receives a consumable upgrade that is permanent, so a board that holds the seven-piece early keeps the value after it flexes a unit out. On 12 December TFT Academy has Ionic Spark at C and no other live list letters it. Consensus 1.00, C — the board did not lose its numbers, the lobbies around it filled with stronger ones.",
       howToPlay:
         "Play it as a straight fast 8 that is finished the moment the seven-piece is fielded. Elise holds Gargoyle's and is the wall; Jinx takes the attack items and is the only unit that has to be itemised; Yunara carries Jinx's items until she arrives and stays as a body afterwards. Aurora sits in the second row for range, and the melee carries — Gwen, Graves — go to the edges so they are not the first thing a dive finds.",
       mistakes:
@@ -538,19 +510,15 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-11-24",
+    updatedAt: "2026-12-12",
   },
   {
     slug: "gu-feng-fast-9",
     name: "Gu Feng Fast 9",
     tier: "B",
     consensus: {
-      score: 2.33,
-      sources: [
-        { source: "La Casita del TFT (Gu Feng Fast 9)", tier: "B" },
-        { source: "TFT Academy (Gu Feng)", tier: "B" },
-        { source: "tft.ninja (Gu Feng Janna)", tier: "A" },
-      ],
+      score: 2,
+      sources: [{ source: "TFT Academy (Gu Feng, situational)", tier: "B" }],
     },
     setNumber: 19,
     patch: "19.1",
@@ -649,7 +617,7 @@ export const set19Comps: Comp[] = [
     ],
     notes: {
       whyNow:
-        "Gu Feng is the only trait in Set 19 that scales off your player level, and the four-piece offers a scroll that raises the level cap to 11. That makes it the set's dedicated fast 9, and the reason it is rated A while being the hardest comp on this page: the payoff is real, the path is unforgiving. The three lists split on 24 November: TFT Academy moved Gu Feng to B, La Casita has Gu Feng Fast 9 at B, and tft.ninja's Gu Feng Janna is A at a 4.02 average across 512.5k PBE boards. Consensus 2.33, B — the first time this page has not called the board A. The letter is still the pre-launch read; the numbers on this page are our own crawl of live 19.1 boards.",
+        "Gu Feng is the only trait in Set 19 that scales off your player level, and the four-piece offers a scroll that raises the level cap, which makes this the set's dedicated fast 9. On 12 December TFT Academy files Gu Feng under its situational list at B, and no other live list letters it. Consensus 2.00, B. The payoff is real and the path is still unforgiving.",
       howToPlay:
         "Treat the first four stages as a survival exercise. Wukong and Dr. Mundo hold the front, Lee Sin is the melee carry once he is found, Janna carries the caster items, and the back line exists to stop the board from being a single-target comp. At 9 the unlocked five-costs take over, and at 10 the level-cap scroll turns the trait's scaling into the win condition.",
       mistakes:
@@ -657,19 +625,15 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-11-24",
+    updatedAt: "2026-12-12",
   },
   {
     slug: "renata-guards",
     name: "Renata Guards",
-    tier: "A",
+    tier: "C",
     consensus: {
-      score: 3.33,
-      sources: [
-        { source: "La Casita del TFT (Renata Guards)", tier: "A" },
-        { source: "TFT Academy (Renata Guards)", tier: "A" },
-        { source: "tft.ninja (Renata Glasc Reroll)", tier: "S" },
-      ],
+      score: 0,
+      sources: [],
     },
     setNumber: 19,
     patch: "19.1",
@@ -770,7 +734,7 @@ export const set19Comps: Comp[] = [
     ],
     notes: {
       whyNow:
-        "Bodyguard is the set's resistance trait: while at least one Bodyguard lives the whole team gains Armor and Magic Resist, and Bodyguards gain more — the finished board fields six of them, so it reaches the 6 breakpoint. Renata Glasc is not a Bodyguard herself (she is Choreographer and Classical): the wall protects her rather than stacking on her, and she is the two-cost carry the board is built to keep alive. On 24 November La Casita has Renata Guards at A with an A+ upgrade behind an augment, TFT Academy has it at A, and tft.ninja's Renata Glasc Reroll is S at a 3.51 average with 2.1% play across 512.5k PBE boards. Consensus 3.33, A. The lists still disagree on the plan: La Casita's card tags it Fast 8 while publishing a level-6 final board. The board decides it — three two-cost three-stars are bought at 6, so it is a reroll, and the level-7 and level-8 steps here are cap-outs rather than the plan. Like every letter on this page, the A is a PBE preview, not a live measurement.",
+        "Bodyguard is the set's resistance trait: while at least one Bodyguard lives the whole team gains Armor and Magic Resist, and Bodyguards gain more, so the finished board fields six of them. Renata Glasc is not a Bodyguard herself (she is Choreographer and Classical): the wall protects her, and she is the two-cost carry the board is built to keep alive. The 12 December read letters no board with Renata Glasc at its centre, so the card prints none rather than carrying the old A. The plan is still a level-6 reroll: three two-cost three-stars are bought at 6, and the steps after that are cap-outs.",
       howToPlay:
         "Park at 6 and roll for Jax, Nasus and Renata. Jax takes Guardian Angel, Titan's Resolve and Madred's Bloodrazor and is the primary melee damage; Renata holds Shojin's, Hextech Gunblade and Archangel's Staff because she is the carry the comp is named for and the unit whose items matter most; Nasus takes Gargoyle's, Red Buff and Ionic Spark and is one of the six Bodyguards in front of her. Leona, K'Sante and Lillia are the other Bodyguard bodies, and Tibbers — itself an unlock that asks for a star level and items on Annie — is the sixth.",
       mistakes:
@@ -778,18 +742,17 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-11-24",
+    updatedAt: "2026-12-12",
   },
   {
     slug: "max-heartsteel-cap",
     name: "Max Heartsteel Cap",
-    tier: "B",
+    tier: "C",
     consensus: {
-      score: 1.67,
+      score: 1,
       sources: [
-        { source: "La Casita del TFT (Max Heartsteel)", tier: "B" },
         { source: "TFT Academy (Heartsteel)", tier: "C" },
-        { source: "tft.ninja (Vertical Heartsteel)", tier: "B" },
+        { source: "Mobalytics (Heartsteel Fan Club)", tier: "C" },
       ],
     },
     setNumber: 19,
@@ -889,7 +852,7 @@ export const set19Comps: Comp[] = [
     ],
     notes: {
       whyNow:
-        "Heartsteel is a returning band, and Set 19 gives it a per-member buff instead of a shared payout: Sett hands out health, Kayn attack damage, K'Sante resistances, and the more members you field the more buffs the team carries. Three members unlock a Bias that sharpens one champion's ability, and the comp is built around Yone being that champion. The letters have moved the other way again: La Casita has Max Heartsteel at B, TFT Academy has Heartsteel at C, and tft.ninja's Vertical Heartsteel is B at a 4.16 average across 512.5k PBE boards. The mean is B (1.67), and none of it is our measurement.",
+        "Heartsteel hands each member a different buff — Sett health, Kayn attack damage, K'Sante resistances — and three members unlock a Bias that sharpens one champion's ability, which is why the comp builds around Yone. On 12 December TFT Academy has Heartsteel at C and falling, and Mobalytics has Heartsteel Fan Club at C. Consensus 1.00, C, from two lists that agree.",
       howToPlay:
         "Use the cheap Heartsteel core to stay healthy, then spend at 8 on Yone and the frontline. Alune holds the caster items because she is the unit that keeps the front row alive long enough for Yone to get a second rotation, and K'Sante takes the burn and the tank line. The back line is deliberately four units wide so a single dive cannot remove all of the damage.",
       mistakes:
@@ -897,7 +860,7 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-11-24",
+    updatedAt: "2026-12-12",
   },
   {
     slug: "classic-jhin",
@@ -905,11 +868,7 @@ export const set19Comps: Comp[] = [
     tier: "S",
     consensus: {
       score: 4,
-      sources: [
-        { source: "La Casita del TFT (Jazz Jhin Flex)", tier: "S" },
-        { source: "TFT Academy (Jazz Jhin)", tier: "S" },
-        { source: "tft.ninja (Classical Jhin)", tier: "S" },
-      ],
+      sources: [{ source: "Mobalytics (Classical Carnage)", tier: "S" }],
     },
     setNumber: 19,
     patch: "19.1",
@@ -1016,7 +975,7 @@ export const set19Comps: Comp[] = [
     ],
     notes: {
       whyNow:
-        "Set 19's Classic trait line gives an attack-damage carry and a caster carry in the same shell, which makes Jhin the most straightforward level-8 board in the set: four frontline bodies, two carries, no vertical to chase. On 24 November it is the board every list agrees on: La Casita's Jazz Jhin Flex is S with six variations, TFT Academy's Jazz Jhin is S as a four-cost fast 8, and tft.ninja's Classical Jhin is S at a 3.60 average with 6.9% play across 512.5k PBE boards. Consensus 4.00, S — up two bands from the B it carried on 22 November, which is what a set looks like while its comp lists are still settling. Nothing here is measured by us — Set 19 has no live games until 2 December.",
+        "Set 19's Classical line gives an attack-damage carry and a caster carry in the same shell, which makes Jhin the most straightforward level-8 board in the set: frontline, two carries, no vertical to chase. On 12 December Mobalytics has Classical Carnage at S. TFT Academy has dropped Jazz Jhin from its list and tactics.tools does not show the board in its top five, so this S stands on one source.",
       howToPlay:
         "Play it as a two-carry board, not a Jhin board. Jhin gets Last Whisper and Infinity Edge because he needs to cut through the front row; Miss Fortune gets the second physical line; Vladimir holds the magic-damage items and the shred. Thresh is the tank the board is built around, with Nunu, Nasus and Galio as bodies in front of the carries.",
       mistakes:
@@ -1024,19 +983,15 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-11-24",
+    updatedAt: "2026-12-12",
   },
   {
     slug: "pentakill-reroll",
     name: "Pentakill Reroll",
     tier: "C",
     consensus: {
-      score: 1,
-      sources: [
-        { source: "La Casita del TFT (Pentakill Reroll)", tier: "D" },
-        { source: "TFT Academy (Pentakayle)", tier: "B" },
-        { source: "tft.ninja (Vertical Pentakill)", tier: "C" },
-      ],
+      score: 0,
+      sources: [],
     },
     setNumber: 19,
     patch: "19.1",
@@ -1133,7 +1088,7 @@ export const set19Comps: Comp[] = [
     ],
     notes: {
       whyNow:
-        "Pentakill executes low-health enemies and turns them into ghouls, so the trait gets better the longer a fight runs — which is why the comp wants a tank with real items and two carries behind it. The lists still disagree: La Casita has Pentakill Reroll in D, TFT Academy has Pentakayle at B, and tft.ninja's Vertical Pentakill is C at a 4.40 average across 512.5k PBE boards. Consensus 1.00, C — the bottom of the page, and the one board here no list defends. There are no Set 19 live games yet, so the letter is a preview of PBE, not a measurement of ours.",
+        "Pentakill executes low-health enemies and turns them into ghouls, so the trait gets better the longer a fight runs — which is why the comp wants a tank with real items and two carries behind it. The 12 December read letters no Pentakill reroll: Mobalytics' The Axe Factor is Olaf's Trickshot shell, not this board, and TFT Academy and tactics.tools list neither. The card prints no letter.",
       howToPlay:
         "Reroll at 6 and 7 for Olaf and Gnar, and treat Yorick as the unit that makes the comp legal: he holds the burn and the tank line while the carries stack. Olaf takes the melee item line and is the primary; Gnar takes attack speed and last-hits the trait's execution window. The back line is deliberately thin — this board wins in the front four rows or not at all.",
       mistakes:
@@ -1141,19 +1096,15 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-11-24",
+    updatedAt: "2026-12-12",
   },
   {
     slug: "encore-ezreal",
     name: "Encore Ezreal",
-    tier: "S",
+    tier: "B",
     consensus: {
-      score: 4,
-      sources: [
-        { source: "La Casita del TFT (EZ Lucian)", tier: "S" },
-        { source: "TFT Academy (Encore Ezreal)", tier: "S" },
-        { source: "tft.ninja (Ezreal Reroll)", tier: "S" },
-      ],
+      score: 2,
+      sources: [{ source: "TFT Academy (Encore Ezreal)", tier: "B" }],
     },
     setNumber: 19,
     patch: "19.1",
@@ -1250,7 +1201,7 @@ export const set19Comps: Comp[] = [
     ],
     notes: {
       whyNow:
-        "This is the board the PBE data likes most, and the comp lists only just caught up: tft.ninja's Ezreal Reroll is the best measured comp on its Set 19 list at a 2.99 average with 79.8% top-4 across 512.5k boards on the last day, and TFT Academy has Encore Ezreal in S as a two-cost reroll. La Casita calls the same shell EZ Lucian and has it in S too — its S tier on 24 November is Jazz Jhin Flex, Legendary Zeri Flex and EZ Lucian. Consensus 4.00, S, and every number behind it is PBE, not live.",
+        "Encore is a cheap vertical with a melee and a ranged carry, so the board is a two-cost reroll that finishes early and does not need a five-cost. On 12 December TFT Academy has Encore Ezreal at B, down from the S it carried on the pre-launch read, and no other live list letters it. Consensus 2.00, B.",
       howToPlay:
         "Win the early game with an itemised Ezreal rather than greeding for a perfect board, then roll at 6 for Ezreal, Lucian and Nasus together. Ezreal takes Blue Buff, Infinity Edge and Deathblade and is the unit that has to be itemised; Lucian takes the second attack-damage line and is the reason the board has two threats rather than one; Nasus holds the tank items and is the front the reroll stands behind. Sett and Galio are the bodies that make the level-6 board legal, and Jhin or Yuumi is the fourth Encore unit at 8.",
       mistakes:
@@ -1258,7 +1209,7 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-11-24",
+    updatedAt: "2026-12-12",
   },
   {
     slug: "goth-baddie",
@@ -1266,12 +1217,7 @@ export const set19Comps: Comp[] = [
     tier: "S",
     consensus: {
       score: 4,
-      sources: [
-        { source: "La Casita del TFT (Legendary Zeri Flex V1)", tier: "S" },
-        { source: "Mobalytics (Nine at the Disco)", tier: "S" },
-        { source: "TFT Academy (Goth Baddie)", tier: "S" },
-        { source: "tft.ninja (Swiftstriker Zeri)", tier: "S" },
-      ],
+      sources: [{ source: "Mobalytics (Nine at the Disco)", tier: "S" }],
     },
     setNumber: 19,
     patch: "19.1",
@@ -1370,7 +1316,7 @@ export const set19Comps: Comp[] = [
     ],
     notes: {
       whyNow:
-        "This is the board the page was missing, and all four lists carry it: La Casita's Legendary Zeri Flex V1 is S (24 November), Mobalytics' Nine at the Disco is S as a hard fast 9, TFT Academy's Goth Baddie is S, and tft.ninja's Swiftstriker Zeri is S at a 3.66 average with 5.5% play across 512.5k PBE boards. Consensus 4.00, S. It is the only S board on this page that was not on it a week ago, which is what a PBE set does to a tier list in seven days.",
+        "This is the board Mobalytics rates highest on its Set 19 page, and it is a fast 9: Zeri and Smeech are the damage, Dr. Mundo and Leona are the wall, and eight unlocked traits finish Smeech. On 12 December Mobalytics has Nine at the Disco at S, and TFT Academy no longer lists Goth Baddie. Consensus 4.00, S, on one source.",
       howToPlay:
         "Treat the first four stages as a bank rather than a fight: win with upgraded cheap units, keep the streak, and spend nothing that does not make Zeri stronger. At 9 the board is Zeri with the attack items, Smeech as the second melee threat once eight traits unlock him, and Dr. Mundo holding the front with Leona, Galio and Jax as the bodies in front of the carries. Vi and Nunu fill the last slots; Nunu takes the utility items because he is the one unit whose job is not damage.",
       mistakes:
@@ -1378,19 +1324,15 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-11-24",
+    updatedAt: "2026-12-12",
   },
   {
     slug: "slayer-viego",
     name: "Slayer Viego",
-    tier: "A",
+    tier: "B",
     consensus: {
-      score: 3.33,
-      sources: [
-        { source: "La Casita del TFT (Briaar & VIego Duo)", tier: "A" },
-        { source: "TFT Academy (Slayer Viego)", tier: "A" },
-        { source: "tft.ninja (Viego Reroll)", tier: "S" },
-      ],
+      score: 2,
+      sources: [{ source: "TFT Academy (Slayer Viego)", tier: "B" }],
     },
     setNumber: 19,
     patch: "19.1",
@@ -1491,7 +1433,7 @@ export const set19Comps: Comp[] = [
     ],
     notes: {
       whyNow:
-        "Slayer is the set's melee vertical, and this is its reroll: La Casita's Briaar & VIego Duo is A with four variations, TFT Academy's Slayer Viego is A as a three-cost reroll, and tft.ninja's Viego Reroll is S at a 3.79 average with 2.2% play across 512.5k PBE boards. Consensus 3.33, A — one list short of the S that would put it beside the Zeri and Ezreal boards, and the list that reads boards rather than composing them is the one that likes it most.",
+        "Slayer is the set's melee vertical, and this is its reroll: each kill feeds the next one. On 12 December TFT Academy has Slayer Viego at B, and no other live list letters the board. Consensus 2.00, B.",
       howToPlay:
         "Roll at 7 for Viego, Briar and Amumu, and treat Yone and Camille as the second wave once the stars are done. Viego takes the melee bruiser line and is the primary; Briar takes attack speed and the same survivability, because she has to live long enough for the Slayer resets to matter; Amumu holds the tank items and is the front the whole board stands behind. Yasuo, Kayn and Garen are the Slayer bodies that make the trait legal.",
       mistakes:
@@ -1499,6 +1441,6 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-11-24",
+    updatedAt: "2026-12-12",
   },
 ];

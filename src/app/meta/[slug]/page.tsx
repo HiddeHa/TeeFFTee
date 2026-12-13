@@ -127,7 +127,7 @@ export default async function CompPage({ params }: { params: Params }) {
           <div className="mt-3 flex flex-wrap gap-1.5">
             <span
               className="chip"
-              title="The tier letter comes from the 24 November 2026 pre-launch read; the patch is the one this board is played on"
+              title="The tier letters come from the 12 December 2026 read of TFT Academy and Mobalytics; the patch is the one this board is played on"
             >
               Patch {comp.patch}
             </span>
