@@ -3,8 +3,10 @@ import type { Comp } from "./types";
 /**
  * SET 19 COMPS — live read 2026-12-12; Set 19 is live on patch 19.1 since 2026-12-02.
  *
- * Twelve boards, each one a full guide. The guides were written before launch from
- * three PBE comp lists. The letters here are the 12 December 2026 read of the two
+ * Thirteen boards, each one a full guide. Twelve were written before launch from
+ * three PBE comp lists. The thirteenth, Jazz Frontline, comes from our own crawl:
+ * it is the largest unclassified high-elo shape, and no live list letters its unit
+ * list, so it carries no letter. The letters here are the 12 December 2026 read of the two
  * live lists that publish Set 19 letter tiers:
  *
  *  - TFT Academy — Set 19 comp tier list, patch 19.1b. It has no S comp.
@@ -1442,5 +1444,126 @@ export const set19Comps: Comp[] = [
     stats: null,
     published: true,
     updatedAt: "2026-12-12",
+  },
+  {
+    slug: "jazz-frontline",
+    name: "Jazz Frontline",
+    tier: "C",
+    consensus: {
+      score: 0,
+      sources: [],
+    },
+    setNumber: 19,
+    patch: "19.1",
+    playstyle: "Fast 9",
+    difficulty: "Hard",
+    summary:
+      "A wide level-9 Jazz board: Galio, K'Sante and Thresh hold the front while Mel and Lucian carry, and the 7-cost Smeech arrives once the board has enough active traits.",
+    leveling:
+      "Level 4 on 2-1, 6 on 3-2, 8 on 4-2, then 9 for Smeech. Roll at 8 only for Mel, K'Sante and the front row; the gold after that belongs to level 9, because Smeech is a Chase unlock and not a shop unit.",
+    preconditions: [
+      "You can reach 9 with health: Smeech is unlocked by his Chase quest at level 9, so the board without him is a level-8 board with one carry.",
+      "Mel or Lucian is two-star by 4-2 — the front four units deal almost no damage, and one upgraded carry is what keeps the board alive to 9.",
+      "You can hold three Jazz units without cutting the front line: Galio, Lucian and Bard are the cheap three, and Smeech is the fourth only after the unlock.",
+    ],
+    abandon: {
+      when: "You are at 8 with under 30 gold and fewer than three Jazz units.",
+      instead:
+        "Classic Jhin — a level-8 board that reaches two carries without a 7-cost unlock.",
+    },
+    counterCase:
+      "The board is front-loaded: Galio, K'Sante, Thresh and Nasus are all front line, and before Mel is itemised there is nothing behind them. In our own crawl the Galio + Smeech boards average 3.13 and win 25.3% over 4,653 boards, and the subset that also holds Mel is better at 3.02 over 3,488 — so the fourth slot is doing real work. A version that misses Mel is a wall, not a comp.",
+    stages: [
+      {
+        stage: "2",
+        plan: "Take Rod or Gloves first, hold Galio, Lucian and Bard, and level on curve. The stage-2 board is a front line plus whatever damage you own; it is not meant to win.",
+      },
+      {
+        stage: "3",
+        plan: "6 on 3-2 and do not roll. Slam a tank item on Galio — he is the only body between the carries and the fight until K'Sante arrives.",
+      },
+      {
+        stage: "4",
+        plan: "8 on 4-2, roll for Mel, K'Sante and the front row, and stop when Mel is two-star. Do not roll for Smeech: he is not in the pool.",
+      },
+      {
+        stage: "5+",
+        plan: "9 for Smeech once the board has enough non-unique traits for his Chase quest. Until he lands, the board is Mel and Lucian behind Galio, and every extra trait on the board is both a Jazz stat and progress toward the unlock.",
+      },
+    ],
+    itemPriority: [
+      {
+        unitId: "SET19_smeech",
+        chain: ["TFT_Item_InfinityEdge", "TFT_Item_Bloodthirster", "TFT_Item_SteraksGage"],
+      },
+      {
+        unitId: "SET19_mel",
+        chain: ["TFT_Item_Morellonomicon", "TFT_Item_JeweledGauntlet", "TFT_Item_BlueBuff"],
+      },
+      {
+        unitId: "SET19_ksante",
+        chain: ["TFT_Item_GargoyleStoneplate", "TFT_Item_WarmogsArmor", "TFT_Item_SpectralGauntlet"],
+      },
+    ],
+    augmentPriority: ["ITEMS", "COMBAT", "ECON"],
+    positioning: [
+      { unitId: "SET19_galio", row: 0, col: 1 },
+      { unitId: "SET19_ksante", row: 0, col: 3 },
+      { unitId: "SET19_nasus", row: 0, col: 4 },
+      { unitId: "SET19_thresh", row: 0, col: 6 },
+      { unitId: "SET19_smeech", row: 1, col: 6 },
+      { unitId: "SET19_mel", row: 3, col: 0 },
+      { unitId: "SET19_lucian", row: 3, col: 2 },
+      { unitId: "SET19_bard", row: 3, col: 4 },
+      { unitId: "SET19_vladimir", row: 3, col: 6 },
+    ],
+    board: [
+      {
+        id: "SET19_galio",
+        star: 2,
+        items: ["TFT_Item_GargoyleStoneplate", "TFT_Item_WarmogsArmor", "TFT_Item_SpectralGauntlet"],
+      },
+      { id: "SET19_ksante", star: 2, items: [] },
+      { id: "SET19_nasus", star: 2, items: [] },
+      { id: "SET19_thresh", star: 2, items: [] },
+      {
+        id: "SET19_smeech",
+        star: 2,
+        items: ["TFT_Item_InfinityEdge", "TFT_Item_Bloodthirster", "TFT_Item_SteraksGage"],
+      },
+      {
+        id: "SET19_mel",
+        star: 2,
+        items: ["TFT_Item_Morellonomicon", "TFT_Item_JeweledGauntlet", "TFT_Item_BlueBuff"],
+      },
+      { id: "SET19_lucian", star: 2, items: [] },
+      { id: "SET19_vladimir", star: 2, items: [] },
+      { id: "SET19_bard", star: 2, items: [] },
+    ],
+    coreUnits: [
+      "SET19_galio",
+      "SET19_smeech",
+      "SET19_mel",
+      "SET19_lucian",
+      "SET19_ksante",
+    ],
+    flexUnits: ["SET19_bard", "SET19_thresh", "SET19_nasus", "SET19_vladimir"],
+    augments: [
+      "Items first: Mel and Smeech both want a completed three-item set, and the board has only two damage units.",
+      "Combat second — Jazz already gives the team Health and Damage Amp for each active trait, and a combat augment multiplies a board that is wide in traits.",
+      "Econ third, because the comp's real cost is reaching 9 for Smeech.",
+      "Do not take an augment that needs a trait the board cannot keep active at 9.",
+    ],
+    notes: {
+      whyNow:
+        "Jazz pays the team Health and Damage Amp for each active trait except uniques, so a board that is wide in traits gets stronger without a vertical. Smeech is the set's Jazz 7-cost and is unlocked by his Chase quest — enough non-unique traits active, at level 9 — which is the same trait count Jazz pays for, so the board builds wide instead of tall. The 12 December read has no letter for this exact unit list: Mobalytics letters Jazz Fusion (Jinx, Mel, Shyvana, Smeech, Galio, Annie, Lucian, Sett, Elise, Yunara) and TFT Academy letters Jazz Jinx Yuumi (Mel, Yuumi, Jinx, Smeech) — different boards, so the card prints no letter. The comp is here on our own crawl: 4,653 boards with Galio and Smeech, average 3.13 and 25.3% wins, set 19 patch 19.1 on EUW and KR, measured 13 December 2026.",
+      howToPlay:
+        "Play it as a wide board, not a vertical. Galio, K'Sante, Thresh and Nasus hold the front; Mel takes the caster items and is the primary damage; Lucian and Bard are the second and third Jazz bodies and also add Hitmaker, Encore and Swiftstriker for Jazz to count. Smeech goes on the edge of the second row once his quest completes — he is the melee threat that punishes anything that walks past the front line. Three Jazz is the breakpoint the level-8 board can hold; the fourth body is Smeech, and he arrives at 9.",
+      mistakes:
+        "Rolling at 8 for Smeech is the first mistake: he is not in the shop, and the gold is needed for level 9. The second is itemising Lucian before Mel — Lucian is a two-cost Jazz body, and Mel is the unit the board's damage runs through. The third is keeping a narrow board: Jazz pays per active trait, so cutting Bard for a second copy of a unit already fielded trades real stats for nothing.",
+    },
+    stats: null,
+    published: true,
+    updatedAt: "2026-12-13",
   },
 ];

@@ -3,7 +3,7 @@ import { patches } from "../src/content/patches";
 import { config } from "./config";
 import { db } from "./db";
 import type { TftMatchDto, TftParticipantDto, TftUnitDto } from "./riot-types";
-import { canonicalSet19ItemId, canonicalSet19UnitId } from "./set19-ids";
+import { canonicalSet19ItemId, canonicalSet19TraitId, canonicalSet19UnitId } from "./set19-ids";
 
 /**
  * Payload → rows.
@@ -174,6 +174,11 @@ export function normalizeMatch(
         unit.item0 = unit.item0 === null ? null : canonicalSet19ItemId(unit.item0);
         unit.item1 = unit.item1 === null ? null : canonicalSet19ItemId(unit.item1);
         unit.item2 = unit.item2 === null ? null : canonicalSet19ItemId(unit.item2);
+      }
+      // The payload also names traits `DA_Juggernaut19`; the study and the lab
+      // resolve names by id, so they need the roster id too.
+      for (const trait of participant.traits) {
+        trait.traitId = canonicalSet19TraitId(trait.traitId);
       }
     }
   }

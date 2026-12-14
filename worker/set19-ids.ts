@@ -19,8 +19,8 @@
  * rule for anything it cannot name: show the raw id rather than invent one.
  */
 import catalogue from "../src/content/catalogue.json";
-import { set19Units } from "../src/content/set-19";
-import { set19UnitId } from "../src/content/set-19-catalogue";
+import { set19Traits, set19UniqueTraits, set19Units } from "../src/content/set-19";
+import { set19TraitId, set19UnitId } from "../src/content/set-19-catalogue";
 
 /** Letters and digits only, so "K'Sante", "KSante" and "k-sante" agree. */
 function keyOf(value: string): string {
@@ -82,6 +82,97 @@ export function canonicalSet19UnitId(riotUnitId: string): string {
   const result = resolved ?? riotUnitId;
   cache.set(riotUnitId, result);
   return result;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Traits                                                                      */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The live payload names traits `DA_Juggernaut19`, `DA_KDA19`, `DA_RnB19`; the
+ * roster names the same traits "Juggernaut", "K|DA", "R&B". Same derivation as
+ * units: reduce the trait part to letters and digits, look it up in the roster's
+ * trait lists, and give the id `set19TraitId` produces (`SET19_juggernaut`).
+ *
+ * Two shapes need one more step:
+ *
+ *  - A champion's unique trait ships as `DA_Garen19_UniqueTrait` and
+ *    `DA_Seraphine19_SuperstarTrait`: the trait is named by the champion plus a
+ *    stage suffix, never by the trait itself. The champion is resolved through
+ *    the roster and its unique list taken, but only when that list holds exactly
+ *    one trait — Sona has two, so her raw id stays visible instead of becoming a
+ *    guess.
+ *  - `&` in a roster name is spelled `n` in a payload id, so `R&B` is also
+ *    registered as "RnB" and "RandB".
+ *
+ * A trait the roster does not name is returned unchanged: the live set carries
+ * several the Dev Drop never listed (`DA_DemonVision19`, `DA_OceanSong19`), and a
+ * guessed name would mis-count breakpoints.
+ */
+const TRAITS = new Map<string, string>();
+for (const trait of [...set19Traits, ...set19UniqueTraits]) {
+  TRAITS.set(keyOf(trait.name), set19TraitId(trait.name));
+  if (trait.name.includes("&")) {
+    TRAITS.set(keyOf(trait.name.replace(/&/g, "n")), set19TraitId(trait.name));
+    TRAITS.set(keyOf(trait.name.replace(/&/g, "and")), set19TraitId(trait.name));
+  }
+}
+
+const UNIQUE_NAMES = new Set(set19UniqueTraits.map((trait) => trait.name));
+
+/** The link a `_UniqueTrait` payload id leaves implicit: champion → its uniques. */
+const UNIQUE_BY_CHAMPION = new Map<string, string[]>();
+for (const unit of set19Units) {
+  const uniques = unit.traits
+    .filter((name) => UNIQUE_NAMES.has(name))
+    .map((name) => set19TraitId(name));
+  if (uniques.length > 0) UNIQUE_BY_CHAMPION.set(keyOf(unit.name), uniques);
+}
+
+/** Unique traits of the champion an id names. Empty when it names none. */
+function uniquesForChampion(core: string): string[] {
+  const key = keyOf(core);
+  const exact = UNIQUE_BY_CHAMPION.get(key);
+  if (exact) return exact;
+
+  // One short name for a longer roster name: "Nunu" is "Nunu & Willump".
+  if (key.length < 4) return [];
+  const matches = [...UNIQUE_BY_CHAMPION.entries()].filter(([name]) => name.startsWith(key));
+  return matches.length === 1 ? (matches[0]?.[1] ?? []) : [];
+}
+
+const traitCache = new Map<string, string>();
+
+export function canonicalSet19TraitId(riotTraitId: string): string {
+  const cached = traitCache.get(riotTraitId);
+  if (cached) return cached;
+
+  const resolved = resolveTrait(riotTraitId);
+  const result = resolved ?? riotTraitId;
+  traitCache.set(riotTraitId, result);
+  return result;
+}
+
+function resolveTrait(riotTraitId: string): string | undefined {
+  if (!riotTraitId.startsWith("DA_")) return undefined;
+
+  const body = riotTraitId.slice("DA_".length).replace(/^19_/, "");
+
+  // `DA_Garen19_UniqueTrait` splits into a champion part and a stage suffix.
+  const suffixed = /^(.*?)19_([A-Za-z0-9]+)$/.exec(body);
+  const core = (suffixed?.[1] ?? body).replace(/19$/, "");
+
+  // A trait the roster names directly: `DA_Juggernaut19`, `DA_TrueDamage19`.
+  const direct = TRAITS.get(keyOf(core));
+  if (direct) return direct;
+
+  // The champion's unique trait, when the roster gives exactly one.
+  if (suffixed) {
+    const uniques = uniquesForChampion(core);
+    if (uniques.length === 1) return uniques[0];
+  }
+
+  return undefined;
 }
 
 /* -------------------------------------------------------------------------- */

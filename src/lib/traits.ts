@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import catalogue from "@/content/catalogue.json";
+import { set19TraitIndex } from "@/content/set-19-catalogue";
 import { getDb } from "@/db/client";
 import { traits } from "@/db/schema";
 
@@ -80,6 +81,12 @@ export async function loadTraitCatalogue(setNumber: number): Promise<TraitIndex 
       })
       .from(traits)
       .where(eq(traits.setNumber, setNumber));
+
+    // A set the crawler has not loaded yet has no rows: for Set 19 that is the
+    // normal state until Community Dragon publishes the set. Fall back to the
+    // index derived from the Dev Drop roster, so an activated trait renders as
+    // "Juggernaut" rather than as a raw `SET19_juggernaut` id.
+    if (rows.length === 0) return snapshotIndex(setNumber) ?? set19TraitIndex();
 
     const index: TraitIndex = new Map();
     for (const row of rows) {
