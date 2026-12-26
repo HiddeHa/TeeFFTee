@@ -1,19 +1,25 @@
 /**
- * THE 17 DECEMBER 2026 READ OF THE SET 19 META — PATCH 19.1.
+ * THE 26 DECEMBER 2026 CHECK OF THE SET 19 META — PATCH 19.1.
  *
  * The ranking on /meta is measured from our own crawl (EUW + KR Master+ boards,
  * patch 19.1): Wilson 95% lower bound of the top-4 rate, with games, average
  * place, top-4 and win rate shown on every card. `metaBriefs` keeps the editor's
  * card data (goal, win condition, early-game units and plan). The `rating` field
- * is only the fallback when a comp has no sample; the page computes the live band
+ * is the fallback when a comp has no sample; the page computes the live band
  * from the aggregate.
  *
- * `externalReads` is the check against other sites. Only reads that still showed
- * patch 19.1 on 17 December are counted in the agreement label: EmblemComp
- * (updated 15 Dec), MID.GG (updated 12 Dec), PivotTFT (updated 17 Dec) and the
- * 19.1c read of TFT Academy. tactics.tools publishes placement, not letters.
- * tft.ninja, Mobalytics, tft.build and Hex & Roll had moved to patch 19.2 during
- * the check, so they are listed as next-patch checks only.
+ * On 26 December the three comp lists this check reads had all moved on from
+ * patch 19.1: TFT Academy showed patch 19.2b, tactics.tools showed 19.2b and
+ * Mobalytics returned HTTP 403 (and its indexed page shows 19.2b). No new 19.1
+ * letter could be taken today, so each source keeps its last known 19.1 verdict
+ * with its own date: TFT Academy (19.1c, 17 Dec), Mobalytics (19.1, 15 Dec) and
+ * tactics.tools placements (19.1d, 17 Dec; printed, never averaged). The other
+ * sites in the list keep their 17 December 19.1 reads too.
+ *
+ * Consensus scores are recomputed from those published letters with the site's
+ * documented rule: S and S+ = 4, A = 3, B = 2, C = 1, D = 0; mean across the
+ * lists that letter the same unit list; bands S >= 3.5, A >= 2.5, B >= 1.5, C
+ * below. tactics.tools publishes placement, not letters, so it enters no score.
  */
 export type MetaSourceSite = {
   name: string;
@@ -24,7 +30,7 @@ export type MetaSourceSite = {
 };
 
 export const metaRead = {
-  asOf: "2026-12-17",
+  asOf: "2026-12-26",
   patch: "19.1",
   sites: [
     {
@@ -53,14 +59,14 @@ export const metaRead = {
       url: "https://tactics.tools/team-compositions/all",
       asOf: "2026-12-17",
       publishes: "placement",
-      note: "Patch 19.1d; top 5 by placement; no letters.",
+      note: "Checked 26 Dec: page now shows patch 19.2b. Last known 19.1d placement read (17 Dec) kept; no letters.",
     },
     {
       name: "TFT Academy",
       url: "https://tftacademy.com/tierlist/comps",
       asOf: "2026-12-17",
       publishes: "letters",
-      note: "Read on 19.1c (no S tier); page moved to 19.2 during the check.",
+      note: "Checked 26 Dec: page now shows patch 19.2b. Last known 19.1c read (17 Dec, no S tier) kept.",
     },
     {
       name: "Hex & Roll",
@@ -79,9 +85,9 @@ export const metaRead = {
     {
       name: "Mobalytics",
       url: "https://mobalytics.gg/tft/guides/best-tft-comps",
-      asOf: "2026-12-17",
+      asOf: "2026-12-15",
       publishes: "letters",
-      note: "Patch 19.2, updated 17 Dec; next-patch check only.",
+      note: "Checked 26 Dec: page returns HTTP 403 and indexed page shows patch 19.2b. Last known 19.1 read (15 Dec) kept.",
     },
     {
       name: "tft.build",
@@ -245,28 +251,28 @@ export const metaBriefs: Record<string, MetaBrief> = {
     earlyPlan: "Lv 6 reroll · 3-2",
   },
   "hyperpop-reroll": {
-    rating: "C",
+    rating: "S",
     goal: "first",
     winCondition: "Seraphine & Ziggs 3★ behind Kobuko",
     earlyUnits: ["SET19_seraphine", "SET19_ziggs", "SET19_kobuko", "SET19_lulu"],
     earlyPlan: "Lv 5 slow roll · 2-5",
   },
   "prodigy-malzahar": {
-    rating: "C",
+    rating: "A",
     goal: "top4",
     winCondition: "Malzahar 3★ + Baron Nashor unlock",
     earlyUnits: ["SET19_malzahar", "SET19_neeko", "SET19_braum", "SET19_alune"],
     earlyPlan: "Lv 7 slow roll · 4-1",
   },
   "full-ionic-spark": {
-    rating: "C",
+    rating: "B",
     goal: "top4",
     winCondition: "7 Ionic Spark + Jinx 3 items",
     earlyUnits: ["SET19_elise", "SET19_jinx", "SET19_shyvana", "SET19_taric"],
     earlyPlan: "Fast 8 · roll 4-2",
   },
   "gu-feng-fast-9": {
-    rating: "S",
+    rating: "A",
     goal: "first",
     winCondition: "Level 9/10 + Gu Feng level-cap scroll",
     earlyUnits: ["SET19_illaoi", "SET19_renekton", "SET19_lucian", "SET19_ezreal"],
@@ -280,14 +286,14 @@ export const metaBriefs: Record<string, MetaBrief> = {
     earlyPlan: "Lv 6 reroll · 3-2",
   },
   "max-heartsteel-cap": {
-    rating: "C",
+    rating: "B",
     goal: "top4",
     winCondition: "Heartsteel 7 + itemised Aphelios / Yone",
     earlyUnits: ["SET19_sett", "SET19_kayn", "SET19_ezreal", "SET19_yone"],
     earlyPlan: "Fast 8 · roll 4-2",
   },
   "classic-jhin": {
-    rating: "B",
+    rating: "A",
     goal: "top4",
     winCondition: "Jhin + Miss Fortune 2★ with 3 items each",
     earlyUnits: ["SET19_thresh", "SET19_nasus", "SET19_vladimir", "SET19_jhin"],
@@ -308,14 +314,14 @@ export const metaBriefs: Record<string, MetaBrief> = {
     earlyPlan: "Lv 6 reroll · 3-2",
   },
   "goth-baddie": {
-    rating: "B",
+    rating: "A",
     goal: "first",
     winCondition: "Level 9 + Zeri & Smeech 2★",
     earlyUnits: ["SET19_zeri", "SET19_dr-mundo", "SET19_leona", "SET19_jax"],
     earlyPlan: "Fast 9 · skip 8",
   },
   "slayer-viego": {
-    rating: "B",
+    rating: "A",
     goal: "top4",
     winCondition: "Viego + Briar 3★ at level 7",
     earlyUnits: ["SET19_viego", "SET19_briar", "SET19_amumu", "SET19_yone"],
@@ -336,35 +342,35 @@ export const metaBriefs: Record<string, MetaBrief> = {
     earlyPlan: "Fast 8 · roll 4-2",
   },
   "choreographer-ahri": {
-    rating: "B",
+    rating: "A",
     goal: "first",
     winCondition: "Ahri 2★ with 3 items behind Garen",
     earlyUnits: ["SET19_leona", "SET19_garen", "SET19_alune", "SET19_ahri"],
     earlyPlan: "Fast 8 · roll 4-2",
   },
   "juggernaut-ashe": {
-    rating: "A",
+    rating: "S",
     goal: "top4",
     winCondition: "Ashe + Annie 3★ at level 6",
     earlyUnits: ["SET19_ashe", "SET19_lulu", "SET19_annie", "SET19_taric"],
     earlyPlan: "Lv 6 reroll · 3-2",
   },
   "swiftstriker-kayle": {
-    rating: "A",
+    rating: "S",
     goal: "first",
     winCondition: "Kayle 2★ with 3 items + Smeech",
     earlyUnits: ["SET19_olaf", "SET19_kayle", "SET19_swain", "SET19_bard"],
     earlyPlan: "Fast 8 · roll 4-2",
   },
   "bodyguard-jax": {
-    rating: "A",
+    rating: "S",
     goal: "top4",
     winCondition: "Jax + Seraphine 3★ at level 6",
     earlyUnits: ["SET19_jax", "SET19_nasus", "SET19_seraphine", "SET19_kennen"],
     earlyPlan: "Lv 6 reroll · 3-2",
   },
   "renegade-qiyana": {
-    rating: "S",
+    rating: "A",
     goal: "top4",
     winCondition: "Qiyana + Evelynn 3★",
     earlyUnits: ["SET19_qiyana", "SET19_gragas", "SET19_evelynn", "SET19_kennen"],
@@ -378,35 +384,35 @@ export const metaBriefs: Record<string, MetaBrief> = {
     earlyPlan: "Fast 8 · roll 4-2",
   },
   "smeech-operator": {
-    rating: "C",
+    rating: "A",
     goal: "first",
     winCondition: "Level 9 + Zeri & Smeech 2★",
     earlyUnits: ["SET19_jax", "SET19_leona", "SET19_galio", "SET19_zeri"],
     earlyPlan: "Fast 9 · skip 8",
   },
   "classical-vladimir": {
-    rating: "B",
+    rating: "A",
     goal: "first",
     winCondition: "Vladimir + Jhin 2★ at 8/9",
     earlyUnits: ["SET19_thresh", "SET19_nasus", "SET19_vladimir", "SET19_jhin"],
     earlyPlan: "Fast 8 · roll 4-2",
   },
   "trickshot-draven": {
-    rating: "B",
+    rating: "A",
     goal: "top4",
     winCondition: "Draven 3★ at level 7",
     earlyUnits: ["SET19_draven", "SET19_braum", "SET19_vayne", "SET19_olaf"],
     earlyPlan: "Lv 7 reroll · 4-1",
   },
   "kda-seraphine": {
-    rating: "C",
+    rating: "A",
     goal: "top4",
     winCondition: "Seraphine + Neeko 3★ at level 6",
     earlyUnits: ["SET19_seraphine", "SET19_neeko", "SET19_gragas", "SET19_lillia"],
     earlyPlan: "Lv 6 reroll · 3-2",
   },
   "r-and-b-sona": {
-    rating: "S",
+    rating: "A",
     goal: "first",
     winCondition: "Sona + Rell with 3 items on Sona",
     earlyUnits: ["SET19_leona", "SET19_ksante", "SET19_galio", "SET19_garen"],

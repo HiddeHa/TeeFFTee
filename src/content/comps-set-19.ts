@@ -2,7 +2,13 @@ import { set19NewComps } from "./comps-set-19-new";
 import type { Comp } from "./types";
 
 /**
- * SET 19 COMPS — live read 2026-12-12; Set 19 is live on patch 19.1 since 2026-12-02.
+ * SET 19 COMPS — consensus refreshed 2026-12-26 on patch 19.1; Set 19 is live on patch 19.1 since 2026-12-02.
+ *
+ * The 26 December check found the source lists now on patch 19.2b (Mobalytics
+ * also returned HTTP 403), so each list keeps its last known 19.1 verdict with
+ * its date. The letters below are the documented rule applied to those same-unit
+ * letters: S/S+ = 4, A = 3, B = 2, C = 1, D = 0; bands S >= 3.5, A >= 2.5,
+ * B >= 1.5, C below. tactics.tools publishes placement and enters no score.
  *
  * Thirteen boards, each one a full guide. Twelve were written before launch from
  * three PBE comp lists. The thirteenth, Jazz Frontline, comes from our own crawl:
@@ -150,7 +156,7 @@ export const set19Comps: Comp[] = [
   {
     slug: "hyperpop-reroll",
     name: "Hyperpop Reroll",
-    tier: "C",
+    tier: "S",
     consensus: {
       score: 3.75,
       sources: [
@@ -273,12 +279,12 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-12",
+    updatedAt: "2026-12-26",
   },
   {
     slug: "prodigy-malzahar",
     name: "Prodigy Malzahar",
-    tier: "C",
+    tier: "A",
     consensus: {
       score: 2.75,
       sources: [
@@ -405,12 +411,12 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-12",
+    updatedAt: "2026-12-26",
   },
   {
     slug: "full-ionic-spark",
     name: "Full Ionic Spark",
-    tier: "C",
+    tier: "B",
     consensus: {
       score: 2.33,
       sources: [
@@ -529,7 +535,7 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-12",
+    updatedAt: "2026-12-26",
   },
   {
     slug: "gu-feng-fast-9",
@@ -770,7 +776,7 @@ export const set19Comps: Comp[] = [
   {
     slug: "max-heartsteel-cap",
     name: "Max Heartsteel Cap",
-    tier: "C",
+    tier: "B",
     consensus: {
       score: 1.75,
       sources: [
@@ -885,12 +891,12 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-12",
+    updatedAt: "2026-12-26",
   },
   {
     slug: "classic-jhin",
     name: "Classic Jhin",
-    tier: "B",
+    tier: "A",
     consensus: {
       score: 3,
       sources: [
@@ -1014,7 +1020,7 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-12",
+    updatedAt: "2026-12-26",
   },
   {
     slug: "encore-ezreal",
@@ -1135,7 +1141,7 @@ export const set19Comps: Comp[] = [
   {
     slug: "goth-baddie",
     name: "Goth Baddie",
-    tier: "B",
+    tier: "A",
     consensus: {
       score: 2.5,
       sources: [
@@ -1248,14 +1254,14 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-12",
+    updatedAt: "2026-12-26",
   },
   {
     slug: "slayer-viego",
     name: "Slayer Viego",
-    tier: "B",
+    tier: "A",
     consensus: {
-      score: 3,
+      score: 3.33,
       sources: [
         { source: "tft.build (Slayer Viego)", tier: "S" },
         { source: "tft.ninja (Amumu Reroll)", tier: "A" },
@@ -1369,14 +1375,14 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-12",
+    updatedAt: "2026-12-26",
   },
   {
     slug: "jazz-frontline",
     name: "Jazz Frontline",
     tier: "B",
     consensus: {
-      score: 2.67,
+      score: 2.33,
       sources: [
         { source: "tft.build (Jazz Jinx)", tier: "A" },
         { source: "tft.ninja (Jazz Jinx)", tier: "B" },
@@ -1494,7 +1500,7 @@ export const set19Comps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-13",
+    updatedAt: "2026-12-26",
   },
   ...set19NewComps,
 ];

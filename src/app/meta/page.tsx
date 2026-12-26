@@ -75,6 +75,7 @@ function agreementFor(
 }
 
 const unitIndex = set19UnitIndex();
+const sourceAsOf = new Map(metaRead.sites.map((source) => [source.name, source.asOf]));
 
 function initials(label: string): string {
   const words = label
@@ -254,7 +255,7 @@ function CompCard({
         {reads.map((read, index) => (
           <span
             key={`${read.site}-${index}`}
-            title={`${read.site} · checked ${metaRead.asOf}${read.note ? ` · ${read.note}` : ""}`}
+            title={`${read.site} · checked ${sourceAsOf.get(read.site) ?? metaRead.asOf}${read.note ? ` · ${read.note}` : ""}`}
             className="rounded border border-line/60 px-1 py-[1px] text-[9px] leading-tight"
           >
             {read.site}{" "}
@@ -264,6 +265,7 @@ function CompCard({
           </span>
         ))}
         {reads.length === 0 ? <span className="text-muted/70">no 19.1 read</span> : null}
+        {reads.length === 1 ? <span className="text-muted/70">1 source</span> : null}
         <Tag
           icon={agreement.tone === "good" ? "check" : "info"}
           tone={agreement.tone}
@@ -446,7 +448,8 @@ export default async function CompsPage() {
             <Tag icon="shield">Sites</Tag>
             <span>
               agree = mean other-site letter within half a band; higher / lower = more
-              than half a band apart. Only 19.1 reads count.
+              than half a band apart. Only 19.1 reads count; a list that has moved to
+              19.2b keeps its last 19.1 read, dated beside its name.
             </span>
           </p>
           <ul className="space-y-1">
@@ -470,9 +473,12 @@ export default async function CompsPage() {
           </ul>
           <p>
             R&amp;B Sona is a data pick: our crawl found Sona + Rell boards at 69% top 4 on
-            17 Dec, while the 19.1 lists either missed it or rated it A. Where our data
-            disagrees: it is higher than the sites on Renegade Qiyana and Gu Feng Fast 9,
-            and lower on Hyperpop Reroll, Juggernaut Ashe and Renata Guards.
+            17 Dec, while the 19.1 lists either missed it or rated it A. Checked again on
+            26 Dec: TFT Academy and tactics.tools now show patch 19.2b and Mobalytics
+            returns HTTP 403, so this read keeps each list&apos;s last 19.1 verdict with
+            its date rather than inventing a new one. Where our data disagrees: it is
+            higher than the sites on Renegade Qiyana and Gu Feng Fast 9, and lower on
+            Hyperpop Reroll, Juggernaut Ashe and Renata Guards.
           </p>
           <p className="flex flex-wrap gap-x-2 gap-y-1">
             <Link href="/about" className="inline-flex items-center gap-1 text-accent hover:underline">

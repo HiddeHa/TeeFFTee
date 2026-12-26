@@ -151,7 +151,7 @@ export const set19NewComps: Comp[] = [
   {
     slug: "choreographer-ahri",
     name: "Choreographer Ahri",
-    tier: "B",
+    tier: "A",
     consensus: {
       score: 2.8,
       sources: [
@@ -292,12 +292,12 @@ export const set19NewComps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-15",
+    updatedAt: "2026-12-26",
   },
   {
     slug: "juggernaut-ashe",
     name: "Juggernaut Ashe",
-    tier: "A",
+    tier: "S",
     consensus: {
       score: 3.6,
       sources: [
@@ -414,12 +414,12 @@ export const set19NewComps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-15",
+    updatedAt: "2026-12-26",
   },
   {
     slug: "swiftstriker-kayle",
     name: "Swiftstriker Kayle",
-    tier: "A",
+    tier: "S",
     consensus: {
       score: 3.75,
       sources: [
@@ -561,12 +561,12 @@ export const set19NewComps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-15",
+    updatedAt: "2026-12-26",
   },
   {
     slug: "bodyguard-jax",
     name: "Bodyguard Jax",
-    tier: "A",
+    tier: "S",
     consensus: {
       score: 3.75,
       sources: [
@@ -690,12 +690,12 @@ export const set19NewComps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-15",
+    updatedAt: "2026-12-26",
   },
   {
     slug: "renegade-qiyana",
     name: "Renegade Qiyana",
-    tier: "S",
+    tier: "A",
     consensus: {
       score: 2.8,
       sources: [
@@ -832,7 +832,7 @@ export const set19NewComps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-15",
+    updatedAt: "2026-12-26",
   },
   {
     slug: "rock-aurora",
@@ -983,7 +983,7 @@ export const set19NewComps: Comp[] = [
   {
     slug: "smeech-operator",
     name: "Smeech Operator",
-    tier: "C",
+    tier: "A",
     consensus: {
       score: 2.75,
       sources: [
@@ -1109,12 +1109,12 @@ export const set19NewComps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-15",
+    updatedAt: "2026-12-26",
   },
   {
     slug: "classical-vladimir",
     name: "Classical Vladimir",
-    tier: "B",
+    tier: "A",
     consensus: {
       score: 3.33,
       sources: [
@@ -1253,14 +1253,14 @@ export const set19NewComps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-15",
+    updatedAt: "2026-12-26",
   },
   {
     slug: "trickshot-draven",
     name: "Trickshot Draven",
-    tier: "B",
+    tier: "A",
     consensus: {
-      score: 3.2,
+      score: 3.25,
       sources: [
         { source: "Mobalytics (Draven n Bass)", tier: "S" },
         { source: "tft.ninja (Draven Reroll)", tier: "A" },
@@ -1374,12 +1374,12 @@ export const set19NewComps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-15",
+    updatedAt: "2026-12-26",
   },
   {
     slug: "kda-seraphine",
     name: "K/DA Seraphine",
-    tier: "C",
+    tier: "A",
     consensus: {
       score: 3,
       sources: [
@@ -1510,7 +1510,7 @@ export const set19NewComps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-15",
+    updatedAt: "2026-12-26",
   },
   {
     slug: "pentakill-reroll",
@@ -1652,7 +1652,7 @@ export const set19NewComps: Comp[] = [
   {
     slug: "r-and-b-sona",
     name: "R&B Sona",
-    tier: "S",
+    tier: "A",
     consensus: {
       score: 3,
       sources: [
@@ -1788,6 +1788,6 @@ export const set19NewComps: Comp[] = [
     },
     stats: null,
     published: true,
-    updatedAt: "2026-12-17",
+    updatedAt: "2026-12-26",
   },
 ];
