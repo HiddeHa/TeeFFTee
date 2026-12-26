@@ -7,6 +7,7 @@ import {
   type BuilderUnit,
 } from "@/components/team-builder";
 import { DataNote } from "@/components/data-note";
+import { Glyph, Tag } from "@/components/glyph";
 import { site } from "@/content/site";
 import { BOARD_HEXES, decodeBoard } from "@/lib/board-codec";
 import {
@@ -95,18 +96,15 @@ export default async function TeamBuilderPage({ searchParams }: { searchParams: 
           Set {site.setNumber} · {site.setCodename} · patch {site.currentPatch}
         </p>
         <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">Teambuilder</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-          Every champion in the set, the set's item list, and the full 4×7 half-board to
-          lay them out on. Three items per champion — the same rules the game enforces.
+        <p className="mt-3 flex flex-wrap items-center gap-1.5">
+          <Tag icon="users">94 champions</Tag>
+          <Tag icon="swords">3 items each</Tag>
+          <Tag icon="pin">4×7 board</Tag>
         </p>
         {itemCatalogue.provisional ? (
           <div className="mt-4 max-w-2xl">
             <DataNote>
-              Champions, costs and traits are the Set 19 reveal roster, and the portraits are
-              the set's own unit art from the 19.0 files. The item palette is the shared
-              completed/component list from 18.6 until Community Dragon ships the Set 19
-              catalogue; Set 19-only items and emblems appear once that load exists. Nothing
-              is invented to fill the gap.
+              <Glyph name="info" size={11} className="mr-1" /> Set 19 roster · shared 18.6 items · Set 19 items pending
             </DataNote>
           </div>
         ) : null}

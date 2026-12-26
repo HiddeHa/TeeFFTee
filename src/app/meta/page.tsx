@@ -3,26 +3,26 @@ import Link from "next/link";
 
 import { AssetImage } from "@/components/asset-image";
 import { CompViewTabs } from "@/components/comp-view-tabs";
-import { DataAsOf } from "@/components/data-as-of";
-import { DataNote } from "@/components/data-note";
-import { Set19LaunchBand } from "@/components/set-19-launch-band";
+import { DataAsOf, latestComputedAt } from "@/components/data-as-of";
+import { Glyph, Tag } from "@/components/glyph";
+import { ItemIcon } from "@/components/item-icon";
 import {
-  LETTER_SCORE,
+  externalReads,
+  metaBriefs,
   metaRead,
-  placementPicks,
-  sitePicks,
-  type SitePick,
+  type ExternalRead,
+  type MetaBrief,
 } from "@/content/meta-read-set-19";
-import { METHODOLOGY, site } from "@/content/site";
-import type { BoardUnit, Tier } from "@/content/types";
+import { set19UnitIndex } from "@/content/set-19-catalogue";
+import { site } from "@/content/site";
+import type { BoardUnit, CompStats, Tier } from "@/content/types";
 import { COST_BORDER } from "@/lib/costs";
 import { TIER_ORDER, listComps, type CompListItem } from "@/lib/data";
-import { classNames, formatGames, formatPercent, formatPlace } from "@/lib/format";
+import { classNames, formatDate, formatGames, formatPercent, formatPlace } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Meta",
-  description:
-    "A Teamfight Tactics tier list built from the average of the published tier lists that cover each comp, with every source's letter shown so the consensus can be checked.",
+  description: `Set ${site.setNumber} patch ${site.currentPatch} tier list, ranked by our crawled Master+ games and checked against other meta sites.`,
   alternates: { canonical: "/meta" },
 };
 
@@ -35,383 +35,452 @@ const BAND: Record<Tier, string> = {
   C: "bg-tier-c text-[#12161d]",
 };
 
-/**
- * Tier bands are cuts on the consensus score, not opinions of their own:
- * S ≥ 3.5, A ≥ 2.5, B ≥ 1.5, C below that. Written down here because a band with
- * an unstated threshold is just a vibe with a colour.
- */
-const BAND_LABEL: Record<Tier, string> = {
-  S: "3.5 and up",
-  A: "2.5 – 3.49",
-  B: "1.5 – 2.49",
-  C: "below 1.5",
-};
+/** Measured bands: Wilson 95% lower bound of the top-4 rate. */
+const TIER_CI_FLOOR: Array<[Tier, number]> = [
+  ["S", 0.55],
+  ["A", 0.5],
+  ["B", 0.43],
+];
 
-function UnitPortrait({ unit }: { unit: BoardUnit }) {
+const LETTER_VALUE: Record<string, number> = { S: 4, A: 3, B: 2, C: 1 };
+
+function dataTier(stats: CompStats | null, fallback: Tier): Tier {
+  if (!stats) return fallback;
+  for (const [tier, floor] of TIER_CI_FLOOR) {
+    if (stats.top4CiLow >= floor) return tier;
+  }
+  return "C";
+}
+
+function dataScore(stats: CompStats | null): number {
+  return stats?.top4CiLow ?? -1;
+}
+
+function agreementFor(
+  tier: Tier,
+  reads: ExternalRead[],
+): { label: string; tone: "good" | "accent" | "muted" } {
+  const letters = reads
+    .map((read) => (read.tier ? LETTER_VALUE[read.tier] : undefined))
+    .filter((value): value is number => value !== undefined);
+  if (letters.length === 0) {
+    if (reads.length > 0) return { label: "Placement only", tone: "muted" };
+    return { label: "No 19.1 read", tone: "muted" };
+  }
+  const mean = letters.reduce((sum, value) => sum + value, 0) / letters.length;
+  const gap = mean - (LETTER_VALUE[tier] ?? 0);
+  if (gap > 0.5) return { label: "Sites higher", tone: "accent" };
+  if (gap < -0.5) return { label: "Sites lower", tone: "accent" };
+  return { label: "Agrees", tone: "good" };
+}
+
+const unitIndex = set19UnitIndex();
+
+function initials(label: string): string {
+  const words = label
+    .replace(/^SET\d+_/i, "")
+    .replace(/[^A-Za-z0-9 ]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length === 0) return "?";
+  if (words.length === 1) return words[0]!.slice(0, 2).toUpperCase();
+  return `${words[0]![0] ?? ""}${words[1]![0] ?? ""}`.toUpperCase();
+}
+
+function UnitPortrait({ unit, size = 36 }: { unit: BoardUnit; size?: number }) {
+  const px = `${size}px`;
   return (
-    <div
-      className="flex w-[44px] shrink-0 flex-col items-center gap-1"
-      title={`${unit.name ?? unit.id} · ${unit.cost === null ? "unknown cost" : `${unit.cost}c`}`}
+    <span
+      title={`${unit.name ?? unit.id}${unit.cost === null ? "" : ` · ${unit.cost}c`}`}
+      style={{ width: px, height: px }}
+      className="block shrink-0"
     >
       <AssetImage
         src={unit.imageUrl}
-        width={40}
-        height={40}
+        width={size}
+        height={size}
+        style={{ width: px, height: px }}
         className={classNames(
-          "h-10 w-10 rounded-md border-2 bg-surface object-cover",
+          "rounded-md border-2 bg-raised object-cover",
           COST_BORDER[unit.cost ?? 0] ?? "border-line",
         )}
         fallback={
           <span
             aria-hidden
-            className="flex h-10 w-10 items-center justify-center rounded-md border-2 border-dashed border-line bg-surface text-[9px] text-muted"
+            style={{ width: px, height: px }}
+            className={classNames(
+              "flex items-center justify-center rounded-md border-2 bg-raised text-[10px] font-bold uppercase tracking-tight text-fg/80",
+              COST_BORDER[unit.cost ?? 0] ?? "border-line",
+            )}
           >
-            {unit.name === null ? "?" : unit.name.slice(0, 2).toUpperCase()}
+            {initials(unit.name ?? unit.id)}
           </span>
         }
       />
-      <span
-        className={classNames(
-          "w-full truncate text-center leading-tight",
-          unit.name === null ? "font-mono text-[8px] text-muted/70" : "text-[9px] text-muted",
-        )}
-      >
-        {unit.name ?? unit.id}
-      </span>
-    </div>
+    </span>
   );
 }
 
-/** A list's letter, cut into the same bands a pooled score uses. */
-function tierOfLetter(letter: string): Tier | null {
-  const score = LETTER_SCORE[letter];
-  if (score === undefined) return null;
-  if (score >= 3.5) return "S";
-  if (score >= 2.5) return "A";
-  if (score >= 1.5) return "B";
-  return "C";
-}
-
-/**
- * A board another site letters that this site has no guide for. It carries the
- * site's own name, letter and unit list, and links to it: nothing is added,
- * because nothing else was published.
- */
-function SitePickCard({ pick }: { pick: SitePick }) {
+function EarlyUnit({ id }: { id: string }) {
+  const unit = unitIndex.get(id);
+  const imageUrl = unit?.imageUrl ?? null;
+  const name = unit?.name ?? id;
   return (
-    <article className="flex flex-col rounded-lg border border-dashed border-line bg-raised/30 p-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <a
-            href={pick.url}
-            target="_blank"
-            rel="noreferrer"
-            className="block truncate font-semibold hover:text-accent"
+    <span title={name} className="block shrink-0">
+      <AssetImage
+        src={imageUrl}
+        width={20}
+        height={20}
+        style={{ width: "20px", height: "20px" }}
+        className="rounded border border-line bg-surface object-cover"
+        fallback={
+          <span
+            aria-hidden
+            style={{ width: "20px", height: "20px" }}
+            className="flex items-center justify-center rounded border border-dashed border-line bg-surface text-[7px] font-bold uppercase text-muted"
           >
-            {pick.name}
-          </a>
-          <p className="mt-0.5 text-[11px] text-muted">
-            {pick.traits ?? "units as published"}
-          </p>
-        </div>
-        <div className="shrink-0 text-right">
-          <p className="stat-value text-lg font-semibold leading-none">{pick.tier}</p>
-          <p className="mt-1 text-[9px] uppercase tracking-wider text-muted">{pick.site}</p>
-        </div>
-      </div>
-
-      <p className="mt-3 text-[11px] leading-relaxed text-muted">
-        {pick.units.join(" · ")}
-      </p>
-
-      <div className="mt-3 flex items-center gap-3 border-t border-line/60 pt-2 text-[11px] text-muted">
-        <span>Site pick — no guide here yet</span>
-        <a href={pick.url} target="_blank" rel="noreferrer" className="ml-auto text-accent hover:underline">
-          Read it there
-        </a>
-      </div>
-    </article>
+            {initials(name)}
+          </span>
+        }
+      />
+    </span>
   );
 }
 
-function ConsensusCard({ comp }: { comp: CompListItem }) {
+function GoalTag({ goal }: { goal: MetaBrief["goal"] }) {
+  return goal === "first" ? (
+    <Tag icon="crown" tone="accent" title="Play to win the lobby">
+      First
+    </Tag>
+  ) : (
+    <Tag icon="shield" tone="good" title="Built for a reliable top 4">
+      Top 4
+    </Tag>
+  );
+}
+
+function CompCard({
+  comp,
+  brief,
+  rank,
+}: {
+  comp: CompListItem;
+  brief: MetaBrief;
+  rank: number;
+}) {
   const stats = comp.visibleStats;
-  const sourceCount = comp.consensus.sources.length;
+  const keyItems = comp.visibleItemPriority.slice(0, 3);
+  const rating = dataTier(stats, brief.rating);
+  const reads = externalReads[comp.slug] ?? [];
+  const agreement = agreementFor(rating, reads);
 
   return (
-    <article className="flex flex-col rounded-lg border border-line bg-raised/50 p-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <Link
-            href={`/meta/${comp.slug}`}
-            className="block truncate font-semibold hover:text-accent"
-          >
-            {comp.name}
-          </Link>
-          <p className="mt-0.5 text-[11px] text-muted">
-            {comp.playstyle} · {comp.difficulty}
-          </p>
-        </div>
-        <div className="shrink-0 text-right">
-          {sourceCount === 0 ? (
-            <p className="text-sm font-semibold leading-none text-muted">no letter</p>
-          ) : (
-            <p className="stat-value text-lg font-semibold leading-none">
-              {comp.consensus.score.toFixed(2)}
-            </p>
+    <Link
+      href={`/meta/${comp.slug}`}
+      className="group flex h-full flex-col rounded-lg border border-line bg-raised/40 p-3 transition-colors hover:border-accent/50 hover:bg-raised/70"
+    >
+      <div className="flex items-start gap-2">
+        <span
+          className={classNames(
+            "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-sm font-black",
+            BAND[rating],
           )}
-          <p className="mt-1 text-[9px] uppercase tracking-wider text-muted">
-            {sourceCount === 0
-              ? "no live list"
-              : `${sourceCount} ${sourceCount === 1 ? "source" : "sources"}`}
+          title={`Data tier ${rating} · rank #${rank} by top-4 confidence`}
+        >
+          {rating}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold group-hover:text-accent">
+            <span className="mr-1 text-[10px] font-normal text-muted">#{rank}</span>
+            {comp.name}
           </p>
-          <p
-            className="mt-0.5 text-[9px] uppercase tracking-wider text-muted/70"
-            title="Tier letters from the 12 December 2026 read of TFT Academy and Mobalytics"
-          >
-            12 Dec read
+          <p className="mt-0.5 flex items-center gap-1 text-[11px] text-fg/80">
+            <Glyph name="target" size={11} className="text-accent" />
+            <span className="truncate" title={brief.winCondition}>
+              {brief.winCondition}
+            </span>
           </p>
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-1.5">
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <GoalTag goal={brief.goal} />
+        <Tag icon="clock" title="Early game plan">
+          {brief.earlyPlan}
+        </Tag>
+        <span className="ml-auto text-[10px] text-muted">{comp.playstyle}</span>
+      </div>
+
+      <div className="mt-2.5 flex flex-wrap gap-1">
         {comp.visibleBoard.slice(0, 8).map((unit) => (
           <UnitPortrait key={unit.id} unit={unit} />
         ))}
       </div>
 
-      <ul className="mt-3 flex flex-wrap gap-1">
-        {comp.consensus.sources.map((source) => (
-          <li key={`${comp.slug}-${source.source}`} className="chip text-[10px]">
-            <span className="text-muted">{source.source}</span>
-            <span className="ml-1 font-semibold text-fg">{source.tier}</span>
+      <div className="mt-2 flex items-center gap-1.5">
+        <span className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-muted">
+          <Glyph name="bolt" size={11} />
+          <span className="hidden sm:inline">Start</span>
+        </span>
+        <span className="flex items-center gap-0.5">
+          {brief.earlyUnits.map((id) => (
+            <EarlyUnit key={id} id={id} />
+          ))}
+        </span>
+      </div>
+
+      <ul className="mt-2 space-y-0.5">
+        {keyItems.map((entry) => (
+          <li
+            key={entry.unitId}
+            className="flex items-center gap-1 text-[10px] text-muted"
+            title={`${entry.unitName ?? entry.unitId}: ${entry.chain
+              .map((item) => item.name ?? item.id)
+              .join(", ")}`}
+          >
+            <span className="w-14 shrink-0 truncate">{entry.unitName ?? entry.unitId}</span>
+            <span className="flex items-center gap-0.5">
+              {entry.chain.slice(0, 3).map((item, index) => (
+                <ItemIcon key={`${item.id}-${index}`} item={item} size={15} />
+              ))}
+            </span>
           </li>
         ))}
       </ul>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line/60 pt-2 text-[11px] text-muted">
+      <div className="mt-auto flex flex-wrap items-center gap-1 border-t border-line/60 pt-2 text-[10px] text-muted">
+        <span className="uppercase tracking-wide">Sites</span>
+        {reads.map((read, index) => (
+          <span
+            key={`${read.site}-${index}`}
+            title={`${read.site} · checked ${metaRead.asOf}${read.note ? ` · ${read.note}` : ""}`}
+            className="rounded border border-line/60 px-1 py-[1px] text-[9px] leading-tight"
+          >
+            {read.site}{" "}
+            <span className="font-semibold text-fg/80">
+              {read.tier ?? (read.placement !== undefined ? formatPlace(read.placement) : "—")}
+            </span>
+          </span>
+        ))}
+        {reads.length === 0 ? <span className="text-muted/70">no 19.1 read</span> : null}
+        <Tag
+          icon={agreement.tone === "good" ? "check" : "info"}
+          tone={agreement.tone}
+          className="ml-auto"
+          title="Our data band against the mean of the other sites' letters (agree = within half a band)"
+        >
+          {agreement.label}
+        </Tag>
+      </div>
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-muted">
         {stats ? (
           <>
-            <span>
-              Top 4 <span className="stat-value text-fg/90">{formatPercent(stats.top4Rate)}</span>
+            <span className="inline-flex items-center gap-1" title="Top 4 rate">
+              <Glyph name="shield" size={10} />
+              <span className="stat-value text-fg/90">{formatPercent(stats.top4Rate)}</span>
             </span>
-            <span>
-              Avg <span className="stat-value text-fg/90">{formatPlace(stats.avgPlace)}</span>
+            <span className="inline-flex items-center gap-1" title="Average place">
+              <Glyph name="chart" size={10} />
+              <span className="stat-value text-fg/90">{formatPlace(stats.avgPlace)}</span>
             </span>
-            <span className="ml-auto">{formatGames(stats.games)} games</span>
+            <span className="inline-flex items-center gap-1" title="Win rate">
+              <Glyph name="crown" size={10} />
+              <span className="stat-value text-fg/90">{formatPercent(stats.winRate)}</span>
+            </span>
+            <span title="Games in our crawl">{formatGames(stats.games)}</span>
           </>
         ) : (
-          <span className="text-muted/80">
-            Our crawl has no sample for this board yet — the letter is consensus only.
+          <span className="inline-flex items-center gap-1 text-muted/70">
+            <Glyph name="dots" size={10} />
+            collecting
           </span>
         )}
+        {stats ? (
+          <span
+            className="ml-auto inline-flex items-center gap-1"
+            title={`Wilson 95% lower bound of top-4 rate: ${formatPercent(stats.top4CiLow)}`}
+          >
+            <Glyph name="star" size={10} />
+            CI {formatPercent(stats.top4CiLow)}
+          </span>
+        ) : null}
       </div>
-    </article>
+    </Link>
   );
 }
 
-function BoardView({ comps }: { comps: CompListItem[] }) {
-  // A comp with no live letter is not in a band: it would be a letter we made up
-  // or an old one carried forward. It is listed under the bands instead.
-  const lettered = comps.filter((comp) => comp.consensus.sources.length > 0);
-  const unlettered = comps.filter((comp) => comp.consensus.sources.length === 0);
-
-  const byTier = (tier: Tier) =>
-    lettered
-      .filter((comp) => comp.tier === tier)
-      .sort((a, b) => b.consensus.score - a.consensus.score);
-
-  const picksByTier = (tier: Tier) =>
-    sitePicks
-      .filter((pick) => tierOfLetter(pick.tier) === tier)
-      .sort((a, b) => (LETTER_SCORE[b.tier] ?? 0) - (LETTER_SCORE[a.tier] ?? 0));
-
+function BandSection({
+  tier,
+  comps,
+  ranks,
+}: {
+  tier: Tier;
+  comps: CompListItem[];
+  ranks: Map<string, number>;
+}) {
   return (
-    <>
-      <div className="card mt-4 space-y-3 p-4 text-sm">
-        <p className="font-semibold">How the letters are made</p>
-        <p className="text-muted">
-          Each source&apos;s letter becomes a number — S and S+ = 4, A = 3, B = 2, C = 1,
-          D = 0 — and a board&apos;s score is the mean across every list that letters the
-          same unit list. This read is from {metaRead.asOf}, on patch {metaRead.patch}:{" "}
-          TFT Academy&apos;s set 19 comp list (patch 19.1b) and Mobalytics&apos; set 19 team
-          comps. A board only one list covers shows that single verdict and says “1
-          source” rather than pretending to a consensus. Bands are cuts on that score:
-          S ≥ 3.5, A ≥ 2.5, B ≥ 1.5, C below.
-        </p>
-        <p className="text-muted">
-          tactics.tools is read and printed but never averaged: it publishes average
-          placement, top-4 and win rates, not letter tiers, and a placement is not a
-          letter. Its top five sit under the bands exactly as it prints them. Where two
-          sites publish the same board under different names, the letters pool under the
-          board and each site&apos;s own name travels with its letter. Where no live list
-          letters a board, the card prints no letter at all.
-        </p>
-        <p className="text-muted">
-          A card with a dashed border is a site pick: a board a list letters that this site
-          has no guide for. It carries that list&apos;s own name, its letter and the units it
-          printed, and links to it. Nothing else is added, because nothing else was
-          published — those cards have no items, no position and no stage plan, and they are
-          not counted as our comps.
-        </p>
-        <p className="text-muted">
-          Our own crawl numbers sit under each letter and say “collecting data” until a
-          board has a sample. A letter is a published verdict; a number here is a
-          measurement, and the two never stand in for each other.
-        </p>
-      </div>
-
-      {TIER_ORDER.map((tier) => {
-        const entries = byTier(tier);
-        const picks = picksByTier(tier);
-        if (entries.length === 0 && picks.length === 0) return null;
-
-        return (
-          <section key={tier} className="mt-4 overflow-hidden rounded-xl border border-line">
-            <div className="flex">
-              <div
-                className={classNames(
-                  "flex w-16 shrink-0 flex-col items-center justify-center gap-1 sm:w-24",
-                  BAND[tier],
-                )}
-              >
-                <span className="text-2xl font-black leading-none sm:text-4xl">{tier}</span>
-                <span className="text-[8px] font-bold uppercase tracking-[0.14em] opacity-70">
-                  {BAND_LABEL[tier]}
-                </span>
-              </div>
-              <div className="grid flex-1 gap-2 bg-surface p-2.5 sm:grid-cols-2">
-                {entries.map((comp) => (
-                  <ConsensusCard key={comp.slug} comp={comp} />
-                ))}
-                {picks.map((pick) => (
-                  <SitePickCard key={`${pick.site}-${pick.name}`} pick={pick} />
-                ))}
-              </div>
-            </div>
-          </section>
-        );
-      })}
-
-      {unlettered.length > 0 ? (
-        <section className="mt-6 rounded-xl border border-line bg-surface p-4">
-          <p className="text-sm font-semibold">No live list letters these boards</p>
-          <p className="mt-1 text-sm leading-relaxed text-muted">
-            {unlettered.map((comp) => comp.name).join(", ")}{" "}
-            {unlettered.length === 1 ? "has a guide here, but" : "have guides here, but"} the
-            latest read found no list that letters the same unit list. They keep their
-            guides and print no letter, instead of borrowing a verdict for a different
-            board.
-          </p>
-        </section>
-      ) : null}
-
-      {placementPicks.length > 0 ? (
-        <section className="mt-6 overflow-hidden rounded-xl border border-line">
-          <div className="border-b border-line bg-raised/40 px-3 py-2">
-            <p className="text-sm font-semibold">tactics.tools — by average placement</p>
-            <p className="mt-0.5 text-[11px] text-muted">
-              Patch {metaRead.patch}, read {metaRead.asOf}. This list ranks boards rather
-              than lettering them, so it adds no tier letter here. Units and numbers are as
-              printed.
-            </p>
-          </div>
-          <ul className="divide-y divide-line/60">
-            {placementPicks.map((pick) => (
-              <li
-                key={pick.name}
-                className="flex flex-wrap items-baseline gap-x-3 gap-y-1 bg-surface px-3 py-2 text-[12px]"
-              >
-                <a
-                  href={pick.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-semibold hover:text-accent"
-                >
-                  {pick.name}
-                </a>
-                <span className="text-muted">{pick.units.slice(0, 5).join(" · ")}</span>
-                <span className="ml-auto text-muted">
-                  avg <span className="stat-value text-fg/90">{pick.avgPlace.toFixed(2)}</span>
-                </span>
-                <span className="text-muted">
-                  top 4 <span className="stat-value text-fg/90">{pick.top4}</span>
-                </span>
-                <span className="text-muted">
-                  win <span className="stat-value text-fg/90">{pick.win}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {comps.length === 0 ? (
-        <div className="mt-6">
-          <DataNote>
-            No Set {site.setNumber} comps are published yet. The meta stays open: comps
-            appear here once the crawler has Set 19 boards to classify, and the Set 19
-            roster is on the{" "}
-            <Link href="/set-19" className="text-accent hover:underline">
-              reference pages
-            </Link>
-            . Nothing is copied over from Set 18.
-          </DataNote>
+    <section className="mt-4 overflow-hidden rounded-xl border border-line">
+      <div className="flex">
+        <div
+          className={classNames(
+            "flex w-10 shrink-0 flex-col items-center justify-center gap-1 sm:w-16",
+            BAND[tier],
+          )}
+        >
+          <span className="text-2xl font-black leading-none sm:text-4xl">{tier}</span>
+          <span className="text-[9px] font-bold opacity-70">{comps.length}</span>
         </div>
-      ) : null}
-
-      <div className="mt-8 space-y-3">
-        <DataNote>{METHODOLOGY.assignment}</DataNote>
-        <DataNote>{METHODOLOGY.confidence}</DataNote>
-        <DataNote>
-          The tier is consensus, but the numbers under each card are ours: they come from
-          boards in our own crawl once a comp has enough of them, and a comp without a
-          sample says so instead of borrowing someone else&apos;s figure.
-        </DataNote>
+        <div className="grid flex-1 gap-2 bg-surface p-2.5 sm:grid-cols-2 xl:grid-cols-3">
+          {comps.map((comp) => {
+            const brief = metaBriefs[comp.slug];
+            if (!brief) return null;
+            return (
+              <CompCard
+                key={comp.slug}
+                comp={comp}
+                brief={brief}
+                rank={ranks.get(comp.slug) ?? 0}
+              />
+            );
+          })}
+        </div>
       </div>
-    </>
+    </section>
   );
 }
 
 export default async function CompsPage() {
   const comps = await listComps();
+  const briefed = comps.filter((comp) => metaBriefs[comp.slug]);
+  const computedAt = latestComputedAt(comps.map((comp) => comp.visibleStats));
+  const readDate = formatDate(computedAt ?? metaRead.asOf);
+  const ranked = briefed
+    .map((comp) => ({
+      comp,
+      tier: dataTier(comp.visibleStats, metaBriefs[comp.slug]!.rating),
+      score: dataScore(comp.visibleStats),
+      avgPlace: comp.visibleStats?.avgPlace ?? 99,
+    }))
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        a.avgPlace - b.avgPlace ||
+        a.comp.name.localeCompare(b.comp.name),
+    );
+  const ranks = new Map(ranked.map((entry, index) => [entry.comp.slug, index + 1]));
+  const byTier = (tier: Tier) =>
+    ranked.filter((entry) => entry.tier === tier).map((entry) => entry.comp);
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
-      <Set19LaunchBand />
-
-      <header className="py-10">
+      <header className="py-8">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-accent">
+            <Glyph name="flame" size={13} />
             Set {site.setNumber} · patch {site.currentPatch}
           </p>
           <DataAsOf stats={comps.map((comp) => comp.visibleStats)} />
         </div>
-        <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">Meta</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-          {comps.length === 0
-            ? `No Set ${site.setNumber} comps are published yet. The tier list is open and will fill once the crawler has boards to classify — it is not being seeded with Set 18 boards.`
-            : `${comps.length} guides plus ${sitePicks.length} boards that other lists rate, banded S to C by the 12 December 2026 read of TFT Academy and Mobalytics. Every site's verdict is printed next to the score, because an average you cannot audit is just an opinion with decimals. The numbers under each card are ours.`}
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <h1 className="text-3xl font-semibold sm:text-4xl">Meta</h1>
+          <div className="flex flex-wrap items-center gap-1.5 text-muted">
+            <Tag icon="crown" tone="accent">
+              First
+            </Tag>
+            <Tag icon="shield" tone="good">
+              Top 4
+            </Tag>
+            <Tag icon="target">Win</Tag>
+            <Tag icon="clock">Plan</Tag>
+            <Tag icon="swords">Items</Tag>
+            <Tag icon="bolt">Start</Tag>
+          </div>
+        </div>
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+          <span className="inline-flex items-center gap-1">
+            <Glyph name="book" size={12} />
+            {briefed.length} comps
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Glyph name="clock" size={12} />
+            {readDate}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Glyph name="shield" size={12} />
+            ranked by our Master+ crawl
+          </span>
         </p>
       </header>
 
       <CompViewTabs active="board" />
 
-      <BoardView comps={comps} />
+      {TIER_ORDER.map((tier) => {
+        const entries = byTier(tier);
+        if (entries.length === 0) return null;
+                return <BandSection key={tier} tier={tier} comps={entries} ranks={ranks} />;
+      })}
 
-      {comps.length > 0 ? (
-        <p className="mt-6 text-sm text-muted">
-          Every comp with a guide has one — preconditions, the leave signal, and where the
-          guide is wrong. The dashed cards are other sites&apos; boards, not ours.{" "}
-          <Link
-            href={`/meta/${comps[0]?.slug ?? ""}`}
-            className="font-semibold text-accent hover:underline"
-          >
-            Start with the top one
-          </Link>
-          .
-        </p>
-      ) : null}
+      <details className="group mt-4 rounded-xl border border-line bg-surface px-3 py-2.5">
+        <summary className="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted marker:content-none hover:text-fg">
+          <Glyph name="info" size={12} /> Method &amp; sources
+        </summary>
+        <div className="mt-2 space-y-2 text-[12px] text-muted">
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Tag icon="chart">Ranking</Tag>
+            <span>
+              Wilson 95% lower bound of the top-4 rate over our crawled EUW + KR Master+
+              boards, patch {site.currentPatch}. Bands: S ≥ 55% · A ≥ 50% · B ≥ 43% ·
+              C below.
+            </span>
+          </p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Tag icon="crown" tone="accent">
+              First
+            </Tag>
+            <span>win the lobby</span>
+            <Tag icon="shield" tone="good">
+              Top 4
+            </Tag>
+            <span>reliable placement</span>
+            <Tag icon="shield">Sites</Tag>
+            <span>
+              agree = mean other-site letter within half a band; higher / lower = more
+              than half a band apart. Only 19.1 reads count.
+            </span>
+          </p>
+          <ul className="space-y-1">
+            {metaRead.sites.map((source) => (
+              <li key={source.name} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <a
+                  href={source.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-accent hover:underline"
+                >
+                  <Glyph name="arrow" size={10} />
+                  {source.name}
+                </a>
+                <span className="text-[11px]">
+                  {source.publishes === "letters" ? "letters" : "placement"} · checked{" "}
+                  {formatDate(source.asOf)} · {source.note}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p>
+            R&amp;B Sona is a data pick: our crawl found Sona + Rell boards at 69% top 4 on
+            17 Dec, while the 19.1 lists either missed it or rated it A. Where our data
+            disagrees: it is higher than the sites on Renegade Qiyana and Gu Feng Fast 9,
+            and lower on Hyperpop Reroll, Juggernaut Ashe and Renata Guards.
+          </p>
+          <p className="flex flex-wrap gap-x-2 gap-y-1">
+            <Link href="/about" className="inline-flex items-center gap-1 text-accent hover:underline">
+              <Glyph name="book" size={10} /> Method
+            </Link>
+          </p>
+        </div>
+      </details>
     </div>
   );
 }

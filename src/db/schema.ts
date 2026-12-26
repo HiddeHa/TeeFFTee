@@ -1,9 +1,11 @@
 import {
   boolean,
+  doublePrecision,
   index,
   integer,
   jsonb,
   pgTable,
+  pgView,
   primaryKey,
   smallint,
   text,
@@ -40,6 +42,8 @@ export type PatternExtra = {
   anyBoards?: number;
   /** Traits: activation tiers summed, so avgTier is tierSum ÷ sample. */
   tierSum?: number;
+  /** Items / item-unit pairs: boards holding it, for pick rate when sample counts slots. */
+  boards?: number;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -115,6 +119,64 @@ export const players = pgTable(
   },
   (table) => [index("players_region_tier_idx").on(table.region, table.tier)],
 );
+
+/* -------------------------------------------------------------------------- */
+/* Ladder snapshots (the leaderboard's own current-set data)                  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * One row per region: when the ladder snapshot was taken, how many entries it
+ * holds, and whether a key / API failure left it partial.
+ *
+ * Kept separate from `players` on purpose. `players` is the match crawler's
+ * persistent working pool and has no set or snapshot column — reading the
+ * leaderboard from it kept old-set rows at the top forever and had no honest
+ * snapshot time to show. This table is replaced by the ladder job.
+ */
+export const leaderboardSnapshots = pgTable("leaderboard_snapshots", {
+  region: text("region").primaryKey(),
+  snapshotAt: timestamp("snapshot_at", { withTimezone: true }).notNull().defaultNow(),
+  entryCount: integer("entry_count").notNull().default(0),
+  namedCount: integer("named_count").notNull().default(0),
+  /** True when a ladder tier failed to fetch, so the list may be incomplete. */
+  partial: boolean("partial").notNull().default(false),
+  lastError: text("last_error"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * The current top-N Master+ entries for each region, highest LP first.
+ * Replaced atomically on every snapshot, so entries from earlier sets or
+ * demoted players cannot linger. Names live in `riotAccounts` so a resolved
+ * Riot ID survives top-N churn.
+ */
+export const leaderboardEntries = pgTable(
+  "leaderboard_entries",
+  {
+    region: text("region").notNull(),
+    puuid: text("puuid").notNull(),
+    position: integer("position").notNull(),
+    tier: text("tier").notNull(),
+    lp: integer("lp").notNull().default(0),
+    snapshotAt: timestamp("snapshot_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.region, table.puuid] }),
+    index("leaderboard_entries_region_position_idx").on(table.region, table.position),
+  ],
+);
+
+/**
+ * Riot ID cache, one row per PUUID from account-v1. Only a successful lookup
+ * has a name; a 404 is recorded as `not_found` so it is not retried every run.
+ */
+export const riotAccounts = pgTable("riot_accounts", {
+  puuid: text("puuid").primaryKey(),
+  gameName: text("game_name"),
+  tagLine: text("tag_line"),
+  status: text("status").notNull().default("ok"),
+  checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const matchQueue = pgTable(
   "match_queue",
@@ -353,7 +415,9 @@ export const boardStudies = pgTable("board_studies", {
  * read, exactly like every other board on the site: a renamed unit converges
  * instead of keeping a stale name in a derived table.
  *
- * `kinds`: `unit` | `duo` | `core` | `item` | `item-unit` | `trait`.
+ * `kinds`: `unit` | `duo` | `core` | `item` | `item-unit` | `trait` | `augment`.
+ * `sample` is boards for `unit`, `augment`, `trait`, `duo` and `core`; it is
+ * item slots (one per unit holding the item) for `item` and `item-unit`.
  * `extra` carries the counts a rate needs (`{"either":12000}` for a duo,
  * `{"anyBoards":9000}` for a trio, `{"starSum":48000}` for a unit,
  * `{"tierSum":5400}` for a trait) — never a rate, because rates do not combine
@@ -365,7 +429,7 @@ export const boardPatterns = pgTable(
     setNumber: smallint("set_number")
       .notNull()
       .references(() => boardStudies.setNumber, { onDelete: "cascade" }),
-    /** unit | duo | core | item | item-unit | trait */
+    /** unit | duo | core | item | item-unit | trait | augment */
     kind: text("kind").notNull(),
     /** Unit id, `a\u0001b`, `a\u0001b\u0001c`, item id, `unit\u0001item`, or trait id. */
     key: text("key").notNull(),
@@ -382,6 +446,37 @@ export const boardPatterns = pgTable(
     index("board_patterns_rank_idx").on(table.setNumber, table.kind, table.rank),
   ],
 );
+
+/**
+ * Read-ready entity stats derived from `board_patterns` + `board_studies`.
+ *
+ * One row per unit, item, augment, trait or item×unit pair, with the rates the
+ * counts imply. Counts stay in `board_patterns` so scopes can sum exactly; this
+ * view answers the common question (games, avg placement, top-4/win/pick rate)
+ * without every reader repeating the arithmetic.
+ *
+ * Rates are fractions 0..1, not percentages. `pick_rate` is always share of
+ * all boards in the set: `games / boards` for unit/augment/trait, and
+ * `extra.boards / boards` for item/item×unit (whose `games` counts unit item
+ * slots, so a board can contribute more than one). `games` is the
+ * `board_patterns.sample` count. Created by migrations 0005 and 0006.
+ */
+export const boardEntityStats = pgView("board_entity_stats", {
+  setNumber: smallint("set_number").notNull(),
+  kind: text("kind").notNull(),
+  key: text("key").notNull(),
+  unitId: text("unit_id"),
+  itemId: text("item_id"),
+  augmentId: text("augment_id"),
+  traitId: text("trait_id"),
+  games: integer("games").notNull(),
+  avgPlacement: doublePrecision("avg_placement").notNull(),
+  top4Rate: doublePrecision("top4_rate").notNull(),
+  winRate: doublePrecision("win_rate").notNull(),
+  pickRate: doublePrecision("pick_rate").notNull(),
+  extra: jsonb("extra").$type<PatternExtra>().notNull(),
+  computedAt: timestamp("computed_at", { withTimezone: true }).notNull(),
+}).existing();
 
 export const compStats = pgTable(
   "comp_stats",

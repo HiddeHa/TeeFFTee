@@ -308,15 +308,89 @@ export type Patch = {
   sourceUrl: string;
 };
 
-/** One block of guide prose. Authored, so a list is a list rather than a paragraph. */
+/** A compact, symbol-led row inside a guide: label, optional icons, one short line. */
+export type GuideRow = {
+  /** Short label, e.g. "2-1", "HOLD" or "PLAY IF". */
+  label: string;
+  /** Symbol beside the label. */
+  icon?:
+    | "clock"
+    | "swords"
+    | "coin"
+    | "shield"
+    | "crown"
+    | "bolt"
+    | "target"
+    | "flame"
+    | "check"
+    | "arrow"
+    | "info"
+    | "star"
+    | "book"
+    | "flask"
+    | "layers"
+    | "users"
+    | "spark"
+    | "chart";
+  /** One short sentence. */
+  text: string;
+  /** Riot item ids, shown as icons. */
+  items?: string[];
+  /** Set 19 unit ids, shown as portraits. */
+  units?: string[];
+  tone?: "accent" | "good" | "bad" | "muted";
+  /** Optional internal link, e.g. to another guide. */
+  href?: string;
+  hrefLabel?: string;
+};
+
+/** A comp card inside a guide, resolved against the content and catalogues. */
+export type GuideCompRef = {
+  slug: string;
+  /** Short timing tag, e.g. "At 8" or "At 9". */
+  when: string;
+  /** One or two short lines with source and measured labels. */
+  note: string;
+};
+
+/** A sample board rendered as unit and item icons. */
+export type GuideBoard = {
+  /** Use the authored board of this comp; omit when `units` is set. */
+  compSlug?: string;
+  /** Explicit slots; when present these override `compSlug`. */
+  units?: { id: string; star?: Star; items?: string[] }[];
+  title?: string;
+  note?: string;
+};
+
+/** One block of guide prose or symbols. */
 export type GuideBlock =
   | { kind: "paragraph"; text: string }
-  | { kind: "list"; items: string[] };
+  | { kind: "list"; items: string[] }
+  | { kind: "rows"; items: GuideRow[] }
+  | { kind: "comps"; items: GuideCompRef[] }
+  | { kind: "board"; board: GuideBoard };
 
 export type GuideSection = {
   id: string;
   heading: string;
   blocks: GuideBlock[];
+};
+
+/** The five index groups guides are sorted and tagged by. */
+export type GuideCategory = "Leveling" | "Items" | "Comps" | "Economy" | "Basics";
+
+/** One key-number card at the top of a guide. */
+export type GuideStat = {
+  label: string;
+  value: string;
+  detail?: string;
+};
+
+/** The stat cards and the scope label printed under them. */
+export type GuideStats = {
+  scope: string;
+  items: GuideStat[];
 };
 
 /**
@@ -336,14 +410,21 @@ export type Guide = {
   answers: string;
   setNumber: number;
   patch: string;
+  category: GuideCategory;
   readingMinutes: number;
   updatedAt: string;
+  /** 2-3 short lines: what to do. Rendered in the quick-answer box. */
+  quickAnswer: string[];
+  /** Key numbers shown as stat cards, with their scope and source. */
+  stats: GuideStats;
   /** What the numbers on this page are, and where they come from. */
   measured: string;
   /** What is the author's read rather than a measurement. */
   judgement: string;
   /** The line the guide says it is wrong on. Never omitted. */
   counterCase: string;
+  /** Common mistakes, rendered as their own block before the counter-case. */
+  mistakes: string[];
   /**
    * Mechanics references for the rules quoted in the guide — Riot's numbers, not
    * our measurements. Optional, because not every guide quotes game rules.

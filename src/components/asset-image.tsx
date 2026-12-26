@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { assetSrc } from "@/lib/image-src";
 
@@ -35,16 +35,23 @@ export function AssetImage({
 }) {
   const resolved = assetSrc(src);
   const [failed, setFailed] = useState(false);
+  const imageRef = useRef<HTMLImageElement | null>(null);
 
-  // A different picture deserves its own chance.
+  // A different picture deserves its own chance. The mount check catches the other
+  // failure a server-rendered image can have: it can finish loading, and fail,
+  // before React attaches `onError` — a 404 from the asset CDN did that, and left a
+  // blank tile on the page instead of the fallback.
   useEffect(() => {
     setFailed(false);
+    const node = imageRef.current;
+    if (node && node.complete && node.naturalWidth === 0) setFailed(true);
   }, [resolved]);
 
   if (!resolved || failed) return <>{fallback}</>;
 
   return (
     <img
+      ref={imageRef}
       src={resolved}
       alt=""
       // Artwork is decoration, never the thing being moved: these tiles sit inside

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { getDb } from "@/db/client";
-import { boardPatterns, boardStudies } from "@/db/schema";
+import { boardEntityStats, boardPatterns, boardStudies } from "@/db/schema";
 
 import { loadItemCatalogue } from "./items";
 import { loadTraitCatalogue } from "./traits";
@@ -144,6 +144,45 @@ export type TraitPattern = PatternSample & {
   avgTier: number;
 };
 
+/** One unit holding an item, from `board_entity_stats` kind `item-unit`. */
+export type ItemUnitStat = ResolvedUnit & {
+  /** Item slots for this unit/item pair (the view's `games`). */
+  games: number;
+  avgPlace: number;
+  top4Rate: number;
+  winRate: number;
+  pickRate: number;
+};
+
+/** Full item row from `board_entity_stats`: rates plus the best units to hold it. */
+export type ItemStat = ResolvedItem & {
+  /** Item slots holding this item (the view's `games`). */
+  games: number;
+  /** Distinct boards holding the item, the denominator pickRate uses. */
+  boards: number;
+  avgPlace: number;
+  top4Rate: number;
+  winRate: number;
+  /** Share of all crawled boards in the set that carry this item (0..1). */
+  pickRate: number;
+  /** The units with the best average placement while holding it, best first. */
+  bestUnits: ItemUnitStat[];
+};
+
+/** Active trait row from `board_entity_stats`, with its mean activation tier. */
+export type TraitStat = {
+  id: string;
+  name: string | null;
+  imageUrl: string | null;
+  games: number;
+  avgPlace: number;
+  top4Rate: number;
+  winRate: number;
+  pickRate: number;
+  /** Mean activation tier across the boards where the trait is active. */
+  avgTier: number;
+};
+
 export type AnalysisSummary = {
   setNumber: number;
   patches: string[];
@@ -172,9 +211,15 @@ export type BoardAnalysis =
       unitPairs: UnitPairPattern[];
       unitTrios: UnitTrioPattern[];
       items: ItemPattern[];
+      itemStats: ItemStat[];
       popularPairings: PopularPairingPattern[];
       pairings: PairingPattern[];
       traits: TraitPattern[];
+      traitStats: TraitStat[];
+      /** Pairs ranked by finish against their own solo averages (best first). */
+      bestPairs: UnitPairPattern[];
+      /** Trios ranked by finish against their own solo averages (best first). */
+      bestTrios: UnitTrioPattern[];
     };
 
 type Counts = { sample: number; placeSum: number; top4: number; wins: number };
@@ -198,6 +243,14 @@ function sampleOf(counts: Counts, baselineAvgPlace: number): PatternSample {
     placeGain: round2(baselineAvgPlace - avgPlace),
   };
 }
+
+/**
+ * Short-lived per-isolate cache. The study only changes when the crawler runs
+ * its patterns job (~20 minute timer), so re-reading the same rows and rebuilding
+ * every derived list on every request is wasted work. Plain data only.
+ */
+const ANALYSIS_CACHE_TTL_MS = 120_000;
+const analysisCache = new Map<number, { at: number; analysis: BoardAnalysis }>();
 
 let warnedAboutDatabase = false;
 
@@ -231,6 +284,9 @@ function countsOf(row: StoredPattern): Counts {
 export async function analyseBoards(setNumber: number): Promise<BoardAnalysis> {
   if (!process.env.DATABASE_URL) return { kind: "unavailable" };
 
+  const cached = analysisCache.get(setNumber);
+  if (cached && Date.now() - cached.at < ANALYSIS_CACHE_TTL_MS) return cached.analysis;
+
   let db: ReturnType<typeof getDb>;
   try {
     db = getDb();
@@ -248,19 +304,40 @@ export async function analyseBoards(setNumber: number): Promise<BoardAnalysis> {
     const study = studyRows[0];
     if (!study) return { kind: "not-materialised" };
 
-    const stored = await db
-      .select({
-        kind: boardPatterns.kind,
-        key: boardPatterns.key,
-        rank: boardPatterns.rank,
-        sample: boardPatterns.sample,
-        placeSum: boardPatterns.placeSum,
-        top4Count: boardPatterns.top4Count,
-        winCount: boardPatterns.winCount,
-        extra: boardPatterns.extra,
-      })
-      .from(boardPatterns)
-      .where(eq(boardPatterns.setNumber, setNumber));
+    const [stored, entityRows] = await Promise.all([
+      db
+        .select({
+          kind: boardPatterns.kind,
+          key: boardPatterns.key,
+          rank: boardPatterns.rank,
+          sample: boardPatterns.sample,
+          placeSum: boardPatterns.placeSum,
+          top4Count: boardPatterns.top4Count,
+          winCount: boardPatterns.winCount,
+          extra: boardPatterns.extra,
+        })
+        .from(boardPatterns)
+        .where(eq(boardPatterns.setNumber, setNumber)),
+      // One read of the derived view for the item, item×unit and trait tables.
+      // It is built over the same materialised rows as board_patterns, so this
+      // adds no mining cost; the result is cached with the study below.
+      db
+        .select({
+          kind: boardEntityStats.kind,
+          key: boardEntityStats.key,
+          unitId: boardEntityStats.unitId,
+          itemId: boardEntityStats.itemId,
+          traitId: boardEntityStats.traitId,
+          games: boardEntityStats.games,
+          avgPlacement: boardEntityStats.avgPlacement,
+          top4Rate: boardEntityStats.top4Rate,
+          winRate: boardEntityStats.winRate,
+          pickRate: boardEntityStats.pickRate,
+          extra: boardEntityStats.extra,
+        })
+        .from(boardEntityStats)
+        .where(eq(boardEntityStats.setNumber, setNumber)),
+    ]);
 
     const byKind = new Map<string, StoredPattern[]>();
     for (const row of stored) {
@@ -435,7 +512,86 @@ export async function analyseBoards(setNumber: number): Promise<BoardAnalysis> {
       };
     });
 
-    return {
+    // Best units to hold each item: item×unit rows ranked by average placement,
+    // with the pair's own slot sample kept beside it. Descriptive (a unit on
+    // winning boards finishes well with most items), so the page says so.
+    const unitRowsForItem = new Map<string, typeof entityRows>();
+    for (const row of entityRows) {
+      if (row.kind !== "item-unit") continue;
+      const itemId = row.itemId ?? row.key.split(SEP)[1];
+      if (!itemId) continue;
+      const bucket = unitRowsForItem.get(itemId) ?? [];
+      bucket.push(row);
+      unitRowsForItem.set(itemId, bucket);
+    }
+
+    const itemStats: ItemStat[] = entityRows
+      .filter((row) => row.kind === "item")
+      .map((row) => {
+        const itemId = row.itemId ?? row.key;
+        const bestUnits: ItemUnitStat[] = [...(unitRowsForItem.get(itemId) ?? [])]
+          .sort(
+            (a, b) =>
+              a.avgPlacement - b.avgPlacement ||
+              b.games - a.games ||
+              (a.unitId ?? "").localeCompare(b.unitId ?? ""),
+          )
+          .slice(0, 3)
+          .map((holder) => ({
+            ...resolveUnit(holder.unitId ?? holder.key.split(SEP)[0] ?? ""),
+            games: holder.games,
+            avgPlace: round2(holder.avgPlacement),
+            top4Rate: round2(holder.top4Rate),
+            winRate: round2(holder.winRate),
+            pickRate: round2(holder.pickRate),
+          }));
+
+        return {
+          ...resolveItem(itemId),
+          games: row.games,
+          boards: row.extra?.boards ?? 0,
+          avgPlace: round2(row.avgPlacement),
+          top4Rate: round2(row.top4Rate),
+          winRate: round2(row.winRate),
+          pickRate: round2(row.pickRate),
+          bestUnits,
+        };
+      })
+      .sort(
+        (a, b) => b.pickRate - a.pickRate || b.games - a.games || a.id.localeCompare(b.id),
+      );
+
+    const traitStats: TraitStat[] = entityRows
+      .filter((row) => row.kind === "trait")
+      .map((row) => {
+        const traitId = row.traitId ?? row.key;
+        const trait = traitIndex?.get(traitId) ?? null;
+        return {
+          id: traitId,
+          name: trait?.name ?? null,
+          imageUrl: trait?.imageUrl ?? null,
+          games: row.games,
+          avgPlace: round2(row.avgPlacement),
+          top4Rate: round2(row.top4Rate),
+          winRate: round2(row.winRate),
+          pickRate: round2(row.pickRate),
+          avgTier: round2(rate(Number(row.extra?.tierSum ?? 0), row.games)),
+        };
+      })
+      .sort((a, b) => b.games - a.games || a.id.localeCompare(b.id));
+
+    const bestPairs = [...unitPairs].sort(
+      (a, b) =>
+        b.togetherGain - a.togetherGain || a.avgPlace - b.avgPlace || b.sample - a.sample,
+    );
+    // Re-sort against the mean of each trio's own solo placement: a trio can
+    // cover many boards and still finish worse than its three units do apart.
+    const bestTrios = [...unitTrios].sort(
+      (a, b) =>
+        b.togetherGain - a.togetherGain || a.avgPlace - b.avgPlace || b.sample - a.sample,
+    );
+
+    const analysis: BoardAnalysis = {
       kind: "ok",
       summary: {
         setNumber,
@@ -456,10 +612,16 @@ export async function analyseBoards(setNumber: number): Promise<BoardAnalysis> {
       unitPairs,
       unitTrios,
       items,
+      itemStats,
       popularPairings,
       pairings,
       traits,
+      traitStats,
+      bestPairs,
+      bestTrios,
     };
+    analysisCache.set(setNumber, { at: Date.now(), analysis });
+    return analysis;
   } catch (error) {
     if (!warnedAboutDatabase) {
       warnedAboutDatabase = true;

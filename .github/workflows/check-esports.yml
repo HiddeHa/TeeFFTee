@@ -1,0 +1,24 @@
+name: Check esports calendar
+
+on:
+  schedule:
+    # Daily at 06:00 UTC.
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+jobs:
+  check-esports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Report-only by default: exits non-zero when Riot's live schedule no
+      # longer matches data/esports-events.json, so drift is visible in Actions
+      # instead of silently changing dates. Run locally with --write to update
+      # last-checked dates after reviewing a diff.
+      - run: node scripts/check-esports.mjs

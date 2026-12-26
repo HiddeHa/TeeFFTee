@@ -12,6 +12,7 @@ const PRODUCT_LINKS = [
 
 const SITE_LINKS = [
   { href: "/about", label: "About & methodology" },
+  { href: "/mcp", label: "TFT Coach MCP" },
   { href: "/terms", label: "Terms of service" },
   { href: "/privacy", label: "Privacy policy" },
 ];

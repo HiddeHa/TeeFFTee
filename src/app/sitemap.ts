@@ -15,13 +15,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const base = site.url.replace(/\/$/, "");
 
   const staticRoutes = [
-    "",
+    // The root now redirects to /meta, so it is not a sitemap entry.
     "/meta",
     "/meta/stats",
     "/teambuilder",
     "/ainalyses",
     "/lab",
+    "/esports",
     "/guides",
+    "/mcp",
     // Not /players: that path is a redirect to the board, and a sitemap entry
     // that 307s tells a crawler nothing about the page that actually exists.
     "/leaderboards",
@@ -38,7 +40,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     (path) => ({
       url: `${base}${path}`,
       changeFrequency: "weekly" as const,
-      priority: path === "" ? 1 : 0.6,
+      priority: path === "/meta" ? 1 : 0.6,
     }),
   );
 

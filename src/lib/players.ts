@@ -133,6 +133,8 @@ export type LeaderboardQuery = {
   query?: string;
   limit?: number;
   offset?: number;
+  /** Restrict the board (and its search) to the top N players by LP per region. */
+  top?: number;
 };
 
 /** ILIKE pattern with the wildcards escaped, so a typed `%` stays a literal. */
@@ -172,6 +174,14 @@ function searchCondition(query: string) {
   );
 }
 
+/**
+ * The ladder only changes on a seed pass, so each isolate keeps page reads for a
+ * minute. This cuts two database round trips per leaderboard request to zero on
+ * repeat views without showing a stale ladder for long.
+ */
+const PLAYERS_CACHE_TTL_MS = 60_000;
+const playersCache = new Map<string, { at: number; list: PlayerList }>();
+
 let warnedAboutDatabase = false;
 
 /**
@@ -189,6 +199,7 @@ export async function listTrackedPlayers({
   query,
   limit = 100,
   offset = 0,
+  top,
 }: LeaderboardQuery = {}): Promise<PlayerList> {
   if (!process.env.DATABASE_URL) return { kind: "unavailable" };
 
@@ -203,39 +214,60 @@ export async function listTrackedPlayers({
   // is what people paste out of the client. `and()` drops undefined parts.
   const trimmed = query?.trim() ?? "";
   const search = trimmed ? searchCondition(trimmed) : undefined;
-  const where = and(region ? eq(players.region, region) : undefined, search);
+  // The top-N cap is a row_number window, not a plain LIMIT: a search must find
+  // a player inside the top 100 even when matches outside it exist, and `total`
+  // must count only that same top 100.
+  const topFilter =
+    top && top > 0
+      ? sql`${players.puuid} IN (
+          SELECT puuid FROM (
+            SELECT puuid, row_number() OVER (PARTITION BY region ORDER BY lp DESC, puuid ASC) AS rn
+            FROM players
+            ${region ? sql`WHERE region = ${region}` : sql``}
+          ) ranked
+          WHERE rn <= ${top}
+        )`
+      : undefined;
+  const where = and(region ? eq(players.region, region) : undefined, search, topFilter);
+
+  const cacheKey = `${region ?? "*"}|${trimmed}|${limit}|${offset}|${top ?? "all"}`;
+  const cached = playersCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < PLAYERS_CACHE_TTL_MS) return cached.list;
 
   try {
-    const [totalRow] = await db
-      .select({ total: sql<number>`count(*)::int` })
-      .from(players)
-      .where(where);
+    const [[totalRow], rows] = await Promise.all([
+      db
+        .select({ total: sql<number>`count(*)::int` })
+        .from(players)
+        .where(where),
+      db
+        .select({
+          puuid: players.puuid,
+          gameName: players.gameName,
+          tagLine: players.tagLine,
+          region: players.region,
+          tier: players.tier,
+          lp: players.lp,
+          lastSeenAt: players.lastSeenAt,
+        })
+        .from(players)
+        .where(where)
+        // LP alone leaves ties in whatever order the planner produced, which makes
+        // the same page reshuffle between requests; the PUUID makes it stable — and
+        // it is what makes an offset a stable page boundary.
+        .orderBy(desc(players.lp), asc(players.puuid))
+        .limit(limit)
+        .offset(offset),
+    ]);
 
-    const rows = await db
-      .select({
-        puuid: players.puuid,
-        gameName: players.gameName,
-        tagLine: players.tagLine,
-        region: players.region,
-        tier: players.tier,
-        lp: players.lp,
-        lastSeenAt: players.lastSeenAt,
-      })
-      .from(players)
-      .where(where)
-      // LP alone leaves ties in whatever order the planner produced, which makes
-      // the same page reshuffle between requests; the PUUID makes it stable — and
-      // it is what makes an offset a stable page boundary.
-      .orderBy(desc(players.lp), asc(players.puuid))
-      .limit(limit)
-      .offset(offset);
-
-    return {
+    const list: PlayerList = {
       kind: "ok",
       total: totalRow?.total ?? 0,
       region: region ?? null,
       players: rows.map((row) => ({ ...row, lastSeenAt: toIso(row.lastSeenAt) })),
     };
+    playersCache.set(cacheKey, { at: Date.now(), list });
+    return list;
   } catch (error) {
     if (!warnedAboutDatabase) {
       warnedAboutDatabase = true;

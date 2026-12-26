@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { CoachingCTA } from "@/components/coaching-cta";
 import { DataNote } from "@/components/data-note";
+import { Glyph, Tag } from "@/components/glyph";
 import { Set19LaunchBand } from "@/components/set-19-launch-band";
 import { TierBadge } from "@/components/tier-badge";
 import { site } from "@/content/site";
@@ -33,32 +34,30 @@ export default async function HomePage() {
         <h1 className="mt-4 max-w-3xl text-3xl font-semibold leading-tight sm:text-5xl">
           High-elo TFT stats, read by someone who plays there.
         </h1>
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted">
-          Comps and numbers from Master, Grandmaster and Challenger games on{" "}
-          {site.regions.join(" and ")} — with the reasoning attached. Built by a{" "}
-          {site.author.peakRank} player who wants to know what the data says, not just
-          what the tier list says.
+        <p className="mt-4 flex flex-wrap items-center gap-2 text-sm text-muted">
+          <Tag icon="users">Master+ · {site.regions.join(" · ")}</Tag>
+          <Tag icon="target">{site.author.peakRank} read</Tag>
         </p>
         <div className="mt-7 flex flex-wrap items-center gap-3">
           <Link href="/meta" className="btn btn-primary">
-            See the meta
+            <Glyph name="flame" size={14} /> Meta
           </Link>
           <Link href={`/patch/${site.currentPatch}`} className="btn btn-ghost">
-            Patch {site.currentPatch} read
+            Patch {site.currentPatch}
           </Link>
         </div>
 
         <dl className="mt-10 grid max-w-xl grid-cols-3 gap-4">
           <div>
-            <dt className="text-[11px] uppercase tracking-wider text-muted">Games sampled</dt>
+            <dt className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-muted"><Glyph name="chart" size={11} /> Games</dt>
             <dd className="stat-value mt-1 text-xl font-semibold">{formatGames(games)}</dd>
           </div>
           <div>
-            <dt className="text-[11px] uppercase tracking-wider text-muted">Comps tracked</dt>
+            <dt className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-muted"><Glyph name="layers" size={11} /> Comps</dt>
             <dd className="stat-value mt-1 text-xl font-semibold">{compCount}</dd>
           </div>
           <div>
-            <dt className="text-[11px] uppercase tracking-wider text-muted">Regions</dt>
+            <dt className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-muted"><Glyph name="pin" size={11} /> Regions</dt>
             <dd className="stat-value mt-1 text-xl font-semibold">
               {site.regions.join(" · ")}
             </dd>
@@ -69,15 +68,12 @@ export default async function HomePage() {
       {/* Top of the meta */}
       <section className="pb-4">
         <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-lg font-semibold">Top of the meta</h2>
+          <h2 className="flex items-center gap-1.5 text-lg font-semibold"><Glyph name="flame" size={16} className="text-accent" /> Top of the meta</h2>
           <Link href="/meta" className="text-sm text-muted hover:text-accent">
-            Full meta →
+            <Glyph name="arrow" size={13} className="mr-1" /> Full meta
           </Link>
         </div>
-        <p className="mt-1 text-sm text-muted">
-          Ranked by the lower bound of their top-4 rate, so small samples cannot top the
-          list.
-        </p>
+        <p className="mt-1 text-[11px] uppercase tracking-wider text-muted">top-4 floor ↓</p>
 
         <div className="mt-5 space-y-2">
           {ranked.length === 0 ? (
@@ -110,29 +106,23 @@ export default async function HomePage() {
                         <p className="stat-value text-sm font-semibold">
                           {formatPercent(stats.top4Rate)}
                         </p>
-                        <p className="text-[10px] uppercase tracking-wider text-muted">
-                          Top 4
-                        </p>
+                        <p className="flex items-center justify-end gap-1 text-[10px] uppercase tracking-wider text-muted"><Glyph name="shield" size={10} /> Top 4</p>
                       </div>
                       <div>
                         <p className="stat-value text-sm font-semibold">
                           {formatPlace(stats.avgPlace)}
                         </p>
-                        <p className="text-[10px] uppercase tracking-wider text-muted">
-                          Avg place
-                        </p>
+                        <p className="flex items-center justify-end gap-1 text-[10px] uppercase tracking-wider text-muted"><Glyph name="chart" size={10} /> Avg</p>
                       </div>
                       <div className="w-14">
                         <p className="stat-value text-sm font-semibold">
                           {formatGames(stats.games)}
                         </p>
-                        <p className="text-[10px] uppercase tracking-wider text-muted">
-                          Games
-                        </p>
+                        <p className="flex items-center justify-end gap-1 text-[10px] uppercase tracking-wider text-muted"><Glyph name="dots" size={10} /> Games</p>
                       </div>
                     </div>
                   ) : (
-                    <span className="chip shrink-0">Collecting data</span>
+                    <span className="chip shrink-0"><Glyph name="dots" size={10} className="mr-1" /> collecting</span>
                   )}
                 </Link>
               );
@@ -149,34 +139,31 @@ export default async function HomePage() {
               Patch {patch.patch} · {formatDate(patch.releasedAt)}
             </p>
             <h2 className="mt-2 text-xl font-semibold">{patch.title}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted">{patch.summary}</p>
-            <p className="mt-4 text-sm leading-relaxed text-fg/80">
-              {patch.metaRead.paragraphs[0]}
-            </p>
+            <p className="mt-2 text-sm leading-snug text-muted">{patch.summary}</p>
             <Link
               href={`/patch/${patch.patch}`}
               className="mt-5 inline-block text-sm font-semibold text-accent hover:underline"
             >
-              Read the full patch read →
+              <Glyph name="arrow" size={12} className="mr-1" /> Patch read
             </Link>
           </article>
         ) : null}
 
         <aside className="card p-6 md:col-span-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">
-            How the numbers work
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted">
+            <Glyph name="info" size={13} /> Numbers
           </h2>
-          <ul className="mt-4 space-y-3 text-sm leading-relaxed text-fg/80">
-            <li>High-elo ladders only — no Emerald noise in the averages.</li>
-            <li>Every stat carries its sample size.</li>
-            <li>Ranked by confidence, not by whichever comp had a lucky week.</li>
-            <li>No player names, no match histories, aggregates only.</li>
+          <ul className="mt-3 space-y-2 text-[13px] text-fg/80">
+            <li className="flex items-center gap-2"><Glyph name="users" size={13} className="text-accent" /> Master+ only</li>
+            <li className="flex items-center gap-2"><Glyph name="layers" size={13} className="text-accent" /> Sample size on every stat</li>
+            <li className="flex items-center gap-2"><Glyph name="shield" size={13} className="text-accent" /> Confidence-ranked</li>
+            <li className="flex items-center gap-2"><Glyph name="pin" size={13} className="text-accent" /> Aggregates only · no names</li>
           </ul>
           <Link
             href="/about"
             className="mt-5 inline-block text-sm font-semibold text-accent hover:underline"
           >
-            Full methodology →
+            <Glyph name="arrow" size={12} className="mr-1" /> Method
           </Link>
         </aside>
       </section>

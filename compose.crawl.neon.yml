@@ -35,6 +35,7 @@ services:
       CRAWL_SEED_TIERS: ${CRAWL_SEED_TIERS:-challenger,grandmaster}
       CRAWL_SEED_MAX_PLAYERS: ${CRAWL_SEED_MAX_PLAYERS:-2000}
       CRAWL_CONCURRENCY: ${CRAWL_CONCURRENCY:-4}
+      CRAWL_PLAYERS_PER_RUN: ${CRAWL_PLAYERS_PER_RUN:-60}
       # Matches per cycle. On a development key each one is ~1.8 s, so 500 is ~15
       # minutes of fetching; 1,000 made every cycle 40 minutes long, and the
       # aggregate below could only run once per cycle.
@@ -49,8 +50,44 @@ services:
       # Keep it under one cycle or a cycle can end just short of the timer and
       # leave the site stale for two.
       CRAWL_AGGREGATE_MINUTES: ${CRAWL_AGGREGATE_MINUTES:-15}
+      # Raw matches older than this (by fetched_at) are deleted at the end of
+      # every cycle so the corpus stays inside the 1 GB Neon limit. The derived
+      # stats tables are kept and rebuilt from the retained window.
+      CRAWL_RETENTION_HOURS: ${CRAWL_RETENTION_HOURS:-8}
       # Dates are compared against local midnight upstream (check:content), so the
       # worker runs in the same zone the CI gate does.
+      TZ: UTC
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  # Leaderboard snapshot job: separate process so a ladder refresh never
+  # changes or blocks the match crawler's loop settings. Rebuilds every
+  # LADDER_INTERVAL_MINUTES (45 by default) and resolves Riot IDs incrementally
+  # into riot_accounts, reusing names already cached there.
+  ladder:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    image: teefftee-crawler:latest
+    restart: unless-stopped
+    stop_grace_period: 20s
+    command:
+      - sh
+      - -c
+      - npx drizzle-kit migrate && exec node --import tsx worker/cli.ts ladder-loop
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL (production Neon) in .env}
+      RIOT_API_KEY: ${RIOT_API_KEY:?set RIOT_API_KEY in .env}
+      RIOT_KEY_TYPE: ${RIOT_KEY_TYPE:-production}
+      RIOT_REGIONS: ${RIOT_REGIONS:-EUW,KR}
+      LADDER_TOP_N: ${LADDER_TOP_N:-1000}
+      LADDER_INTERVAL_MINUTES: ${LADDER_INTERVAL_MINUTES:-45}
+      LADDER_NAMES_PER_RUN: ${LADDER_NAMES_PER_RUN:-250}
+      LADDER_BUDGET_PERCENT: ${LADDER_BUDGET_PERCENT:-25}
+      LEADERBOARD_PINNED_RIOT_ID: ${LEADERBOARD_PINNED_RIOT_ID:-}
       TZ: UTC
     logging:
       # Container logs are the only record of a cycle, and an unattended loop can

@@ -4,13 +4,15 @@ import type { ReactNode } from "react";
 
 import { AssetImage } from "@/components/asset-image";
 import { DataNote } from "@/components/data-note";
+import { Glyph, type GlyphName, Tag } from "@/components/glyph";
 import { ItemIcon } from "@/components/item-icon";
 import { site } from "@/content/site";
 import {
   analyseBoards,
   type PatternSample,
-  type ResolvedItem,
   type ResolvedUnit,
+  type UnitPairPattern,
+  type UnitTrioPattern,
 } from "@/lib/analysis";
 import { classNames, formatDate, formatPercent, formatPlace } from "@/lib/format";
 
@@ -19,15 +21,33 @@ import { classNames, formatDate, formatPercent, formatPlace } from "@/lib/format
  *
  * Forced dynamic for the same reason the leaderboard is: every number is a
  * database aggregate whose answer changes as the crawler runs, and a prerendered
- * build would freeze whatever the build machine happened to see.
+ * build would freeze whatever the build machine happened to see. The study is a
+ * small materialised snapshot and is kept for two minutes per isolate.
+ *
+ * The view is split into four server-rendered tabs so one request renders only
+ * the rows a reader is looking at. The tabs are plain links (?tab=items), which
+ * keeps the page small and works without JavaScript.
  */
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "AInalyses",
-  description: `Pattern mining over every crawled Set ${site.setNumber} TFT board: the units, items, item/unit pairings and traits that show up most, with how those boards placed.`,
+  description: `Pattern mining over every crawled Set ${site.setNumber} TFT board: unit stats, item stats with best holders, the unit pairs and trios that place best together, and active trait tiers — each with its sample size.`,
   alternates: { canonical: "/ainalyses" },
 };
+
+const TABS = [
+  { id: "units", label: "Units", icon: "users" },
+  { id: "items", label: "Item stats", icon: "swords" },
+  { id: "combos", label: "Unit combos", icon: "layers" },
+  { id: "traits", label: "Traits", icon: "spark" },
+] as const satisfies ReadonlyArray<{ id: string; label: string; icon: GlyphName }>;
+
+type TabId = (typeof TABS)[number]["id"];
+
+function isTab(value: string | undefined): value is TabId {
+  return TABS.some((tab) => tab.id === value);
+}
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -48,13 +68,15 @@ function StatCell({
   label,
   value,
   tone,
+  title,
 }: {
   label: string;
   value: string;
   tone?: "good" | "bad";
+  title?: string;
 }) {
   return (
-    <span className="flex flex-col items-end leading-tight">
+    <span className="flex flex-col items-end leading-tight" title={title}>
       <span
         className={classNames(
           "stat-value text-xs font-semibold",
@@ -126,12 +148,12 @@ function PatternRow({
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm">{title}</span>
         {subtitle ? (
-          <span className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-muted">
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-muted">
             {subtitle}
           </span>
         ) : null}
       </span>
-      <span className="flex shrink-0 items-end gap-3">
+      <span className="flex shrink-0 flex-wrap items-end justify-end gap-3">
         <StatCell label={sampleLabel} value={pattern.sample.toLocaleString("en-GB")} />
         <StatCell label="avg" value={formatPlace(pattern.avgPlace)} />
         <StatCell
@@ -163,14 +185,84 @@ function Section({
   );
 }
 
-export default async function AInalysesPage() {
+function ComboRow({
+  rank,
+  pattern,
+  units,
+  kind,
+}: {
+  rank: number;
+  pattern: UnitPairPattern | UnitTrioPattern;
+  units: ResolvedUnit[];
+  kind: "pair" | "trio";
+}) {
+  return (
+    <PatternRow
+      rank={rank}
+      leading={
+        <>
+          {units.map((unit, position) => (
+            <span key={unit.id} className="flex items-center gap-1.5">
+              {position > 0 ? (
+                <span aria-hidden className="text-[10px] text-muted">
+                  +
+                </span>
+              ) : null}
+              <Tile unit={unit} />
+            </span>
+          ))}
+        </>
+      }
+      title={
+        <>
+          {units.map((unit, position) => (
+            <span key={unit.id}>
+              {position > 0 ? <span className="text-muted">{kind === "pair" ? " & " : ", "}</span> : null}
+              <Name value={unit.name} id={unit.id} />
+            </span>
+          ))}
+        </>
+      }
+      subtitle={
+        <>
+          <span className="stat-value text-fg/80">{formatPercent(pattern.overlap, 0)}</span>
+          <span>{kind === "pair" ? "of boards with either" : "of boards with any of the three"}</span>
+          <span aria-hidden>·</span>
+          <span>vs solo avg</span>
+          <span
+            className={classNames(
+              "stat-value",
+              pattern.togetherGain > 0
+                ? "text-good"
+                : pattern.togetherGain < 0
+                  ? "text-bad"
+                  : "text-fg/80",
+            )}
+          >
+            {formatGain(pattern.togetherGain)}
+          </span>
+        </>
+      }
+      pattern={pattern}
+      sampleLabel="boards"
+    />
+  );
+}
+
+export default async function AInalysesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const params = await searchParams;
+  const tab: TabId = isTab(params.tab) ? params.tab : "units";
   const analysis = await analyseBoards(site.setNumber);
 
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6">
       <nav className="pt-6 text-xs text-muted">
-        <Link href="/" className="hover:text-accent">
-          Home
+        <Link href="/meta" className="hover:text-accent">
+          Meta
         </Link>
         <span className="px-2">/</span>
         <span className="text-fg/70">AInalyses</span>
@@ -181,12 +273,11 @@ export default async function AInalysesPage() {
           Pattern mining · Set {site.setNumber}
         </p>
         <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">AInalyses</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted">
-          Every final board the crawler stored for this set, grouped by what repeats: units,
-          the pairs and trios of units that share a board, items, the item a specific unit
-          actually held, and the traits boards reached. No model and no prediction — each row is
-          a count with the finish that came with it, so the evidence is visible instead of
-          asserted.
+        <p className="mt-3 flex flex-wrap items-center gap-1.5">
+          <Tag icon="spark" tone="accent">counted, not predicted</Tag>
+          <Tag icon="users">units · pairs · trios</Tag>
+          <Tag icon="swords">items</Tag>
+          <Tag icon="layers">traits</Tag>
         </p>
         {analysis.kind === "ok" ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
@@ -249,394 +340,390 @@ export default async function AInalysesPage() {
                 value={`${analysis.summary.unitsSeen} / ${analysis.summary.itemsSeen}`}
               />
             </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-muted">
-              The last row is the pool each pattern is drawn from: every unit id and item id seen
-              in the sample, not just the ones that clear the threshold. The average placement and
-              top-4 rate above are the baseline every &ldquo;vs avg&rdquo; column is measured against.
+            <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted">
+              <Glyph name="info" size={11} /> baseline = avg place &amp; top 4 above
             </p>
           </section>
 
-          <Section
-            title="Units"
-            dek={`Units on at least ${analysis.summary.minSample} boards, most-played first. A unit that places better than the sample average is being played on boards that win — which is a correlation, not proof the unit causes it. The items under each name are the two it held most often.`}
+          <nav
+            aria-label="AInalyses sections"
+            className="mt-5 flex flex-wrap items-center gap-1.5 border-b border-line/70 pb-3"
           >
-            {analysis.units.length === 0 ? (
-              <DataNote>
-                No unit reaches {analysis.summary.minSample} boards in this sample, so there is no
-                pattern worth reporting yet.
-              </DataNote>
-            ) : (
-              <ul className="space-y-1.5">
-                {analysis.units.map((unit, index) => (
-                  <PatternRow
-                    key={unit.id}
-                    rank={index + 1}
-                    leading={<Tile unit={unit} />}
-                    title={<Name value={unit.name} id={unit.id} />}
-                    subtitle={
-                      <>
-                        <span>{unit.cost !== null ? `${unit.cost}-cost` : "cost unknown"}</span>
-                        <span aria-hidden>·</span>
-                        <span className="stat-value">{unit.avgStar.toFixed(1)}★</span>
-                        {unit.items.length > 0 ? (
-                          <>
-                            <span aria-hidden>·</span>
-                            <span className="flex items-center gap-1">
-                              {unit.items.map((item) => (
-                                <ItemIcon key={item.id} item={item} size={14} />
-                              ))}
-                            </span>
-                          </>
-                        ) : null}
-                      </>
-                    }
-                    pattern={unit}
-                    sampleLabel="boards"
-                  />
-                ))}
-              </ul>
-            )}
-          </Section>
+            {TABS.map((entry) => (
+              <Link
+                key={entry.id}
+                href={`/ainalyses?tab=${entry.id}`}
+                aria-current={entry.id === tab ? "page" : undefined}
+                className={classNames(
+                  "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm transition-colors",
+                  entry.id === tab
+                    ? "border-accent bg-accent font-semibold text-[#1a1204]"
+                    : "border-line bg-raised text-muted hover:border-accent/40 hover:text-fg",
+                )}
+              >
+                <Glyph name={entry.icon} size={13} />
+                {entry.label}
+              </Link>
+            ))}
+          </nav>
 
-          <Section
-            title="Units together"
-            dek={`Pairs drawn from the ${analysis.units.length} most-played units that shared at least ${analysis.summary.minSample} boards, strongest pairing first. The percentage is boards holding both out of boards holding either — a pair that is always played together reads high even if neither unit is everywhere, which a raw count would hide. “Vs solo” is the pair's average finish against the two units' own averages: positive means they finished better together than they do apart.`}
-          >
-            {analysis.unitPairs.length === 0 ? (
-              <DataNote>
-                No two of the most-played units share {analysis.summary.minSample} boards in this
-                sample yet, so there is no pairing to report. A thin crawl answers this section
-                last — the unit and item lists above fill in first.
-              </DataNote>
-            ) : (
-              <ul className="space-y-1.5">
-                {analysis.unitPairs.map((pair, index) => (
-                  <PatternRow
-                    key={`${pair.a.id}-${pair.b.id}`}
-                    rank={index + 1}
-                    leading={
-                      <>
-                        <Tile unit={pair.a} />
-                        <span aria-hidden className="text-[10px] text-muted">
-                          +
-                        </span>
-                        <Tile unit={pair.b} />
-                      </>
-                    }
-                    title={
-                      <>
-                        <Name value={pair.a.name} id={pair.a.id} />
-                        <span className="text-muted"> &amp; </span>
-                        <Name value={pair.b.name} id={pair.b.id} />
-                      </>
-                    }
-                    subtitle={
-                      <>
-                        <span className="stat-value text-fg/80">
-                          {formatPercent(pair.overlap, 0)}
-                        </span>
-                        <span>of boards with either</span>
-                        <span aria-hidden>·</span>
-                        <span>vs solo</span>
-                        <span
-                          className={classNames(
-                            "stat-value",
-                            pair.togetherGain > 0
-                              ? "text-good"
-                              : pair.togetherGain < 0
-                                ? "text-bad"
-                                : "text-fg/80",
-                          )}
-                        >
-                          {formatGain(pair.togetherGain)}
-                        </span>
-                      </>
-                    }
-                    pattern={pair}
-                    sampleLabel="boards"
-                  />
-                ))}
-              </ul>
-            )}
-          </Section>
-
-          <Section
-            title="Three-unit cores"
-            dek={`Every three of the ${analysis.units.length} most-played units that shared at least ${analysis.summary.minSample} boards, ranked by how much of the boards playing any of the three the trio covers. This is the shell question: 80% means four in five boards that played at least one of them played all three, which is a core rather than three popular champions that happen to overlap. A trio can never cover more boards than its least-played member sits on, so the ceiling is set by that unit. “Vs solo” is the trio's average finish against the three units' own averages.`}
-          >
-            {analysis.unitTrios.length === 0 ? (
-              <DataNote>
-                No three of the most-played units share {analysis.summary.minSample} boards in
-                this sample yet. Trios fill in last: a crawl needs several boards per match-up
-                before three champions can be said to recur together.
-              </DataNote>
-            ) : (
-              <ul className="space-y-1.5">
-                {analysis.unitTrios.map((trio, index) => (
-                  <PatternRow
-                    key={trio.units.map((unit) => unit.id).join("-")}
-                    rank={index + 1}
-                    leading={
-                      <>
-                        {trio.units.map((unit, position) => (
-                          <span key={unit.id} className="flex items-center gap-1.5">
-                            {position > 0 ? (
-                              <span aria-hidden className="text-[10px] text-muted">
-                                +
-                              </span>
-                            ) : null}
-                            <Tile unit={unit} />
-                          </span>
-                        ))}
-                      </>
-                    }
-                    title={
-                      <>
-                        {trio.units.map((unit, position) => (
-                          <span key={unit.id}>
-                            {position > 0 ? (
-                              <span className="text-muted">, </span>
-                            ) : null}
-                            <Name value={unit.name} id={unit.id} />
-                          </span>
-                        ))}
-                      </>
-                    }
-                    subtitle={
-                      <>
-                        <span className="stat-value text-fg/80">
-                          {formatPercent(trio.overlap, 0)}
-                        </span>
-                        <span>of boards with any of the three</span>
-                        <span aria-hidden>·</span>
-                        <span>vs solo</span>
-                        <span
-                          className={classNames(
-                            "stat-value",
-                            trio.togetherGain > 0
-                              ? "text-good"
-                              : trio.togetherGain < 0
-                                ? "text-bad"
-                                : "text-fg/80",
-                          )}
-                        >
-                          {formatGain(trio.togetherGain)}
-                        </span>
-                      </>
-                    }
-                    pattern={trio}
-                    sampleLabel="boards"
-                  />
-                ))}
-              </ul>
-            )}
-          </Section>
-
-          <Section
-            title="Items"
-            dek={`Every item on at least ${analysis.summary.minSample} slots, most-held first. Slots are counted per unit, so a board with the same item on two champions contributes two. The holder is the unit that had it most often among the mined units — the closest thing this data has to "this item belongs on that champion".`}
-          >
-            {analysis.items.length === 0 ? (
-              <DataNote>
-                No item reaches {analysis.summary.minSample} slots in this sample. That is a
-                statement about the crawl, not about the set — check{" "}
-                <code className="text-fg/70">npm run crawl -- stats</code> before reading anything
-                into it.
-              </DataNote>
-            ) : (
-              <ul className="space-y-1.5">
-                {analysis.items.map((item, index) => {
-                  const holder = item.holder;
-                  return (
+          {tab === "units" ? (
+            <Section
+              title="Units"
+              dek={`≥ ${analysis.summary.minSample} boards · most-played first · 2 items each`}
+            >
+              {analysis.units.length === 0 ? (
+                <DataNote>
+                  No unit reaches {analysis.summary.minSample} boards in this sample, so there is no
+                  pattern worth reporting yet.
+                </DataNote>
+              ) : (
+                <ul className="space-y-1.5">
+                  {analysis.units.map((unit, index) => (
                     <PatternRow
-                      key={item.id}
+                      key={unit.id}
                       rank={index + 1}
-                      leading={<ItemIcon item={item} size={24} />}
-                      title={<Name value={item.name} id={item.id} />}
+                      leading={<Tile unit={unit} />}
+                      title={<Name value={unit.name} id={unit.id} />}
                       subtitle={
                         <>
-                          <span>{item.kind ?? "kind unknown"}</span>
+                          <span>{unit.cost !== null ? `${unit.cost}-cost` : "cost unknown"}</span>
                           <span aria-hidden>·</span>
-                          {holder ? (
-                            <span className="flex min-w-0 items-center gap-1">
-                              <span>held most by</span>
-                              <Tile unit={holder} size={14} />
-                              <span className="truncate text-fg/80">
-                                <Name value={holder.name} id={holder.id} />
+                          <span className="stat-value">{unit.avgStar.toFixed(1)}★</span>
+                          {unit.items.length > 0 ? (
+                            <>
+                              <span aria-hidden>·</span>
+                              <span className="flex items-center gap-1">
+                                {unit.items.map((item) => (
+                                  <ItemIcon key={item.id} item={item} size={14} />
+                                ))}
                               </span>
-                              <span className="stat-value">{formatPercent(holder.share, 0)}</span>
-                            </span>
-                          ) : (
-                            <span>held outside the mined units</span>
-                          )}
+                            </>
+                          ) : null}
                         </>
                       }
-                      pattern={item}
-                      sampleLabel="slots"
+                      pattern={unit}
+                      sampleLabel="boards"
                     />
-                  );
-                })}
-              </ul>
-            )}
-          </Section>
+                  ))}
+                </ul>
+              )}
+            </Section>
+          ) : null}
 
-          <Section
-            title="Popular unit × item"
-            dek={`The item a specific unit actually held most often: every pair with at least ${analysis.summary.minPairSample} slots, most-held first — the build, not the item. The percentage is of that unit's own item slots, so 60% means most of this champion's items are that one. Ranked by how often it happens rather than how well it finished, because the most-built item is not automatically the best one; the section under this one asks that separate question.`}
-          >
-            {analysis.popularPairings.length === 0 ? (
-              <DataNote>
-                No unit/item pair reaches {analysis.summary.minPairSample} slots yet, so there is no
-                build to show. The item totals above still stand on their own.
-              </DataNote>
-            ) : (
-              <ul className="space-y-1.5">
-                {analysis.popularPairings.map((pairing, index) => (
-                  <PatternRow
-                    key={`${pairing.unit.id}-${pairing.item.id}`}
-                    rank={index + 1}
-                    leading={
-                      <>
-                        <Tile unit={pairing.unit} />
-                        <ItemIcon item={pairing.item} size={24} />
-                      </>
-                    }
-                    title={
-                      <>
-                        <Name value={pairing.item.name} id={pairing.item.id} />
-                        <span className="text-muted"> on </span>
-                        <Name value={pairing.unit.name} id={pairing.unit.id} />
-                      </>
-                    }
-                    subtitle={
-                      <>
-                        <span className="stat-value text-fg/80">
-                          {formatPercent(pairing.share, 0)}
-                        </span>
-                        <span>of that unit&apos;s slots</span>
-                        <span aria-hidden>·</span>
-                        <span>{pairing.item.kind ?? "kind unknown"}</span>
-                      </>
-                    }
-                    pattern={pairing}
-                    sampleLabel="slots"
-                  />
-                ))}
-              </ul>
-            )}
-          </Section>
-
-          <Section
-            title="Best-finishing item × unit"
-            dek={`The pairings that finished better than the sample average, with at least ${analysis.summary.minPairSample} slots behind them, best first. Separate from the popularity list above on purpose: "Guinsoo's" being built most often says nothing about whether it is the item that wins, and "Guinsoo's on one specific carry" is the thing a board is built around. Sample size still decides how much of it to believe.`}
-          >
-            {analysis.pairings.length === 0 ? (
-              <DataNote>
-                No item/unit pairing clears {analysis.summary.minPairSample} slots while finishing
-                above the sample average. With a thin crawl that is the expected answer; the pairs
-                that exist are still in the two sections above.
-              </DataNote>
-            ) : (
-              <ul className="space-y-1.5">
-                {analysis.pairings.map((pairing, index) => (
-                  <PatternRow
-                    key={`${pairing.unit.id}-${pairing.item.id}`}
-                    rank={index + 1}
-                    leading={
-                      <>
-                        <Tile unit={pairing.unit} />
-                        <span aria-hidden className="text-xs text-muted">
-                          +
-                        </span>
-                        <ItemIcon item={pairing.item} size={24} />
-                      </>
-                    }
-                    title={
-                      <>
-                        <Name value={pairing.item.name} id={pairing.item.id} />
-                        <span className="text-muted"> on </span>
-                        <Name value={pairing.unit.name} id={pairing.unit.id} />
-                      </>
-                    }
-                    subtitle={
-                      <>
-                        <span>win rate</span>
-                        <span className="stat-value text-fg/80">
-                          {formatPercent(pairing.winRate, 1)}
-                        </span>
-                        <span aria-hidden>·</span>
-                        <span>{pairing.item.kind ?? "kind unknown"}</span>
-                      </>
-                    }
-                    pattern={pairing}
-                    sampleLabel="slots"
-                  />
-                ))}
-              </ul>
-            )}
-          </Section>
-
-          <Section
-            title="Traits"
-            dek={`Traits that actually reached a breakpoint, most-reached first. The average tier says how far into the trait boards usually got: 1 is the first breakpoint, 2 the second. A trait that was never active is not listed, because it is not something a board achieved.`}
-          >
-            {analysis.traits.length === 0 ? (
-              <DataNote>
-                No active trait reaches {analysis.summary.minSample} boards in this sample.
-              </DataNote>
-            ) : (
-              <ul className="space-y-1.5">
-                {analysis.traits.map((trait, index) => (
-                  <PatternRow
-                    key={trait.id}
-                    rank={index + 1}
-                    leading={
-                      <span
-                        title={trait.name ?? `${trait.id} — not in the trait catalogue`}
-                        className="block h-6 w-6 overflow-hidden rounded border border-line bg-surface"
+          {tab === "items" ? (
+            <>
+              <Section
+                title="Item stats"
+                dek={`≥ ${analysis.summary.minSample} slots · most-picked first · n = item slots · pick = share of all boards · avg/top 4/win over slots`}
+              >
+                {analysis.itemStats.length === 0 ? (
+                  <DataNote>
+                    No item reaches {analysis.summary.minSample} slots in this sample. That is a
+                    statement about the crawl, not about the set — check{" "}
+                    <code className="text-fg/70">npm run crawl -- stats</code> before reading
+                    anything into it.
+                  </DataNote>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {analysis.itemStats.map((item, index) => (
+                      <li
+                        key={item.id}
+                        className="card flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2"
                       >
-                        <AssetImage
-                          src={trait.imageUrl}
-                          width={24}
-                          height={24}
-                          className="h-6 w-6"
-                          fallback={
-                            <span className="flex h-6 w-6 items-center justify-center text-[8px] text-muted">
-                              {trait.id.slice(-3)}
+                        <span className="w-5 shrink-0 text-right text-[11px] tabular-nums text-muted">
+                          {index + 1}
+                        </span>
+                        <span className="flex shrink-0 items-center gap-1.5">
+                          <ItemIcon item={item} size={24} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
+                            <Name value={item.name} id={item.id} />
+                            <span className="text-[10px] text-muted">
+                              {item.kind ?? "kind unknown"}
                             </span>
-                          }
-                        />
-                      </span>
-                    }
-                    title={<Name value={trait.name} id={trait.id} />}
-                    subtitle={
-                      <>
-                        <span>avg tier</span>
-                        <span className="stat-value text-fg/80">{trait.avgTier.toFixed(1)}</span>
-                      </>
-                    }
-                    pattern={trait}
-                    sampleLabel="boards"
-                  />
-                ))}
-              </ul>
-            )}
-          </Section>
+                          </span>
+                          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted">
+                            <span>best units</span>
+                            {item.bestUnits.length === 0 ? (
+                              <span>no unit pairing above threshold</span>
+                            ) : (
+                              item.bestUnits.map((unit) => (
+                                <span
+                                  key={unit.id}
+                                  className="inline-flex items-center gap-1"
+                                  title={`${unit.name ?? unit.id} with ${item.name ?? item.id}`}
+                                >
+                                  <Tile unit={unit} size={14} />
+                                  <span className="truncate text-fg/80">
+                                    <Name value={unit.name} id={unit.id} />
+                                  </span>
+                                  <span className="stat-value">{formatPlace(unit.avgPlace)}</span>
+                                  <span className="stat-value text-muted">
+                                    n={unit.games.toLocaleString("en-GB")}
+                                  </span>
+                                </span>
+                              ))
+                            )}
+                          </span>
+                        </span>
+                        <span className="flex shrink-0 flex-wrap items-end justify-end gap-3">
+                          <StatCell
+                            label="n slots"
+                            value={item.games.toLocaleString("en-GB")}
+                            title={`${item.boards.toLocaleString("en-GB")} distinct boards hold this item`}
+                          />
+                          <StatCell label="avg" value={formatPlace(item.avgPlace)} />
+                          <StatCell label="top 4" value={formatPercent(item.top4Rate, 0)} />
+                          <StatCell label="win" value={formatPercent(item.winRate, 1)} />
+                          <StatCell
+                            label="pick"
+                            value={formatPercent(item.pickRate, 0)}
+                            title="Share of all crawled boards in this set that hold the item"
+                          />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted">
+                  <Glyph name="info" size={11} /> best units = lowest average placement holding
+                  the item · descriptive, not advice
+                </p>
+              </Section>
 
-          <p className="mt-10 text-[11px] leading-relaxed text-muted">
-            What this is measured on: a snapshot the crawler mines from the boards it stored
-            for Set{" "}
-            {analysis.summary.setNumber}, one row per player per match — final boards only. There
-            is no bench, no gold curve, no augment order and no positioning in the payload, so none
-            of those are claimed here. A pair or a trio is units on the same board, and a pairing
-            is one item on one unit — never two boards summed. Placement is the finish of the
-            board that held the unit or
-            item, and &ldquo;vs avg&rdquo; is that finish minus the sample&apos;s average finish
-            (positive is better). A pattern below {analysis.summary.minSample} boards —{" "}
-            {analysis.summary.minPairSample} slots for a pairing — is not reported at all. Rank
-            describes which ladder the crawl was seeded from, not each player&apos;s rank in that
-            game. Ids the set catalogue does not know keep their raw Riot name rather than a
-            guessed one.
+              <Section
+                title="Popular unit × item"
+                dek={`≥ ${analysis.summary.minPairSample} slots · most-held build per unit`}
+              >
+                {analysis.popularPairings.length === 0 ? (
+                  <DataNote>
+                    No unit/item pair reaches {analysis.summary.minPairSample} slots yet, so there
+                    is no build to show. The item totals above still stand on their own.
+                  </DataNote>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {analysis.popularPairings.map((pairing, index) => (
+                      <PatternRow
+                        key={`${pairing.unit.id}-${pairing.item.id}`}
+                        rank={index + 1}
+                        leading={
+                          <>
+                            <Tile unit={pairing.unit} />
+                            <ItemIcon item={pairing.item} size={24} />
+                          </>
+                        }
+                        title={
+                          <>
+                            <Name value={pairing.item.name} id={pairing.item.id} />
+                            <span className="text-muted"> on </span>
+                            <Name value={pairing.unit.name} id={pairing.unit.id} />
+                          </>
+                        }
+                        subtitle={
+                          <>
+                            <span className="stat-value text-fg/80">
+                              {formatPercent(pairing.share, 0)}
+                            </span>
+                            <span>of that unit&apos;s slots</span>
+                            <span aria-hidden>·</span>
+                            <span>{pairing.item.kind ?? "kind unknown"}</span>
+                          </>
+                        }
+                        pattern={pairing}
+                        sampleLabel="slots"
+                      />
+                    ))}
+                  </ul>
+                )}
+              </Section>
+
+              <Section
+                title="Best-finishing item × unit"
+                dek={`≥ ${analysis.summary.minPairSample} slots · better than avg · best first`}
+              >
+                {analysis.pairings.length === 0 ? (
+                  <DataNote>
+                    No item/unit pairing clears {analysis.summary.minPairSample} slots while
+                    finishing above the sample average. With a thin crawl that is the expected
+                    answer; the pairs that exist are still in the two sections above.
+                  </DataNote>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {analysis.pairings.map((pairing, index) => (
+                      <PatternRow
+                        key={`${pairing.unit.id}-${pairing.item.id}`}
+                        rank={index + 1}
+                        leading={
+                          <>
+                            <Tile unit={pairing.unit} />
+                            <span aria-hidden className="text-xs text-muted">
+                              +
+                            </span>
+                            <ItemIcon item={pairing.item} size={24} />
+                          </>
+                        }
+                        title={
+                          <>
+                            <Name value={pairing.item.name} id={pairing.item.id} />
+                            <span className="text-muted"> on </span>
+                            <Name value={pairing.unit.name} id={pairing.unit.id} />
+                          </>
+                        }
+                        subtitle={
+                          <>
+                            <span>win rate</span>
+                            <span className="stat-value text-fg/80">
+                              {formatPercent(pairing.winRate, 1)}
+                            </span>
+                            <span aria-hidden>·</span>
+                            <span>{pairing.item.kind ?? "kind unknown"}</span>
+                          </>
+                        }
+                        pattern={pairing}
+                        sampleLabel="slots"
+                      />
+                    ))}
+                  </ul>
+                )}
+              </Section>
+            </>
+          ) : null}
+
+          {tab === "combos" ? (
+            <>
+              <Section
+                title="Unit combos"
+                dek={`≥ ${analysis.summary.minSample} boards · best together first · vs solo = combo avg place minus the mean of the units' own averages · n = boards · positive is better`}
+              >
+                <h3 className="flex items-center gap-1.5 text-sm font-semibold text-fg/90">
+                  <Glyph name="users" size={13} className="text-accent" /> Pairs
+                </h3>
+                {analysis.bestPairs.length === 0 ? (
+                  <div className="mt-2">
+                    <DataNote>
+                      No two of the most-played units share {analysis.summary.minSample} boards in
+                      this sample yet, so there is no pairing to report. A thin crawl answers this
+                      section last — the unit and item lists fill in first.
+                    </DataNote>
+                  </div>
+                ) : (
+                  <ul className="mt-2 space-y-1.5">
+                    {analysis.bestPairs.map((pair, index) => (
+                      <ComboRow
+                        key={`${pair.a.id}-${pair.b.id}`}
+                        rank={index + 1}
+                        pattern={pair}
+                        units={[pair.a, pair.b]}
+                        kind="pair"
+                      />
+                    ))}
+                  </ul>
+                )}
+
+                <h3 className="mt-6 flex items-center gap-1.5 text-sm font-semibold text-fg/90">
+                  <Glyph name="layers" size={13} className="text-accent" /> Trios
+                </h3>
+                {analysis.bestTrios.length === 0 ? (
+                  <div className="mt-2">
+                    <DataNote>
+                      No three of the most-played units share {analysis.summary.minSample} boards
+                      in this sample yet. Trios fill in last: a crawl needs several boards per
+                      match-up before three champions can be said to recur together.
+                    </DataNote>
+                  </div>
+                ) : (
+                  <ul className="mt-2 space-y-1.5">
+                    {analysis.bestTrios.map((trio, index) => (
+                      <ComboRow
+                        key={trio.units.map((unit) => unit.id).join("-")}
+                        rank={index + 1}
+                        pattern={trio}
+                        units={[...trio.units]}
+                        kind="trio"
+                      />
+                    ))}
+                  </ul>
+                )}
+              </Section>
+            </>
+          ) : null}
+
+          {tab === "traits" ? (
+            <Section
+              title="Traits"
+              dek={`active traits only · n = boards with the trait active · avg tier 1 = first breakpoint · pick = share of all boards`}
+            >
+              {analysis.traitStats.length === 0 ? (
+                <DataNote>
+                  No active trait reaches {analysis.summary.minSample} boards in this sample.
+                </DataNote>
+              ) : (
+                <ul className="space-y-1.5">
+                  {analysis.traitStats.map((trait, index) => (
+                    <PatternRow
+                      key={trait.id}
+                      rank={index + 1}
+                      leading={
+                        <span
+                          title={trait.name ?? `${trait.id} — not in the trait catalogue`}
+                          className="block h-6 w-6 overflow-hidden rounded border border-line bg-surface"
+                        >
+                          <AssetImage
+                            src={trait.imageUrl}
+                            width={24}
+                            height={24}
+                            className="h-6 w-6"
+                            fallback={
+                              <span className="flex h-6 w-6 items-center justify-center text-muted">
+                                <Glyph name="spark" size={12} />
+                              </span>
+                            }
+                          />
+                        </span>
+                      }
+                      title={<Name value={trait.name} id={trait.id} />}
+                      subtitle={
+                        <>
+                          <span>avg tier</span>
+                          <span className="stat-value text-fg/80">{trait.avgTier.toFixed(1)}</span>
+                          <span aria-hidden>·</span>
+                          <span>win</span>
+                          <span className="stat-value text-fg/80">
+                            {formatPercent(trait.winRate, 1)}
+                          </span>
+                          <span aria-hidden>·</span>
+                          <span>pick</span>
+                          <span className="stat-value text-fg/80">
+                            {formatPercent(trait.pickRate, 0)}
+                          </span>
+                        </>
+                      }
+                      pattern={{
+                        sample: trait.games,
+                        avgPlace: trait.avgPlace,
+                        top4Rate: trait.top4Rate,
+                        winRate: trait.winRate,
+                        placeGain: analysis.summary.avgPlace - trait.avgPlace,
+                      }}
+                      sampleLabel="boards"
+                    />
+                  ))}
+                </ul>
+              )}
+            </Section>
+          ) : null}
+
+          <p className="mt-10 flex flex-wrap items-center gap-2 text-[11px] text-muted">
+            <Tag icon="check">final boards only</Tag>
+            <Tag icon="info">no bench · gold · augments · positioning</Tag>
+            <Tag icon="chart">vs avg = finish − sample avg</Tag>
+            <Tag icon="dots">
+              min {analysis.summary.minSample} boards · {analysis.summary.minPairSample} slots
+            </Tag>
+            <Tag icon="book">raw ids stay raw</Tag>
+            <Tag icon="info">n on every row</Tag>
           </p>
         </>
       )}

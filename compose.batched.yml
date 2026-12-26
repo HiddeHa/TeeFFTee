@@ -1,0 +1,26 @@
+# Opt-in override for compose.crawl.neon.yml. Use only after restoring quota.
+# Single process shares one development key and sleeps between batches.
+services:
+  ladder:
+    profiles: [continuous-only]
+  crawler:
+    restart: 'no'
+    environment:
+      RIOT_KEY_TYPE: development
+      RIOT_REGIONS: EUW
+      CRAWL_SEED_MAX_PLAYERS: '100'
+      CRAWL_CONCURRENCY: '1'
+      LADDER_NAMES_PER_RUN: '5'
+    command:
+      - sh
+      - -ec
+      - |
+        npx drizzle-kit migrate
+        crawl() { node --import tsx worker/cli.ts "$$@"; }
+        crawl sync-comps
+        while true; do
+          crawl once --players 5 --limit 20
+          crawl aggregate
+          crawl ladder --limit 5
+          sleep 10800
+        done

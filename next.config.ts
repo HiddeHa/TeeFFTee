@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   async redirects() {
     return [
+      // No homepage for now: the root lands on the meta page. The old homepage
+      // component stays at src/app/page.tsx so it can be restored without rewrite.
+      { source: "/", destination: "/meta", permanent: false },
       { source: "/comps", destination: "/meta", permanent: true },
       { source: "/comps/stats", destination: "/meta/stats", permanent: true },
       { source: "/comps/:slug", destination: "/meta/:slug", permanent: true },

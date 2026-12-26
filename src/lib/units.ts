@@ -84,14 +84,18 @@ function snapshotIndex(setNumber: number): UnitIndex | null {
   return index;
 }
 
-/**
- * Null means "no catalogue available" — no DATABASE_URL and no snapshot for the
- * set, or Postgres did not answer and no snapshot exists either. An empty Map
- * means a source answered and nobody has loaded this set yet, which is a
- * different message and must not be hidden: it renders as every slot being
- * unresolved rather than as an outage.
- */
+// Guide slots use SET19_ aliases even when live rows use Riot IDs.
 export async function loadUnitCatalogue(setNumber: number): Promise<UnitIndex | null> {
+  const source = await loadSource(setNumber);
+  if (setNumber !== 19) return source;
+  const index = new Map(set19UnitIndex());
+  for (const [id, unit] of source ?? []) {
+    index.set(id, { ...unit, imageUrl: unit.imageUrl || index.get(id)?.imageUrl || null });
+  }
+  return index;
+}
+
+async function loadSource(setNumber: number): Promise<UnitIndex | null> {
   if (!process.env.DATABASE_URL) return snapshotIndex(setNumber);
 
   let db: ReturnType<typeof getDb>;
@@ -117,7 +121,7 @@ export async function loadUnitCatalogue(setNumber: number): Promise<UnitIndex | 
     // and for Set 19 it is the normal state until Community Dragon publishes the
     // set. Fall back to the derived roster index so a board resolves to a
     // champion name and a portrait instead of a raw `SET19_` id.
-    if (rows.length === 0) return snapshotIndex(setNumber) ?? set19UnitIndex();
+    if (rows.length === 0) return snapshotIndex(setNumber);
 
     const index: UnitIndex = new Map();
     for (const row of rows) {

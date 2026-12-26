@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { DataNote } from "@/components/data-note";
+import { Glyph, Tag } from "@/components/glyph";
 import { Set19StatusTag } from "@/components/set19-status-tag";
 import { Set19Tabs } from "@/components/set-19-tabs";
 import {
@@ -60,27 +61,16 @@ function LiveDataState({ health }: { health: DataHealth | null }) {
   if (health.aggregation === null) {
     return (
       <DataNote>
-        Set {set19.number} is live. {health.matches.toLocaleString("en-GB")} matches on patch{" "}
-        {health.patch} have been crawled, but none have been aggregated yet — the
-        collecting-data figures appear after the next aggregation pass. Runs every 30
-        minutes while the crawler is up.
+        <Glyph name="dots" size={11} className="mr-1" /> {health.matches.toLocaleString("en-GB")} matches on {health.patch} · aggregation pending
       </DataNote>
     );
   }
 
   return (
     <DataNote>
-      Collecting Set {set19.number} data: {
-        (health.aggregation.boards - health.aggregation.classified).toLocaleString("en-GB")
-      }{" "}
-      of {health.aggregation.boards.toLocaleString("en-GB")} Master+ boards on patch{" "}
-      {health.patch} ({formatPercent(health.aggregation.share, 1)}) are not yet claimed by a
-      published comp. {health.matches.toLocaleString("en-GB")} matches crawled. Boards that
-      match nothing are counted rather than hidden — see{" "}
-      <Link href="/meta/stats" className="text-accent hover:underline">
-        data health
-      </Link>
-      .
+      <Glyph name="dots" size={11} className="mr-1" />
+      {(health.aggregation.boards - health.aggregation.classified).toLocaleString("en-GB")} / {health.aggregation.boards.toLocaleString("en-GB")} Master+ boards unclaimed ({formatPercent(health.aggregation.share, 1)}) ·{" "}
+      <Link href="/meta/stats" className="text-accent hover:underline">data health</Link>
     </DataNote>
   );
 }
@@ -96,16 +86,12 @@ export default async function Set19Page() {
         <p className="text-xs font-semibold uppercase tracking-wider text-accent">
           Set {set19.number} · {set19.name}
         </p>
-        <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">
-          94 champions, five Prismatic traits, and a soundtrack that reads your board.
-        </h1>
-        <p className="mt-4 text-sm leading-relaxed text-muted">
-          Prismatic Tour {isLive ? "is live" : "opens"} with patch {set19.patch}, and these pages
-          sort what is known by where it came from: Riot&apos;s own posts, Riot&apos;s Dev Drop as
-          read through a third-party reveal, and coverage nobody has confirmed.{" "}
-          {isLive
-            ? `Comps and tier lists come from crawled Set ${set19.number} boards; the roster and unlock pages remain the reference layer.`
-            : `The roster, teambuilder and tier-list maker already read Set ${set19.number}; comps and stats stay empty until the set is live.`}
+        <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">94 champions · 5 Prismatic traits · live.</h1>
+        <p className="mt-4 flex flex-wrap items-center gap-1.5">
+          <Tag icon="flame" tone="accent">Patch {set19.patch}</Tag>
+          <Tag icon="check">Riot posts</Tag>
+          <Tag icon="spark">Dev Drop read</Tag>
+          <Tag icon="info">unconfirmed coverage</Tag>
         </p>
 
         <div className="mt-5 flex flex-wrap gap-1.5">
@@ -130,22 +116,12 @@ export default async function Set19Page() {
 
       <div className="mt-6">
         <DataNote>
-          Riot&apos;s Dev Drop aired on {set19.devDropDate} and published the whole roster, the
-          trait list with its breakpoints, and the unlock conditions. Riot has not posted a written
-          version of it, so everything tagged “Dev Drop” below is Riot&apos;s content read through
-          third-party reveal pages on {formatDate(SET_19_AS_OF)} — the details are Riot&apos;s, the
-          transcription is not. Where the reveal describes an effect in words instead of figures
-          (“a portion of previous damage”, “the required number”), these pages say so rather than
-          inventing a value.
+          <Glyph name="spark" size={11} className="mr-1" /> Dev Drop {set19.devDropDate} · transcribed from third-party reveals · checked {formatDate(SET_19_AS_OF)}
         </DataNote>
       </div>
 
       <section className="mt-10">
-        <h2 className="text-xl font-semibold">The Dev Drop, in numbers</h2>
-        <p className="mt-1 text-xs text-muted">
-          Six figures Riot put on the set, and the one thing each of them changes about how you
-          read the set.
-        </p>
+        <h2 className="flex items-center gap-1.5 text-xl font-semibold"><Glyph name="chart" size={17} className="text-accent" /> Dev Drop in numbers</h2>
 
         <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {set19DevDropStats.map((stat) => (
@@ -170,12 +146,7 @@ export default async function Set19Page() {
       </section>
 
       <section className="mt-10">
-        <h2 className="text-xl font-semibold">The dates, as Riot has published them</h2>
-        <p className="mt-1 text-xs text-muted">
-          Riot&apos;s patch schedule and Riot&apos;s own Set 19 video disagree by one day about the
-          launch. Both are below rather than one being picked for tidiness; the PBE row is an
-          expectation, and it is labelled as one.
-        </p>
+        <h2 className="flex items-center gap-1.5 text-xl font-semibold"><Glyph name="clock" size={17} className="text-accent" /> Dates</h2>
 
         <ul className="mt-3 space-y-1.5">
           {set19Schedule.map((row) => (
@@ -193,19 +164,17 @@ export default async function Set19Page() {
           ))}
         </ul>
 
-        <p className="mt-3 text-[11px] leading-relaxed text-muted">
-          {isLive
-            ? `Set ${set19.number} went live on ${set19.launchDate}, the date in Riot's video; the client updated with patch ${set19.patch} on ${set19.scheduleDate}.`
-            : `Concretely: plan on ${set19.launchDate}, the date in Riot's video, and treat ${set19.scheduleDate} as the patch the client updates on.`}
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted">
+          <Tag icon="check">Live {set19.launchDate}</Tag>
+          <Tag icon="clock">Client {set19.scheduleDate}</Tag>
         </p>
       </section>
 
       <section className="mt-12">
-        <h2 className="text-xl font-semibold">The rest of what is confirmed</h2>
-        <p className="mt-1 text-xs text-muted">
-          Everything tagged “From Riot” appears in a Riot dev post, patch note, schedule or video.
-          “Coverage, not Riot” means a third party reported it and Riot has neither confirmed nor
-          denied it — read those as reported, not settled.
+        <h2 className="flex items-center gap-1.5 text-xl font-semibold"><Glyph name="check" size={17} className="text-accent" /> Confirmed</h2>
+        <p className="mt-2 flex flex-wrap items-center gap-1.5">
+          <Set19StatusTag status="riot" />
+          <Set19StatusTag status="coverage" />
         </p>
 
         <ul className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -216,11 +185,7 @@ export default async function Set19Page() {
       </section>
 
       <section className="mt-12">
-        <h2 className="text-xl font-semibold">What is still missing</h2>
-        <p className="mt-1 text-xs text-muted">
-          Shorter than it was in November, and still the part that decides whether any of this is
-          playable. A page that lists only the known half reads as complete.
-        </p>
+        <h2 className="flex items-center gap-1.5 text-xl font-semibold"><Glyph name="dots" size={17} className="text-accent" /> Still missing</h2>
 
         <ul className="mt-3 space-y-2">
           {set19Unknowns.map((item) => (
@@ -233,68 +198,19 @@ export default async function Set19Page() {
       </section>
 
       <section className="mt-12">
-        <h2 className="text-xl font-semibold">
-          {isLive ? "How this site handles the live set" : "How this site will handle the switch"}
-        </h2>
-        <div className="prose-block mt-2 text-sm">
-          {isLive ? (
-            <>
-              <p>
-                The{" "}
-                <Link href="/meta" className="text-accent hover:underline">
-                  tier list
-                </Link>{" "}
-                and comp pages moved to Set {set19.number} when patch {set19.patch} shipped. Early-set
-                pages say they are early: comps appear with their sample size attached, and the
-                confidence ranking keeps small samples from outranking large ones.
-              </p>
-              <p>
-                PBE notes are labelled as PBE. A PBE game is not a ranked game, and mixing the two
-                is how a launch-week tier list ends up describing a build nobody plays.
-              </p>
-            </>
-          ) : (
-            <>
-              <p>
-                The reference pages, the{" "}
-                <Link href="/teambuilder" className="text-accent hover:underline">
-                  teambuilder
-                </Link>{" "}
-                and the{" "}
-                <Link href="/tier-lists" className="text-accent hover:underline">
-                  tier-list maker
-                </Link>{" "}
-                now read Set {set19.number} from the reveal roster. The{" "}
-                <Link href="/meta" className="text-accent hover:underline">
-                  tier list
-                </Link>{" "}
-                stays open but empty: comps and measured stats need Set {set19.number} boards,
-                and there are none before the set goes live. Set 18 comps are not carried over
-                as if they described this set.
-              </p>
-              <p>
-                When Set {set19.number} goes live, the order is fixed: the crawler seeds the new
-                ladder, a day or two of boards accumulate, and comps appear with their sample size
-                attached. Early-set pages will say they are early, and the confidence ranking will
-                keep small samples from outranking large ones — that machinery does not change
-                just because the set is new.
-              </p>
-              <p>
-                PBE notes, if there are any, will be labelled as PBE. A PBE game is not a ranked
-                game, and mixing the two is how a launch-week tier list ends up describing a build
-                nobody plays.
-              </p>
-            </>
-          )}
-        </div>
+        <h2 className="flex items-center gap-1.5 text-xl font-semibold"><Glyph name="layers" size={17} className="text-accent" /> Live rules</h2>
+        <p className="mt-2 flex flex-wrap items-center gap-1.5">
+          <Link href="/meta" className="chip hover:border-accent/50 hover:text-accent"><Glyph name="flame" size={11} className="mr-1" /> Meta</Link>
+          <Link href="/teambuilder" className="chip hover:border-accent/50 hover:text-accent"><Glyph name="wrench" size={11} className="mr-1" /> Builder</Link>
+          <Link href="/tier-lists" className="chip hover:border-accent/50 hover:text-accent"><Glyph name="layers" size={11} className="mr-1" /> Tier lists</Link>
+          <Tag icon="shield">sample size attached</Tag>
+          <Tag icon="info">PBE ≠ ranked</Tag>
+        </p>
       </section>
 
       <section id="sources" className="mt-12 scroll-mt-24">
-        <h2 className="text-xl font-semibold">Sources</h2>
-        <p className="mt-1 text-xs text-muted">
-          Checked {formatDate(SET_19_AS_OF)}. Riot&apos;s pages first, then the coverage the
-          claims above lean on.
-        </p>
+        <h2 className="flex items-center gap-1.5 text-xl font-semibold"><Glyph name="book" size={17} className="text-accent" /> Sources</h2>
+        <p className="mt-1 text-xs text-muted">checked {formatDate(SET_19_AS_OF)}</p>
 
         <ul className="mt-3 space-y-2">
           {set19Sources.map((source) => (

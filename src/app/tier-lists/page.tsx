@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { DataNote } from "@/components/data-note";
+import { Glyph, Tag } from "@/components/glyph";
 import { TierListMaker } from "@/components/tier-list-maker";
 import { site } from "@/content/site";
 import type { AugmentIndex } from "@/lib/augments";
@@ -175,18 +176,17 @@ export default async function TierListsPage() {
           Set {setNumber} · Your lists
         </p>
         <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">Tier list maker</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-          Rank augments, units and items the way you actually play them. Switch between
-          the three types, drag cards from the pool into S through D, and keep as many
-          lists as you want — they stay saved in this browser.
+        <p className="mt-3 flex flex-wrap items-center gap-1.5">
+          <Tag icon="layers" tone="accent">S → D</Tag>
+          <Tag icon="users">units</Tag>
+          <Tag icon="swords">items</Tag>
+          <Tag icon="star">augments</Tag>
+          <Tag icon="pin">saved in this browser</Tag>
         </p>
         {itemCatalogue.provisional || augmentCatalogue.provisional ? (
           <div className="mt-4 max-w-2xl">
             <DataNote>
-              The unit pool is the Set 19 reveal roster. Item cards are the shared
-              completed/component list from 18.6, and augments stay empty until the Set 19
-              catalogue is loaded — Set 19-only items, emblems and augments are not
-              invented here.
+              <Glyph name="info" size={11} className="mr-1" /> Set 19 roster · shared 18.6 item list · augments pending Set 19 catalogue
             </DataNote>
           </div>
         ) : null}
@@ -194,12 +194,10 @@ export default async function TierListsPage() {
 
       <TierListMaker setNumber={setNumber} pools={pools} facets={facets} />
 
-      <p className="mb-12 mt-10 max-w-3xl text-xs leading-relaxed text-muted">
-        Cards come from the Set {setNumber} catalogue, so names, costs and rarities are
-        the game&apos;s own; icons and the full item/augment pools follow when the set
-        catalogue loads. This page never invents a unit or an item. Lists
-        are yours alone: there is no account and no upload, which also means clearing
-        your browser data clears them.
+      <p className="mb-12 mt-10 flex flex-wrap items-center gap-2 text-[11px] text-muted">
+        <Tag icon="check">Set {setNumber} names</Tag>
+        <Tag icon="pin">local only</Tag>
+        <Tag icon="info">no account</Tag>
       </p>
     </div>
   );

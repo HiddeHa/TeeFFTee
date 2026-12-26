@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { AssetImage } from "@/components/asset-image";
 import { DataNote } from "@/components/data-note";
+import { Glyph, Tag } from "@/components/glyph";
 import { ItemIcon } from "@/components/item-icon";
 import { site } from "@/content/site";
 import { classNames, formatPercent, formatPlace } from "@/lib/format";
@@ -22,12 +23,13 @@ import {
  * comps could not classify. It is deliberately not a tier list: a shape placing
  * well is a reason for an editor to look at it, not a recommendation to play it.
  *
- * Forced dynamic for the same reason AInalyses is: every number is a database
- * aggregate that moves as the crawler runs, and a prerendered build would freeze
- * whatever the build machine saw. The scope is one patch, so the self-join stays
- * bounded; this page is not on the critical path.
+ * Cached with the same five-minute revalidation as the meta pages: the report
+ * is a heavy aggregate over the whole patch, so it is prerendered and served
+ * from the incremental cache instead of re-mining the corpus in every Worker
+ * request. The crawler refreshes the sample every ~20 minutes, so a five-minute
+ * window changes no number a reader would notice.
  */
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Lab",
@@ -189,11 +191,8 @@ export default async function LabPage() {
           Comp discovery · Set {site.setNumber}
         </p>
         <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Lab</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted">
-          The unit sets the ladder actually plays, mined from crawled boards rather than
-          written by hand. A shape here is evidence for the people who write the comps,
-          not a recommendation: recurring and placing well is a reason to look at it, and
-          the items and traits are what those boards shared, not a build order.
+        <p className="mt-2 flex flex-wrap items-center gap-1.5 text-muted">
+          <Tag icon="flask" tone="accent">evidence, not a recommendation</Tag>
         </p>
         {report !== null && report.scope.patch !== null ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
@@ -209,31 +208,19 @@ export default async function LabPage() {
       {report === null ? (
         <div className="mt-6">
           <DataNote>
-            No crawl data is attached here. The Lab reads the crawler&apos;s Postgres to
-            mine recurring shapes, and nothing is connected to it in this environment — so
-            there is no evidence to show. Run the crawler against a database, or open this
-            page where <code className="text-fg/70">DATABASE_URL</code> is set. Nothing is
-            estimated in the meantime.
+            <Glyph name="dots" size={11} className="mr-1" /> No database · no shapes. Set <code className="text-fg/70">DATABASE_URL</code>.
           </DataNote>
         </div>
       ) : report.tooManyBoards ? (
         <div className="mt-6">
           <DataNote>
-            The database holds {report.boards.toLocaleString("en-GB")} Set {site.setNumber}{" "}
-            boards, which is more than this page can mine inside one request. Mining every
-            recurring unit set at this size is a scheduled job, not a page render, so the
-            candidate list is not shown here yet. The CLI has the same evidence in the
-            meantime: <code className="text-fg/70">npm run crawl -- candidates</code>. Nothing
-            is estimated.
+            <Glyph name="dots" size={11} className="mr-1" /> {report.boards.toLocaleString("en-GB")} boards · too many for one render · <code className="text-fg/70">crawl -- candidates</code>
           </DataNote>
         </div>
       ) : report.boards === 0 ? (
         <div className="mt-6">
           <DataNote>
-            The database is connected but has no crawled Set {site.setNumber} boards to mine
-            yet. Shapes appear once <code className="text-fg/70">npm run crawl -- once</code>{" "}
-            has stored matches for this set; a core needs {LAB_MIN_GAMES} boards before it is
-            reported, and zeroes would read as measurements.
+            <Glyph name="dots" size={11} className="mr-1" /> No Set {site.setNumber} boards · need {LAB_MIN_GAMES}+ per core
           </DataNote>
         </div>
       ) : (
@@ -257,33 +244,24 @@ export default async function LabPage() {
                 title="Share of boards in scope that the published comps could not name, from the latest aggregation."
               />
             </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-muted">
-              {report.unclassified === null
-                ? `No comp_stats aggregation exists for this patch yet, so the unclassified share is not claimed. Every mined board counts as unclassified until the published comps have been aggregated.`
-                : `${(report.unclassified.boards - report.unclassified.classified).toLocaleString("en-GB")} of ${report.unclassified.boards.toLocaleString("en-GB")} boards were not claimed by any published comp, from the latest aggregation. Boards that match nothing are counted and shown, not hidden.`}
-            </p>
+            {report.unclassified !== null ? (
+              <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted">
+                <Glyph name="dots" size={11} />
+                {(report.unclassified.boards - report.unclassified.classified).toLocaleString("en-GB")} / {report.unclassified.boards.toLocaleString("en-GB")} unclaimed
+              </p>
+            ) : null}
           </section>
 
           <section className="mt-8">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-xl font-semibold">Candidate shapes</h2>
-              <p className="text-[11px] text-muted">
-                best placement first · redundant subsets removed
-              </p>
+              <h2 className="flex items-center gap-1.5 text-xl font-semibold"><Glyph name="spark" size={16} className="text-accent" /> Candidate shapes</h2>
+              <span className="text-[11px] text-muted">best placement ↓ · 90% filter</span>
             </div>
-            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted">
-              A set is reported only when no larger set already explains 90% of its boards,
-              so these are distinct shapes rather than every subset of a popular board. The
-              core order is the miner&apos;s; &ldquo;vs avg&rdquo; is the shape&apos;s average
-              finish against the whole sample, positive meaning better.
-            </p>
 
             {report.candidates.length === 0 ? (
               <div className="mt-3">
                 <DataNote>
-                  No shape reaches {LAB_MIN_GAMES} boards on patch {report.scope.patch} yet.
-                  That is a statement about the crawl, not about the ladder — the threshold
-                  drops as more boards land, and a shape below it is not evidence yet.
+                  <Glyph name="dots" size={11} className="mr-1" /> No shape reaches {LAB_MIN_GAMES} boards on {report.scope.patch} yet.
                 </DataNote>
               </div>
             ) : (
@@ -299,15 +277,10 @@ export default async function LabPage() {
             )}
           </section>
 
-          <p className="mt-8 text-[11px] leading-relaxed text-muted">
-            How this is measured: every board is one player&apos;s final board in a crawled
-            match from the Master+ ladder; units are the ids the client returned, and traits
-            are only those that reached a breakpoint. A candidate&apos;s item shares are
-            measured on boards containing the whole core, so they are not averaged over
-            boards playing something else. Counts and finishes are the evidence; naming a
-            comp, choosing its items and writing why-now is still editorial work in{" "}
-            <code className="text-fg/70">src/content/comps.ts</code>. The scopes and
-            thresholds match <code className="text-fg/70">npm run crawl -- candidates</code>.
+          <p className="mt-8 flex flex-wrap items-center gap-2 text-[11px] text-muted">
+            <Tag icon="users">Master+ final boards</Tag>
+            <Tag icon="layers">breakpoints only</Tag>
+            <Tag icon="book">naming = editorial</Tag>
           </p>
         </>
       )}

@@ -5,14 +5,16 @@ import { Fragment, type ReactNode } from "react";
 
 import { CoachingCTA } from "@/components/coaching-cta";
 import { CompBoard } from "@/components/comp-board";
-import { DataNote } from "@/components/data-note";
 import { ItemPriority } from "@/components/item-priority";
 import { PositioningBoard } from "@/components/positioning-board";
 import { StagePlan } from "@/components/stage-plan";
+import { Glyph, Tag } from "@/components/glyph";
 import { TierBadge } from "@/components/tier-badge";
 import { comps } from "@/content/comps";
 import { guides } from "@/content/guides";
-import { METHODOLOGY, site } from "@/content/site";
+import { metaBriefs } from "@/content/meta-read-set-19";
+import { set19UnitIndex } from "@/content/set-19-catalogue";
+import { site } from "@/content/site";
 import { loadCompAugments } from "@/lib/augment-stats";
 import { loadAugmentCatalogue } from "@/lib/augments";
 import { encodeCompBoard } from "@/lib/board-codec";
@@ -92,6 +94,10 @@ export default async function CompPage({ params }: { params: Params }) {
     .filter((guide) => guide.compSlugs.includes(comp.slug))
     .slice(0, 3);
   const stats = comp.visibleStats;
+  const brief = metaBriefs[comp.slug];
+  const early = brief
+    ? brief.earlyUnits.map((id) => ({ id, name: set19UnitIndex().get(id)?.name ?? id }))
+    : [];
   // Augment advice has two halves: the editorial category order, which always
   // renders, and the measured list, which only appears when this comp has a
   // sample to quote. The baseline is the stats strip's own numbers, so the delta
@@ -121,9 +127,7 @@ export default async function CompPage({ params }: { params: Params }) {
         <TierBadge tier={comp.tier} />
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold sm:text-3xl">{comp.name}</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-            {comp.summary}
-          </p>
+          <p className="mt-1.5 max-w-2xl text-[13px] leading-snug text-muted">{comp.summary}</p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             <span
               className="chip"
@@ -138,6 +142,30 @@ export default async function CompPage({ params }: { params: Params }) {
         </div>
       </header>
 
+      {brief ? (
+        <section className="mt-5 card flex flex-wrap items-center gap-x-3 gap-y-2 p-3 text-[13px]">
+          <Tag
+            icon={brief.goal === "first" ? "crown" : "shield"}
+            tone={brief.goal === "first" ? "accent" : "good"}
+            title={brief.goal === "first" ? "Play to win the lobby" : "Built for a reliable top 4"}
+          >
+            {brief.goal === "first" ? "First" : "Top 4"}
+          </Tag>
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <Glyph name="target" size={13} className="text-accent" />
+            <span className="truncate">{brief.winCondition}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-muted">
+            <Glyph name="clock" size={13} />
+            {brief.earlyPlan}
+          </span>
+          <span className="inline-flex items-center gap-1 text-[11px] text-muted">
+            <Glyph name="bolt" size={12} />
+            {early.map((unit) => unit.name).join(" · ")}
+          </span>
+        </section>
+      ) : null}
+
       {/* Stats */}
       <section className="mt-6">
         {stats ? (
@@ -151,22 +179,13 @@ export default async function CompPage({ params }: { params: Params }) {
             </div>
             <p className="mt-2 text-[11px] text-muted">
               {stats.region === "all" ? "All regions" : stats.region} · {stats.rankBucket} ·
-              top-4 confidence floor{" "}
-              {formatPercent(stats.top4CiLow)} · computed {formatDate(stats.computedAt)}
-            </p>
-            <p className="mt-1 text-[11px] text-muted/80">
-              These five figures use this site&apos;s assignment rule — a board counts
-              when it shares 60% of the core. The notes below sometimes quote a narrower
-              signature (named units, named sample), which is a different and equally
-              measured question.
+              top-4 floor {formatPercent(stats.top4CiLow)} · {formatDate(stats.computedAt)}
             </p>
           </>
         ) : (
-          <DataNote>
-            No sample for this comp on the current filter. The stats strip fills in once
-            the crawler has enough games for {site.currentPatch} — until then this page
-            shows the comp without numbers rather than a guessed one.
-          </DataNote>
+          <p className="rounded-lg border border-dashed border-line bg-surface/60 px-3 py-2 text-xs text-muted">
+            <Glyph name="dots" size={12} className="mr-1" /> No sample yet · patch {site.currentPatch}
+          </p>
         )}
       </section>
 
@@ -176,7 +195,7 @@ export default async function CompPage({ params }: { params: Params }) {
       <section className="mt-8 grid gap-3 md:grid-cols-3">
         <div className="card p-4">
           <h2 className="text-[11px] font-semibold uppercase tracking-wider text-accent">
-            Only play it if
+            <Glyph name="check" size={12} className="mr-1" /> Play if
           </h2>
           <ul className="mt-2 space-y-2 text-sm leading-relaxed text-fg/80">
             {comp.preconditions.map((line) => (
@@ -190,7 +209,7 @@ export default async function CompPage({ params }: { params: Params }) {
 
         <div className="card p-4">
           <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-            Leave it when
+            <Glyph name="arrow" size={12} className="mr-1" /> Leave when
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-fg/80">{comp.abandon.when}</p>
           <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-accent">
@@ -201,7 +220,7 @@ export default async function CompPage({ params }: { params: Params }) {
 
         <div className="card p-4">
           <h2 className="text-[11px] font-semibold uppercase tracking-wider text-bad">
-            Where this guide is wrong
+            <Glyph name="bolt" size={12} className="mr-1" /> Wrong when
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-fg/80">{comp.counterCase}</p>
         </div>
@@ -210,28 +229,22 @@ export default async function CompPage({ params }: { params: Params }) {
       <div className="mt-10 grid gap-10 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <h2 className="text-xl font-semibold">The board</h2>
-          <p className="mt-1 text-xs text-muted">
-            Names, costs and icons come from the Set {comp.setNumber} catalogue. Border
-            colour is champion cost; stars are the target star level.
-          </p>
+          <p className="mt-1 text-xs text-muted">Border is cost. Stars are the target level.</p>
           <div className="mt-3">
             <CompBoard board={comp.visibleBoard} />
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
             <Link href={builderHref} className="btn btn-ghost btn-sm">
-              Open in the teambuilder
+              Open in the teambuilder →
             </Link>
-            <span className="text-[11px] text-muted">
-              The same champions, stars and items on a hex board you can rearrange.
-            </span>
           </div>
 
           {comp.visiblePositioning ? (
             <Section
               kicker="Positioning"
               title="Starting layout"
-              hint="Hand-placed for this comp — the match payload has no board coordinates, so this is a default to adjust, not a measured one."
+              hint="Default layout · adjust in game"
             >
               <PositioningBoard units={comp.visiblePositioning} />
             </Section>
@@ -240,7 +253,7 @@ export default async function CompPage({ params }: { params: Params }) {
           <Section
             kicker="Items"
             title="Item priority"
-            hint="Best in slot first, then the components to settle for."
+            hint="Best in slot → fallback"
           >
             <ItemPriority entries={comp.visibleItemPriority} />
           </Section>
@@ -248,7 +261,7 @@ export default async function CompPage({ params }: { params: Params }) {
           <Section
             kicker="Plan"
             title="What to do each stage"
-            hint="The leveling plan above, broken at the points where the decision changes."
+            hint="Stage by stage"
           >
             <StagePlan stages={comp.stages} />
           </Section>
@@ -267,8 +280,8 @@ export default async function CompPage({ params }: { params: Params }) {
 
           {relatedGuides.length > 0 ? (
             <section className="mt-10">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
-                The method behind this page
+              <h2 className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-muted">
+                <Glyph name="book" size={12} /> Method
               </h2>
               <ul className="mt-3 space-y-2">
                 {relatedGuides.map((guide) => (
@@ -294,9 +307,9 @@ export default async function CompPage({ params }: { params: Params }) {
               </ul>
               <p className="mt-3 text-xs text-muted">
                 <Link href="/guides" className="text-accent hover:underline">
+                  <Glyph name="arrow" size={11} className="mr-1" />
                   All guides
-                </Link>{" "}
-                — the method, and the fundamentals underneath it.
+                </Link>
               </p>
             </section>
           ) : null}
@@ -309,14 +322,16 @@ export default async function CompPage({ params }: { params: Params }) {
         <aside className="space-y-4 lg:col-span-2">
           <div className="card p-5">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Why tier {comp.tier}
+              <Glyph name="star" size={12} className="mr-1" /> Rating {comp.tier}
             </h2>
             <div className="mt-2 flex items-baseline gap-2">
               <p className="stat-value text-2xl font-semibold">
                 {comp.consensus.score.toFixed(2)}
               </p>
               <p className="text-[11px] text-muted">
-                average of {comp.consensus.sources.length} published tier lists
+                {comp.consensus.sources.length === 0
+                  ? "no source letters"
+                  : `${comp.consensus.sources.length} source ${comp.consensus.sources.length === 1 ? "letter" : "letters"}`}
               </p>
             </div>
             <ul className="mt-3 space-y-1.5 text-[11px]">
@@ -331,22 +346,20 @@ export default async function CompPage({ params }: { params: Params }) {
               ))}
             </ul>
             <p className="mt-3 text-[11px] leading-relaxed text-muted/80">
-              S and S+ count as 4, A as 3, B as 2, C as 1, D as 0. Bands: S ≥ 3.5, A ≥
-              2.5, B ≥ 1.5. The letters are how the meta sites rate this board — the
-              sample numbers are ours.
+              S+ = 4 · A = 3 · B = 2 · C = 1
             </p>
           </div>
 
           <div className="card p-5">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Leveling
+              <Glyph name="clock" size={12} className="mr-1" /> Plan
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-fg/80">{comp.leveling}</p>
           </div>
 
           <div className="card p-5">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Augment priority
+              <Glyph name="spark" size={12} className="mr-1" /> Augments
             </h2>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {comp.augmentPriority.map((category, index) => (
@@ -360,12 +373,8 @@ export default async function CompPage({ params }: { params: Params }) {
                 </Fragment>
               ))}
             </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
-              {augmentReport.kind === "ok"
-                ? "Category order is editorial. The measured list below is what boards that took each augment actually finished."
-                : augmentReport.kind === "none"
-                  ? `Editorial only: no augment has ${augmentReport.minBoards} boards of this comp on the current filter, so a per-augment ranking would be noise.`
-                  : "Editorial only: no crawl database is attached here, so there is no per-augment sample to rank."}
+            <p className="mt-2 text-[11px] text-muted/80">
+              {augmentReport.kind === "ok" ? "Editorial → measured below" : "Editorial only"}
             </p>
           </div>
 
@@ -374,12 +383,9 @@ export default async function CompPage({ params }: { params: Params }) {
               <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
                 Measured augments
               </h2>
-              <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
-                Boards of this comp that took the augment, out of{" "}
-                {formatGames(augmentReport.compGames)} games. Δ is against this comp&apos;s{" "}
-                {formatPlace(augmentReport.compAvgPlace)} average. An augment is offered on a
-                stage roll, not chosen from the pool, so read this as correlation — better
-                boards may simply be the ones that got it.
+              <p className="mt-2 text-[11px] text-muted/80">
+                <Glyph name="dots" size={11} className="mr-1" />
+                {formatGames(augmentReport.compGames)} games · Δ vs {formatPlace(augmentReport.compAvgPlace)} avg · correlation
               </p>
               <ul className="mt-3 space-y-2">
                 {augmentReport.augments.slice(0, 6).map((augment) => {
@@ -406,17 +412,13 @@ export default async function CompPage({ params }: { params: Params }) {
                   );
                 })}
               </ul>
-              <p className="mt-2 text-[11px] leading-relaxed text-muted/60">
-                Only augments taken on at least {augmentReport.minBoards} boards of this comp
-                are listed; below that, one lucky lobby moves the average more than the
-                augment does.
-              </p>
+              <p className="mt-2 text-[11px] text-muted/60">min {augmentReport.minBoards} boards</p>
             </div>
           ) : null}
 
           <div className="card p-5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Recommended augments
+            <h2 className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-muted">
+              <Glyph name="check" size={12} /> Recommended
             </h2>
             <ul className="mt-2 space-y-2 text-sm leading-relaxed text-fg/80">
               {comp.augments.map((augment) => (
@@ -430,7 +432,7 @@ export default async function CompPage({ params }: { params: Params }) {
 
           <div className="card p-5">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Core and flex
+              <Glyph name="users" size={12} className="mr-1" /> Core &amp; flex
             </h2>
             <div className="mt-3 space-y-3 text-sm">
               <div>
@@ -499,17 +501,16 @@ export default async function CompPage({ params }: { params: Params }) {
         </aside>
       </div>
 
-      <div className="mt-12 space-y-3">
-        <DataNote>{METHODOLOGY.assignment}</DataNote>
-        <p className="text-xs text-muted">
-          Last reviewed {formatDate(comp.updatedAt)}. Comps are re-checked every patch —
-          see the{" "}
-          <Link href={`/patch/${comp.patch}`} className="text-accent hover:underline">
-            {comp.patch} patch read
-          </Link>
-          .
-        </p>
-      </div>
+      <p className="mt-12 text-xs text-muted">
+        Last reviewed {formatDate(comp.updatedAt)} ·{" "}
+        <Link href={`/patch/${comp.patch}`} className="text-accent hover:underline">
+          {comp.patch} patch read
+        </Link>{" "}
+        ·{" "}
+        <Link href="/about" className="text-accent hover:underline">
+          Method
+        </Link>
+      </p>
     </div>
   );
 }

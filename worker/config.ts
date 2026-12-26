@@ -67,6 +67,8 @@ export const config = {
     ? "production"
     : "development") as KeyType,
   regions: regionsFromEnv(process.env.RIOT_REGIONS),
+  /** Optional Riot ID pinned at the top of /leaderboards; empty disables it. */
+  pinnedLeaderboardRiotId: process.env.LEADERBOARD_PINNED_RIOT_ID?.trim() ?? "",
   /** Fraction of the published limit to actually use. 65% leaves headroom. */
   budgetPercent: Math.min(1, Math.max(0.1, intEnv("CRAWL_BUDGET_PERCENT", 65) / 100)),
   requestTimeoutMs: intEnv("RIOT_REQUEST_TIMEOUT_MS", 15_000),
@@ -94,10 +96,22 @@ export const config = {
    * player, so this is a quota decision: raise it on a production key.
    */
   namesPerRun: intEnv("CRAWL_NAMES_PER_RUN", 200),
+  /**
+   * Leaderboard ladder snapshot. One round of league calls per region plus
+   * account-v1 calls for names that are not cached yet. Kept off the match
+   * crawler's settings so the match loop is never changed by a leaderboard job.
+   */
+  ladderTopN: Math.max(1, intEnv("LADDER_TOP_N", 1_000)),
+  ladderIntervalMinutes: Math.max(5, intEnv("LADDER_INTERVAL_MINUTES", 45)),
+  /** Account-v1 lookups per region per run; cached names are never refetched. */
+  ladderNamesPerRun: Math.max(0, intEnv("LADDER_NAMES_PER_RUN", 250)),
+  ladderBudgetPercent: Math.min(1, Math.max(0.1, intEnv("LADDER_BUDGET_PERCENT", 25) / 100)),
   concurrency: Math.max(1, intEnv("CRAWL_CONCURRENCY", 4)),
   maxAttempts: Math.max(1, intEnv("CRAWL_MAX_ATTEMPTS", 5)),
   /** A claim older than this is assumed to belong to a dead worker. */
   claimTimeoutMinutes: intEnv("CRAWL_CLAIM_TIMEOUT_MINUTES", 15),
+  /** Raw matches older than this are deleted to stay inside the database limit. */
+  retentionHours: Math.max(1, intEnv("CRAWL_RETENTION_HOURS", 8)),
   loopIntervalSeconds: intEnv("CRAWL_LOOP_INTERVAL_SECONDS", 300),
   /** How often the run loop re-materialises comp_stats so pages stay fresh. */
   aggregateIntervalMinutes: Math.max(1, intEnv("CRAWL_AGGREGATE_MINUTES", 30)),

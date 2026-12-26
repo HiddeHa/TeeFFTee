@@ -1,3 +1,4 @@
+import { set19NewComps } from "./comps-set-19-new";
 import type { Comp } from "./types";
 
 /**
@@ -34,8 +35,10 @@ export const set19Comps: Comp[] = [
     name: "Full Potencial K/DA",
     tier: "C",
     consensus: {
-      score: 0,
-      sources: [],
+      score: 1,
+      sources: [
+        { source: "MID.GG (K/DA)", tier: "C" },
+      ],
     },
     setNumber: 19,
     patch: "19.1",
@@ -147,10 +150,15 @@ export const set19Comps: Comp[] = [
   {
     slug: "hyperpop-reroll",
     name: "Hyperpop Reroll",
-    tier: "S",
+    tier: "C",
     consensus: {
-      score: 4,
-      sources: [{ source: "Mobalytics (Hype Train)", tier: "S" }],
+      score: 3.75,
+      sources: [
+        { source: "Mobalytics (Hype Train)", tier: "S" },
+        { source: "tft.build (Hyperpop Kobuko)", tier: "S" },
+        { source: "tft.ninja (Vertical Hyperpop)", tier: "S" },
+        { source: "EmblemComp (Hyperpop Kobuko)", tier: "A" },
+      ],
     },
     setNumber: 19,
     patch: "19.1",
@@ -270,10 +278,15 @@ export const set19Comps: Comp[] = [
   {
     slug: "prodigy-malzahar",
     name: "Prodigy Malzahar",
-    tier: "B",
+    tier: "C",
     consensus: {
-      score: 2,
-      sources: [{ source: "TFT Academy (Malzahar Prodigy)", tier: "B" }],
+      score: 2.75,
+      sources: [
+        { source: "Mobalytics (Malzart)", tier: "A" },
+        { source: "tft.build (Prodigy Malzahar)", tier: "A" },
+        { source: "tft.ninja (Malzahar Reroll)", tier: "B" },
+        { source: "MID.GG (Alune)", tier: "A" },
+      ],
     },
     setNumber: 19,
     patch: "19.1",
@@ -399,8 +412,12 @@ export const set19Comps: Comp[] = [
     name: "Full Ionic Spark",
     tier: "C",
     consensus: {
-      score: 1,
-      sources: [{ source: "TFT Academy (Ionic Spark)", tier: "C" }],
+      score: 2.33,
+      sources: [
+        { source: "tft.build (Ionic Spark Jinx)", tier: "A" },
+        { source: "Mobalytics (Ionic Icons)", tier: "B" },
+        { source: "tft.ninja (Vertical Ionic Spark)", tier: "B" },
+      ],
     },
     setNumber: 19,
     patch: "19.1",
@@ -517,10 +534,14 @@ export const set19Comps: Comp[] = [
   {
     slug: "gu-feng-fast-9",
     name: "Gu Feng Fast 9",
-    tier: "B",
+    tier: "A",
     consensus: {
-      score: 2,
-      sources: [{ source: "TFT Academy (Gu Feng, situational)", tier: "B" }],
+      score: 2.67,
+      sources: [
+        { source: "Mobalytics (Gu Feng Groove)", tier: "A" },
+        { source: "tft.build (Gu Feng Xayah)", tier: "B" },
+        { source: "TFT Academy (Gu Feng, situational)", tier: "A" },
+      ],
     },
     setNumber: 19,
     patch: "19.1",
@@ -751,10 +772,12 @@ export const set19Comps: Comp[] = [
     name: "Max Heartsteel Cap",
     tier: "C",
     consensus: {
-      score: 1,
+      score: 1.75,
       sources: [
-        { source: "TFT Academy (Heartsteel)", tier: "C" },
+        { source: "tft.ninja (Vertical Heartsteel Aphelios)", tier: "B" },
         { source: "Mobalytics (Heartsteel Fan Club)", tier: "C" },
+        { source: "tft.build (Heartsteel Aphelios)", tier: "C" },
+        { source: "EmblemComp (Heartsteel Sett)", tier: "A" },
       ],
     },
     setNumber: 19,
@@ -867,10 +890,16 @@ export const set19Comps: Comp[] = [
   {
     slug: "classic-jhin",
     name: "Classic Jhin",
-    tier: "S",
+    tier: "B",
     consensus: {
-      score: 4,
-      sources: [{ source: "Mobalytics (Classical Carnage)", tier: "S" }],
+      score: 3,
+      sources: [
+        { source: "Mobalytics (Classical Carnage)", tier: "S" },
+        { source: "tft.build (Classical Jhin)", tier: "S" },
+        { source: "tft.ninja (Classical Jhin)", tier: "A" },
+        { source: "EmblemComp (Classical Thresh)", tier: "A" },
+        { source: "MID.GG (Jhin)", tier: "C" },
+      ],
     },
     setNumber: 19,
     patch: "19.1",
@@ -988,125 +1017,15 @@ export const set19Comps: Comp[] = [
     updatedAt: "2026-12-12",
   },
   {
-    slug: "pentakill-reroll",
-    name: "Pentakill Reroll",
-    tier: "C",
-    consensus: {
-      score: 0,
-      sources: [],
-    },
-    setNumber: 19,
-    patch: "19.1",
-    playstyle: "Reroll",
-    difficulty: "Easy",
-    summary:
-      "A Pentakill seven-piece built on two three-cost rerolls: Olaf and Gnar are the carries, and Yorick is the wall the trait executes behind.",
-    leveling:
-      "Level 4 on 2-1, 6 on 3-2, then slow roll at 6 and 7 for Olaf and Gnar. Level 8 only once both are three-star or the pool is gone.",
-    preconditions: [
-      "You have two copies of Olaf or Gnar before 3-5 — the comp has no other carry.",
-      "You are not contesting a second Pentakill player; two rerolls on the same three-costs cannot both finish.",
-      "Yorick's tank items are already on the board by 4-1, because the carries need a wall to execute behind.",
-    ],
-    abandon: {
-      when: "You are at 7 with 30 gold and neither Olaf nor Gnar is two-star.",
-      instead:
-        "Full Potencial K/DA — an easier reroll with one-cost three-stars, which is a much cheaper way to spend the same gold.",
-    },
-    counterCase:
-      "This is the lowest-rated comp on the page, and the reason is structural: it is a reroll that needs two three-cost carries. Missing either one leaves a board with a frontline and no execution, which is exactly the shape that finishes sixth.",
-    stages: [
-      {
-        stage: "2",
-        plan: "Hold every Pentakill unit and take Bow or Sword. The stage-2 board is Olaf and Taric in front of Karthus, and it is not meant to win.",
-      },
-      {
-        stage: "3",
-        plan: "6 on 3-2 and slow roll above 50 for Olaf. Slam Bloodthirster and Titan's Resolve as soon as he is two-star.",
-      },
-      {
-        stage: "4",
-        plan: "Stay at 7 and roll for Gnar and Yorick. Yorick takes the burn and the tank items; Gnar takes the attack-speed line.",
-      },
-      {
-        stage: "5+",
-        plan: "8 for the seventh Pentakill unit only after Olaf and Gnar are three-star. The trait's execution is the payoff, not the last body.",
-      },
-    ],
-    itemPriority: [
-      {
-        unitId: "SET19_olaf",
-        chain: ["TFT_Item_Bloodthirster", "TFT_Item_TitansResolve", "TFT_Item_SteraksGage"],
-      },
-      {
-        unitId: "SET19_gnar",
-        chain: ["TFT_Item_GuinsoosRageblade", "TFT_Item_Deathblade", "TFT_Item_LastWhisper"],
-      },
-      {
-        unitId: "SET19_yorick",
-        chain: ["TFT_Item_WarmogsArmor", "TFT_Item_GargoyleStoneplate", "TFT_Item_RedBuff"],
-      },
-    ],
-    augmentPriority: ["ITEMS", "ECON", "COMBAT"],
-    positioning: [
-      { unitId: "SET19_olaf", row: 0, col: 1 },
-      { unitId: "SET19_viego", row: 0, col: 2 },
-      { unitId: "SET19_yorick", row: 0, col: 3 },
-      { unitId: "SET19_camille", row: 0, col: 4 },
-      { unitId: "SET19_swain", row: 1, col: 5 },
-      { unitId: "SET19_gnar", row: 3, col: 0 },
-      { unitId: "SET19_karthus", row: 3, col: 2 },
-      { unitId: "SET19_yuumi", row: 3, col: 4 },
-    ],
-    board: [
-      {
-        id: "SET19_olaf",
-        star: 3,
-        items: ["TFT_Item_Bloodthirster", "TFT_Item_TitansResolve", "TFT_Item_SteraksGage"],
-      },
-      { id: "SET19_karthus", star: 2, items: [] },
-      { id: "SET19_viego", star: 2, items: [] },
-      {
-        id: "SET19_yorick",
-        star: 2,
-        items: ["TFT_Item_RedBuff", "TFT_Item_WarmogsArmor", "TFT_Item_GargoyleStoneplate"],
-      },
-      { id: "SET19_swain", star: 2, items: [] },
-      { id: "SET19_camille", star: 2, items: [] },
-      {
-        id: "SET19_gnar",
-        star: 3,
-        items: ["TFT_Item_GuinsoosRageblade", "TFT_Item_Deathblade", "TFT_Item_LastWhisper"],
-      },
-      { id: "SET19_yuumi", star: 2, items: [] },
-    ],
-    coreUnits: ["SET19_olaf", "SET19_gnar", "SET19_yorick", "SET19_karthus", "SET19_viego"],
-    flexUnits: ["SET19_swain", "SET19_camille", "SET19_yuumi"],
-    augments: [
-      "Items first: two carries with full item lines is the difference between a reroll and a board of bodies.",
-      "Econ second, because both three-stars are bought with rolls rather than with levels.",
-      "One defensive augment for Yorick is worth more than a third damage augment for Gnar.",
-      "Skip anything that requires a trait breakpoint the seven-piece does not reach.",
-    ],
-    notes: {
-      whyNow:
-        "Pentakill executes low-health enemies and turns them into ghouls, so the trait gets better the longer a fight runs — which is why the comp wants a tank with real items and two carries behind it. The 12 December read letters no Pentakill reroll: Mobalytics' The Axe Factor is Olaf's Trickshot shell, not this board, and TFT Academy and tactics.tools list neither. The card prints no letter.",
-      howToPlay:
-        "Reroll at 6 and 7 for Olaf and Gnar, and treat Yorick as the unit that makes the comp legal: he holds the burn and the tank line while the carries stack. Olaf takes the melee item line and is the primary; Gnar takes attack speed and last-hits the trait's execution window. The back line is deliberately thin — this board wins in the front four rows or not at all.",
-      mistakes:
-        "Rolling for both carries at once is the classic reroll error — finish the one nobody else is holding. The second is itemising Gnar before Olaf, whose three-star comes first and hits harder. The third is levelling to 8 for the seventh Pentakill body before either carry is three-star, which pays for a trait body with the gold that was meant to buy the carry.",
-    },
-    stats: null,
-    published: true,
-    updatedAt: "2026-12-12",
-  },
-  {
     slug: "encore-ezreal",
     name: "Encore Ezreal",
-    tier: "B",
+    tier: "C",
     consensus: {
-      score: 2,
-      sources: [{ source: "TFT Academy (Encore Ezreal)", tier: "B" }],
+      score: 1,
+      sources: [
+        { source: "MID.GG (Ezreal)", tier: "C" },
+        { source: "Mobalytics (Guns N Encores)", tier: "C" },
+      ],
     },
     setNumber: 19,
     patch: "19.1",
@@ -1216,10 +1135,13 @@ export const set19Comps: Comp[] = [
   {
     slug: "goth-baddie",
     name: "Goth Baddie",
-    tier: "S",
+    tier: "B",
     consensus: {
-      score: 4,
-      sources: [{ source: "Mobalytics (Nine at the Disco)", tier: "S" }],
+      score: 2.5,
+      sources: [
+        { source: "Mobalytics (Nine at the Disco)", tier: "A" },
+        { source: "MID.GG (Dr. Mundo)", tier: "B" },
+      ],
     },
     setNumber: 19,
     patch: "19.1",
@@ -1333,8 +1255,12 @@ export const set19Comps: Comp[] = [
     name: "Slayer Viego",
     tier: "B",
     consensus: {
-      score: 2,
-      sources: [{ source: "TFT Academy (Slayer Viego)", tier: "B" }],
+      score: 3,
+      sources: [
+        { source: "tft.build (Slayer Viego)", tier: "S" },
+        { source: "tft.ninja (Amumu Reroll)", tier: "A" },
+        { source: "Mobalytics (Slayin Alive)", tier: "A" },
+      ],
     },
     setNumber: 19,
     patch: "19.1",
@@ -1448,10 +1374,14 @@ export const set19Comps: Comp[] = [
   {
     slug: "jazz-frontline",
     name: "Jazz Frontline",
-    tier: "C",
+    tier: "B",
     consensus: {
-      score: 0,
-      sources: [],
+      score: 2.67,
+      sources: [
+        { source: "tft.build (Jazz Jinx)", tier: "A" },
+        { source: "tft.ninja (Jazz Jinx)", tier: "B" },
+        { source: "Mobalytics (Jazz Fusion)", tier: "B" },
+      ],
     },
     setNumber: 19,
     patch: "19.1",
@@ -1566,4 +1496,5 @@ export const set19Comps: Comp[] = [
     published: true,
     updatedAt: "2026-12-13",
   },
+  ...set19NewComps,
 ];

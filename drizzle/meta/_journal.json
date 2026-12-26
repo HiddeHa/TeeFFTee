@@ -36,6 +36,27 @@
       "when": 1794819721653,
       "tag": "0004_workable_maggott",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797328696712,
+      "tag": "0005_board_entity_stats_view",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797328902169,
+      "tag": "0006_board_entity_stats_pick_rate",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797348499675,
+      "tag": "0007_reflective_landau",
+      "breakpoints": true
     }
   ]
 }

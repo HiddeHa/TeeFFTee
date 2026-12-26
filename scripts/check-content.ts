@@ -45,12 +45,102 @@ type CatalogueFile = {
 const ROWS = 4;
 const COLS = 7;
 const STAGES = ["2", "3", "4", "5+"];
+const ESPORTS_CATEGORIES = new Set(["riot", "community", "deadline", "snapshot"]);
+
+/**
+ * The esports calendar is hand-editable content, so the same gate checks its
+ * shape before a bad row can ship: required fields, valid categories, parseable
+ * UTC times, unique ids and an https source with a last-checked date.
+ */
+async function checkEsportsCalendar(problems: string[]): Promise<number> {
+  type Row = Record<string, unknown>;
+  type File = { lastChecked?: unknown; events?: unknown; communityNotes?: unknown };
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+
+  let parsed: File;
+  try {
+    parsed = JSON.parse(
+      await readFile(path.join("data", "esports-events.json"), "utf8"),
+    ) as File;
+  } catch (error) {
+    problems.push(`esports: cannot read data/esports-events.json: ${String(error)}`);
+    return 0;
+  }
+
+  if (typeof parsed.lastChecked !== "string" || !datePattern.test(parsed.lastChecked)) {
+    problems.push("esports: lastChecked must be a YYYY-MM-DD date");
+  }
+  if (!Array.isArray(parsed.events) || parsed.events.length === 0) {
+    problems.push("esports: events must be a non-empty array");
+    return 0;
+  }
+
+  const seen = new Set<string>();
+  for (const [index, raw] of parsed.events.entries()) {
+    const row = raw as Row;
+    const id = typeof row.id === "string" ? row.id : `#${index + 1}`;
+    const label = `esports event ${id}`;
+    if (typeof row.id !== "string" || row.id.length === 0) problems.push(`${label}: missing id`);
+    else if (seen.has(row.id)) problems.push(`${label}: duplicate id`);
+    else seen.add(row.id);
+    if (typeof row.title !== "string" || row.title.length === 0) problems.push(`${label}: missing title`);
+    if (typeof row.category !== "string" || !ESPORTS_CATEGORIES.has(row.category)) {
+      problems.push(`${label}: unknown category "${String(row.category)}"`);
+    }
+    if (typeof row.lastChecked !== "string" || !datePattern.test(row.lastChecked)) {
+      problems.push(`${label}: lastChecked must be a YYYY-MM-DD date`);
+    }
+    if (typeof row.source !== "string" || !/^https:\/\//.test(row.source)) {
+      problems.push(`${label}: source must be an https URL`);
+    }
+    if (typeof row.start !== "string" || typeof row.end !== "string") {
+      problems.push(`${label}: start and end are required`);
+      continue;
+    }
+    if (row.allDay) {
+      if (!datePattern.test(row.start) || !datePattern.test(row.end)) {
+        problems.push(`${label}: all-day start/end must be YYYY-MM-DD`);
+      } else if (row.start >= row.end) {
+        problems.push(`${label}: all-day end must be after start`);
+      }
+    } else {
+      const start = Date.parse(row.start);
+      const end = Date.parse(row.end);
+      if (!Number.isFinite(start) || !Number.isFinite(end)) {
+        problems.push(`${label}: start/end must be ISO-8601 UTC instants`);
+      } else if (start >= end) {
+        problems.push(`${label}: end must be after start`);
+      }
+    }
+  }
+
+  if (parsed.communityNotes !== undefined) {
+    if (!Array.isArray(parsed.communityNotes)) {
+      problems.push("esports: communityNotes must be an array");
+    } else {
+      for (const raw of parsed.communityNotes) {
+        const note = raw as Row;
+        const label = `esports note ${String(note.label ?? "?")}`;
+        if (typeof note.text !== "string" || note.text.length === 0) problems.push(`${label}: missing text`);
+        if (typeof note.source !== "string" || !/^https:\/\//.test(note.source)) {
+          problems.push(`${label}: source must be an https URL`);
+        }
+        if (typeof note.lastChecked !== "string" || !datePattern.test(note.lastChecked)) {
+          problems.push(`${label}: lastChecked must be a YYYY-MM-DD date`);
+        }
+      }
+    }
+  }
+
+  return parsed.events.length;
+}
 
 async function main(): Promise<void> {
   const raw = await readFile(path.join("src", "content", "catalogue.json"), "utf8");
   const catalogue = JSON.parse(raw) as CatalogueFile;
 
   const problems: string[] = [];
+  const esportsEvents = await checkEsportsCalendar(problems);
   const published = comps.filter((comp) => comp.published);
 
   // A set switch is a content edit, not a deploy step; catch a forgotten one here,
@@ -74,7 +164,7 @@ async function main(): Promise<void> {
   );
 
   if (published.length === 0 && problems.length === 0) {
-    console.log("[content] no published comps — nothing to check");
+    console.log(`[content] no published comps — esports calendar ok (${esportsEvents} events)`);
     return;
   }
 
@@ -160,7 +250,8 @@ async function main(): Promise<void> {
   console.log(
     `[content] ok — ${published.length} comps: ids, item chains, positioning and stages all ` +
       `resolve; Set 19 facts consistent (${set19Units.length} units, ` +
-      `${set19Traits.length + set19UniqueTraits.length} traits)`,
+      `${set19Traits.length + set19UniqueTraits.length} traits); ` +
+      `esports calendar valid (${esportsEvents} events)`,
   );
 }
 

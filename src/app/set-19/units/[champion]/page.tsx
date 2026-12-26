@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AssetImage } from "@/components/asset-image";
+import { Glyph, Tag } from "@/components/glyph";
 import { Set19StatusTag } from "@/components/set19-status-tag";
 import { Set19Tabs } from "@/components/set-19-tabs";
 import { SET_19_AS_OF, set19, set19Units } from "@/content/set-19";
@@ -22,18 +23,12 @@ import { unlockForUnit } from "@/lib/set19-unlocks";
  * address for that champion's stats, so the URL is keyed by name rather than by
  * an id that a data load would change.
  */
-export const dynamicParams = false;
-
-/** Hourly, so the launch wording flips on the day rather than at the next deploy. */
-export const revalidate = 3_600;
+/** Rendered on demand from the Set 19 roster; keeps 94 unit pages out of the deploy cache. */
+export const dynamic = "force-dynamic";
 
 type Params = Promise<{ champion: string }>;
 
 const BY_SLUG = new Map(set19Units.map((unit) => [unitSlug(unit.name), unit]));
-
-export function generateStaticParams() {
-  return set19Units.map((unit) => ({ champion: unitSlug(unit.name) }));
-}
 
 /**
  * The champion page is the natural stats address after launch, so its copy has to
@@ -157,14 +152,13 @@ export default async function Set19UnitPage({ params }: { params: Params }) {
           />
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold sm:text-3xl">{unit.name}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-              A {unit.cost}-cost champion with {unit.traits.length}{" "}
-              {unit.traits.length === 1 ? "trait" : "traits"}: {unit.traits.join(", ")}.
+            <p className="mt-2 flex flex-wrap items-center gap-1.5">
+              <Tag icon="coin">{unit.cost}-cost</Tag>
+              <Tag icon="layers">{unit.traits.length} {unit.traits.length === 1 ? "trait" : "traits"}</Tag>
             </p>
           </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
-          <span className="chip">{unit.cost}-cost</span>
           {unit.traits.map((trait) => (
             <Link
               key={trait}
@@ -233,10 +227,8 @@ export default async function Set19UnitPage({ params }: { params: Params }) {
               </p>
             </div>
           ) : (
-            <p className="mt-3 text-[13px] leading-relaxed text-muted">
-              Riot has not published an unlock condition for this champion. 36 of the 94 are
-              unlocks, and only 19 conditions and five cards are out, so most of them are still
-              unnamed — this page does not guess which.
+            <p className="mt-3 flex items-center gap-1.5 text-[13px] text-muted">
+              <Glyph name="dots" size={12} /> No condition published · 36 unlocks · not guessed
             </p>
           )}
         </section>
@@ -253,14 +245,12 @@ export default async function Set19UnitPage({ params }: { params: Params }) {
           <span className="text-fg/85">Roster, cost and traits</span>
           <Set19StatusTag status="devdrop" />
         </p>
-        <p className="mt-3 text-[11px] leading-relaxed text-muted">
-          Riot&apos;s Dev Drop aired {set19.devDropDate}. This site read it through third-party
-          reveal pages checked {formatDate(SET_19_AS_OF)}: the details are Riot&apos;s, the
-          transcription is not.{" "}
-          <Link href="/set-19#sources" className="text-accent hover:underline">
-            Sources
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted">
+          <Tag icon="clock">Dev Drop {set19.devDropDate}</Tag>
+          <Tag icon="check">checked {formatDate(SET_19_AS_OF)}</Tag>
+          <Link href="/set-19#sources" className="inline-flex items-center gap-1 text-accent hover:underline">
+            <Glyph name="arrow" size={10} /> Sources
           </Link>
-          .
         </p>
         <ChampionDataState isLive={isLive} health={health} />
       </section>

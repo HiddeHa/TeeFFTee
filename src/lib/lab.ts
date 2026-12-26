@@ -2,9 +2,9 @@ import { sql } from "drizzle-orm";
 
 import { getDb } from "@/db/client";
 import {
-  mineCores,
+  mineCoresFromGroups,
   summariseUnitItems,
-  type Board,
+  type BoardGroup,
   type UnitDetailRow,
 } from "../../worker/candidates";
 
@@ -98,6 +98,16 @@ export const LAB_LIMIT = 12;
 /** Upper bound for mining inside a request; above this the page explains itself. */
 export const LAB_MAX_BOARDS = 30_000;
 
+/**
+ * The report is a heavy read (board scan + mining + detail queries), so each
+ * isolate keeps the last result for a short while. The crawler refreshes the
+ * sample every ~20 minutes, so a two-minute cache changes no number a reader
+ * would notice while keeping repeated page loads off the CPU. Plain data only:
+ * never cache an in-flight promise, which would cross request boundaries.
+ */
+const LAB_CACHE_TTL_MS = 120_000;
+const reportCache = new Map<number, { at: number; report: LabReport }>();
+
 let warnedAboutDatabase = false;
 
 async function latestPatch(setNumber: number): Promise<string | null> {
@@ -112,10 +122,13 @@ async function latestPatch(setNumber: number): Promise<string | null> {
 }
 
 /**
- * Boards in scope, same shape the CLI mines: final boards only, with the traits
- * that actually reached a breakpoint.
+ * Boards in scope, grouped by their exact unit set. A live patch can hold tens
+ * of thousands of boards; shipping every board as JSON was megabytes of input
+ * and pushed the Worker past its memory limit. Identical unit sets are
+ * interchangeable for mining and for the baseline, so SQL sums them into a few
+ * thousand compact rows with exactly the same totals.
  */
-async function loadBoards(setNumber: number, patch: string): Promise<Board[]> {
+async function loadBoardGroups(setNumber: number, patch: string): Promise<BoardGroup[]> {
   const db = getDb();
   const result = await db.execute(sql`
     WITH scoped AS (
@@ -130,35 +143,48 @@ async function loadBoards(setNumber: number, patch: string): Promise<Board[]> {
         ) AS master_plus
       FROM matches m
       WHERE m.set_number = ${setNumber} AND m.patch = ${patch}
+    ),
+    boards AS (
+      SELECT
+        p.placement,
+        COALESCE((
+          SELECT array_agg(DISTINCT u.unit_id ORDER BY u.unit_id)
+          FROM participant_units u
+          WHERE u.match_id = p.match_id AND u.puuid = p.puuid
+        ), '{}') AS units
+      FROM participants p
+      JOIN scoped s ON s.match_id = p.match_id
+      WHERE s.master_plus
     )
     SELECT
-      p.match_id AS "matchId",
-      p.puuid,
-      p.placement,
-      COALESCE((
-        SELECT array_agg(DISTINCT u.unit_id)
-        FROM participant_units u
-        WHERE u.match_id = p.match_id AND u.puuid = p.puuid
-      ), '{}') AS units,
-      COALESCE((
-        SELECT array_agg(DISTINCT t.trait_id)
-        FROM participant_traits t
-        WHERE t.match_id = p.match_id AND t.puuid = p.puuid AND t.tier_current > 0
-      ), '{}') AS traits
-    FROM participants p
-    JOIN scoped s ON s.match_id = p.match_id
-    WHERE s.master_plus
+      units,
+      count(*)::int AS games,
+      sum(placement)::int AS "placeSum",
+      count(*) FILTER (WHERE placement <= 4)::int AS top4,
+      count(*) FILTER (WHERE placement = 1)::int AS wins
+    FROM boards
+    GROUP BY units
   `);
 
-  return rowsOf<Board>(result);
+  return rowsOf<BoardGroup>(result);
 }
 
-/** Star levels and items measured only on boards that contained the whole core. */
-async function loadUnitDetail(
+type CoreDetail = {
+  containing: number;
+  units: UnitDetailRow[];
+  traits: { traitId: string; boards: number }[];
+};
+
+/**
+ * Star levels, items and active traits measured only on boards that contained
+ * the whole core. One statement per core returns both halves so the Worker
+ * stays well inside its outbound-connection limit.
+ */
+async function loadCoreDetail(
   setNumber: number,
   patch: string,
   coreUnits: string[],
-): Promise<UnitDetailRow[]> {
+): Promise<CoreDetail> {
   const db = getDb();
   const unitList = sql.join(
     coreUnits.map((id) => sql`${id}`),
@@ -189,16 +215,46 @@ async function loadUnitDetail(
       HAVING count(DISTINCT u.unit_id) = ${coreUnits.length}
     )
     SELECT
-      u.unit_id AS "unitId",
-      u.star_level AS star,
-      u.item_0 AS item0,
-      u.item_1 AS item1,
-      u.item_2 AS item2
-    FROM participant_units u
-    JOIN core_boards c ON c.match_id = u.match_id AND c.puuid = u.puuid
+      (SELECT count(*)::int FROM core_boards) AS containing,
+      COALESCE((
+        SELECT json_agg(json_build_object(
+          'unitId', u.unit_id,
+          'star', u.star_level,
+          'item0', u.item_0,
+          'item1', u.item_1,
+          'item2', u.item_2
+        ))::text
+        FROM participant_units u
+        JOIN core_boards c ON c.match_id = u.match_id AND c.puuid = u.puuid
+        WHERE u.unit_id IN (${unitList})
+      ), '[]') AS "unitsText",
+      COALESCE((
+        SELECT json_agg(json_build_object('traitId', tc.trait_id, 'boards', tc.boards))::text
+        FROM (
+          SELECT t.trait_id, count(DISTINCT (t.match_id, t.puuid))::int AS boards
+          FROM participant_traits t
+          JOIN core_boards c ON c.match_id = t.match_id AND c.puuid = t.puuid
+          WHERE t.tier_current > 0
+          GROUP BY t.trait_id
+        ) tc
+      ), '[]') AS "traitsText"
   `);
 
-  return rowsOf<UnitDetailRow>(result);
+  const row = rowsOf<{ containing: number; unitsText: string; traitsText: string }>(result)[0];
+  let units: UnitDetailRow[] = [];
+  let traits: { traitId: string; boards: number }[] = [];
+  try {
+    units = row?.unitsText ? (JSON.parse(row.unitsText) as UnitDetailRow[]) : [];
+  } catch {
+    units = [];
+  }
+  try {
+    traits = row?.traitsText ? (JSON.parse(row.traitsText) as { traitId: string; boards: number }[]) : [];
+  } catch {
+    traits = [];
+  }
+
+  return { containing: row?.containing ?? 0, units, traits };
 }
 
 function unclassifiedFor(aggregation: Awaited<ReturnType<typeof loadAggregation>>) {
@@ -213,29 +269,38 @@ function unclassifiedFor(aggregation: Awaited<ReturnType<typeof loadAggregation>
 export async function loadLabReport(setNumber: number): Promise<LabReport | null> {
   if (!process.env.DATABASE_URL) return null;
 
+  const cached = reportCache.get(setNumber);
+  if (cached && Date.now() - cached.at < LAB_CACHE_TTL_MS) return cached.report;
+
+  const remember = (report: LabReport): LabReport => {
+    reportCache.set(setNumber, { at: Date.now(), report });
+    return report;
+  };
+
   try {
     const patch = await latestPatch(setNumber);
     if (patch === null) {
-      return {
+      return remember({
         scope: { setNumber, patch: null, bucket: "master+" },
         boards: 0,
         distinctUnits: 0,
         baselineAvgPlace: 0,
         candidates: [],
         unclassified: null,
-      };
+      });
     }
 
-    const boards = await loadBoards(setNumber, patch);
-    const prepared = boards
-      .map((board) => ({ ...board, units: [...new Set(board.units)].sort() }))
-      .filter((board) => board.units.length >= 2);
+    const groups = await loadBoardGroups(setNumber, patch);
+    const prepared = groups.filter((group) => group.units.length >= 2);
+    const boardsCount = groups.reduce((sum, group) => sum + group.games, 0);
+    const preparedCount = prepared.reduce((sum, group) => sum + group.games, 0);
+    const distinctUnits = new Set(prepared.flatMap((group) => group.units)).size;
 
     const baselineAvgPlace =
-      prepared.length === 0
+      preparedCount === 0
         ? 0
         : Math.round(
-            (prepared.reduce((sum, board) => sum + board.placement, 0) / prepared.length) * 100,
+            (prepared.reduce((sum, group) => sum + group.placeSum, 0) / preparedCount) * 100,
           ) / 100;
 
     // Mining is combinatorial. At launch scale the corpus can reach six
@@ -243,19 +308,19 @@ export async function loadLabReport(setNumber: number): Promise<LabReport | null
     // Production answers honestly and leaves the full report to the scheduled
     // job that will own it, while local/dev and the tests still exercise the
     // miner on their smaller corpora.
-    if (process.env.NODE_ENV === "production" && boards.length > LAB_MAX_BOARDS) {
-      return {
+    if (process.env.NODE_ENV === "production" && boardsCount > LAB_MAX_BOARDS) {
+      return remember({
         scope: { setNumber, patch, bucket: "master+" },
-        boards: boards.length,
-        distinctUnits: new Set(boards.flatMap((board) => board.units)).size,
+        boards: boardsCount,
+        distinctUnits,
         baselineAvgPlace: 0,
         candidates: [],
         unclassified: null,
         tooManyBoards: true,
-      };
+      });
     }
 
-    const cores = mineCores(boards, {
+    const cores = mineCoresFromGroups(groups, {
       minGames: LAB_MIN_GAMES,
       maxCore: LAB_MAX_CORE,
     })
@@ -268,37 +333,33 @@ export async function loadLabReport(setNumber: number): Promise<LabReport | null
       loadTraitCatalogue(setNumber),
     ]);
 
-    // Each core's detail query is independent, so run them together. Sequential
-    // awaits made this page take ~50 s against the hosted database (one scan per
-    // candidate); the result is identical, the wall clock is one query.
-    const detailsByCore = await Promise.all(
-      cores.map((core) => loadUnitDetail(setNumber, patch, core.units)),
-    );
+    // Each core's detail query is independent, but the Worker allows only six
+    // simultaneous outbound connections. Six at a time makes this two rounds
+    // for a twelve-candidate report without exceeding that limit.
+    const detailsByCore: CoreDetail[] = [];
+    for (let start = 0; start < cores.length; start += 6) {
+      const batch = cores.slice(start, start + 6);
+      const details = await Promise.all(
+        batch.map((core) => loadCoreDetail(setNumber, patch, core.units)),
+      );
+      detailsByCore.push(...details);
+    }
 
     const candidates: LabCandidate[] = [];
     for (const [index, core] of cores.entries()) {
-      const containing = prepared.filter((board) => {
-        const units = new Set(board.units);
-        return core.units.every((unitId) => units.has(unitId));
-      });
-
-      const traitCounts = new Map<string, number>();
-      for (const board of containing) {
-        for (const traitId of board.traits) {
-          traitCounts.set(traitId, (traitCounts.get(traitId) ?? 0) + 1);
-        }
-      }
-      const traits: LabTrait[] = [...traitCounts.entries()]
-        .filter(([, count]) => containing.length > 0 && count / containing.length >= 0.5)
-        .sort((a, b) => b[1] - a[1])
+      const coreDetail = detailsByCore[index];
+      const containing = coreDetail?.containing ?? 0;
+      const traits: LabTrait[] = (coreDetail?.traits ?? [])
+        .filter((trait) => containing > 0 && trait.boards / containing >= 0.5)
+        .sort((a, b) => b.boards - a.boards)
         .slice(0, 4)
-        .map(([traitId, count]) => ({
-          id: traitId,
-          name: traitIndex?.get(traitId)?.name ?? null,
-          share: count / containing.length,
+        .map((trait) => ({
+          id: trait.traitId,
+          name: traitIndex?.get(trait.traitId)?.name ?? null,
+          share: trait.boards / containing,
         }));
 
-      const details = summariseUnitItems(detailsByCore[index] ?? [], core.units);
+      const details = summariseUnitItems(coreDetail?.units ?? [], core.units);
 
       candidates.push({
         games: core.games,
@@ -325,14 +386,14 @@ export async function loadLabReport(setNumber: number): Promise<LabReport | null
       });
     }
 
-    return {
+    return remember({
       scope: { setNumber, patch, bucket: "master+" },
-      boards: boards.length,
-      distinctUnits: new Set(prepared.flatMap((board) => board.units)).size,
+      boards: boardsCount,
+      distinctUnits,
       baselineAvgPlace,
       candidates,
       unclassified: unclassifiedFor(await loadAggregation(setNumber, patch)),
-    };
+    });
   } catch (error) {
     if (!warnedAboutDatabase) {
       warnedAboutDatabase = true;

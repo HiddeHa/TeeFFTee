@@ -66,7 +66,7 @@ without it.
 | `/meta/[slug]` | Comp detail: board, stats, leveling, augments, matchups, your notes, inline CTA |
 | `/ainalyses` | Pattern mining over the crawled boards: units, the unit pairs and three-unit cores played together, items, popular and best-finishing item × unit pairings, traits — read from a snapshot `crawl -- patterns` materialises |
 | `/lab` | Comp discovery: recurring unit sets on the current patch with board counts, placement against the baseline, common items and traits, plus the share of boards the published comps could not classify |
-| `/leaderboards` | Tracked Master+ ladder by region, searchable by Riot ID or PUUID |
+| `/leaderboards` | Top 1,000 Master+ ladder per region (EUW / KR), snapshot time shown, searchable by Riot ID or PUUID, 100 rows per page |
 | `/players/[puuid]` | One tracked account: Riot ID, ladder snapshot, its crawled placements |
 | `/teambuilder` | Hex-board planner over the set's champions and items; the board lives in the URL. The unlockables Riot has named carry their quest, and the five Prismatic traits are marked quest-only rather than emblem-forcible |
 | `/tier-lists` | Personal tier lists for units, items and augments, saved in the browser only |
@@ -207,13 +207,17 @@ Postgres, so a crashed run resumes where it stopped instead of starting over.
 |---|---|
 | `npm run crawl -- seed` | Load the challenger/grandmaster ladders into `players` |
 | `npm run crawl -- names` | Resolve Riot IDs for tracked players (one account-v1 request each) |
+| `npm run crawl -- ladder` | Snapshot the current top Master+ ladder per region into `leaderboard_entries` and resolve missing Riot IDs |
+| `npm run crawl -- ladder-loop` | Run the ladder snapshot every `LADDER_INTERVAL_MINUTES` (default 45) |
 | `npm run crawl -- discover` | Turn tracked players into queued match ids |
 | `npm run crawl -- fetch` | Fetch queued matches, normalise, write all five tables |
 | `npm run crawl -- reprocess` | Rebuild rows from stored raw payloads after a normaliser fix |
 | `npm run crawl -- load-assets` | Load a set's units, traits, items and augments from Community Dragon |
 | `npm run crawl -- sync-comps` | Push curated comps from `src/content` into the `comps` table |
 | `npm run crawl -- aggregate` | Assign boards to comps and materialise `comp_stats` |
+| `npm run crawl -- prune` | Delete raw matches and old finished queue rows older than `CRAWL_RETENTION_HOURS` (default 8). `--hours N` overrides; `--vacuum` runs `VACUUM (FULL, ANALYZE)` |
 | `npm run crawl -- patterns` | Materialise the AInalyses study for every crawled set (also runs on the aggregate timer) |
+| `npm run crawl -- entity-stats` | Same materialised snapshot as `patterns` — every unit, item, augment, trait and item×unit pair above threshold, read through `board_entity_stats` |
 | `npm run crawl -- bootstrap` | Seed `comp_stats` for any patch/region with games but no rows yet (also runs each loop cycle) |
 | `npm run crawl -- candidates` | Rank recurring unit sets in the crawled data (evidence for new comps) |
 | `npm run crawl -- once` | seed → discover → fetch, one pass |
@@ -289,30 +293,58 @@ It is read-only: it never writes a comp, and it says nothing about whether a
 shape is *good* to recommend. That remains the editorial call. On 160,000 boards
 (about 20,000 matches) mining takes roughly 40 seconds and 160 MB.
 
-### Materialising the AInalyses study
+### Materialising the AInalyses study and entity stats
 
-`/ainalyses` mines six patterns out of the stored boards: units, unit pairs, three-unit
-cores, items, item × unit (popular and best-finishing) and traits. The mining is a
-self-join over `participant_units` — twice for a pair, three times for a trio — so it runs
+`/ainalyses` mines seven patterns out of the stored boards: units, unit pairs, three-unit
+cores, items, item × unit (popular and best-finishing), traits and augments. The mining is
+a self-join over `participant_units` — twice for a pair, three times for a trio — so it runs
 here, once per aggregation cycle, instead of on every page request:
 
 ```bash
 npm run crawl -- patterns              # every set with crawled boards
-npm run crawl -- patterns --set 18     # one set
+npm run crawl -- entity-stats          # same snapshot, stats-oriented report (--set 18 works)
 ```
 
-It writes two derived tables:
+`entity-stats` and `patterns` materialise the same derived tables; the loop refreshes them
+on the aggregate timer. It writes two tables and one read view:
 
-| Table | Holds |
+| Object | Holds |
 |---|---|
-| `board_studies` | one row per set: boards, matches, the placement baseline, the thresholds, `computed_at` |
+| `board_studies` | one row per set: boards, matches, item slots, the placement baseline, the thresholds, `computed_at` |
 | `board_patterns` | one row per pattern: ids and counts (`sample`, `place_sum`, `top4_count`, `win_count`) plus the denominator an overlap needs |
+| `board_entity_stats` (view) | read-ready stats for `unit`, `item`, `augment`, `trait` and `item-unit`: `games`, `avg_placement`, `top4_rate`, `win_rate`, `pick_rate`, plus split `unit_id` / `item_id` / `augment_id` / `trait_id` columns |
 
-Counts and ids only. Averages, rates, the overlaps and every name and icon are derived on
-read ([src/lib/analysis.ts](src/lib/analysis.ts)) against the set catalogue, so a renamed
-unit converges instead of keeping a stale name in a derived table. A set's rows are
-replaced in one transaction; the page reads one study row and its patterns, and says
-“never mined” rather than showing zeroes when the job has not run yet.
+Counts and ids only in the tables. Averages, rates, the overlaps and every name and icon
+are derived on read ([src/lib/analysis.ts](src/lib/analysis.ts)) against the set catalogue,
+so a renamed unit converges instead of keeping a stale name in a derived table. A set's
+rows are replaced in one transaction; the page reads one study row and its patterns, and
+says “never mined” rather than showing zeroes when the job has not run yet.
+
+**Reading the entity stats.** The view is the simple public API:
+
+```sql
+select kind, key, games, avg_placement, top4_rate, win_rate, pick_rate
+from board_entity_stats
+where set_number = 19 and kind = 'unit'
+order by games desc;
+```
+
+| Kind | `key` format | `games` counts | `pick_rate` (share of all boards) |
+|---|---|---|---|
+| `unit` | unit id | boards holding the unit | `games ÷ boards` |
+| `trait` | trait id (active only) | boards with the trait active | `games ÷ boards` |
+| `augment` | augment id | boards that took it (deduped per board) | `games ÷ boards` |
+| `item` | item id | unit item slots holding it | `extra.boards ÷ boards` |
+| `item-unit` | `unit_id` + `\u0001` + `item_id` | unit item slots holding that pair | `extra.boards ÷ boards` |
+
+`games` is `board_patterns.sample`; `avg_placement`, `top4_rate`, `win_rate` and
+`pick_rate` are fractions/rounded values derived from the stored counts (rates are 0..1,
+not percentages). `extra.boards` is the number of distinct boards holding the item or
+pair, stored alongside `games` because a board can carry the same item on several units.
+Thresholds: 25 boards for units/augments/traits, 25 slots for items, 15
+slots for item×unit pairs. The list kinds are complete above threshold, not cut to a
+top-15. Augments come from `participant_augments`: if Riot's match payload omits the
+`augments` field the table (and view) simply has no augment rows; the miner is ready for it.
 
 ### Loading a set's units, traits, items and augments
 
@@ -444,8 +476,85 @@ docker compose -f compose.crawl.neon.yml restart crawler   # after rotating the 
 
 `restart: unless-stopped` is the permanence: the loop comes back with the Docker
 daemon, and the daemon starting at login is the only host-side requirement. An
-expired development key does not stop it — the cycle logs the 401 and retries, so
-`restart` after pasting a new key is the whole recovery.
+expired development key does not stop it — the cycle logs the 401 and retries.
+After pasting a new key into `.env`, re-run `docker compose -f compose.crawl.neon.yml
+up -d` (not `restart`): the key is passed as a container environment variable, so the
+container must be recreated with the new value.
+
+### Leaderboard ladder snapshots
+
+`/leaderboards` reads its own snapshot tables (`leaderboard_entries`,
+`leaderboard_snapshots`, `riot_accounts`), not the match crawler's `players`
+pool. The old page read `players` directly, which only upserts and has no set or
+snapshot column — so rows from the previous set stayed at the top after a reset,
+and names were only filled by a manual command. The ladder job pulls Challenger,
+Grandmaster and Master from Riot for EUW and KR, merges them by LP, keeps the top
+`LADDER_TOP_N` (default 1000) per region, and replaces that region's rows in one
+transaction. Entries no longer on the ladder are dropped, and when the whole
+Master+ ladder fits under the cap the stale rows in `players` for that region are
+removed too.
+
+Riot IDs come from account-v1 and are cached in `riot_accounts`, so a name
+resolved once is never requested again. Each run resolves up to
+`LADDER_NAMES_PER_RUN` missing names per region (default 250); if a key limit or
+network error stops a run, the page still shows what loaded and says the list is
+partial. The snapshot time is printed on the page.
+
+The ladder job is a separate loop from the match crawler so match crawl settings
+are never touched. Production uses the `ladder` service in
+[compose.crawl.neon.yml](compose.crawl.neon.yml):
+
+```bash
+npm run crawl -- ladder             # one snapshot + a names pass, manual
+npm run crawl -- ladder --limit 1500   # one snapshot + more names this run
+npm run crawl -- ladder-loop        # scheduled loop every LADDER_INTERVAL_MINUTES
+
+docker compose -f compose.crawl.neon.yml up -d --build ladder   # start / update it
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LADDER_TOP_N` | `1000` | Entries kept per region |
+| `LADDER_INTERVAL_MINUTES` | `45` | Minutes between snapshots |
+| `LADDER_NAMES_PER_RUN` | `250` | Missing Riot IDs resolved per region per run |
+| `LADDER_BUDGET_PERCENT` | `25` | Share of the Riot rate limit this job may use |
+| `LEADERBOARD_PINNED_RIOT_ID` | empty | Optional `Name#TAG` pinned above the board |
+
+**Expired or rejected key.** A developer key expires every 24 hours. When Riot
+answers 401/403 the job logs `RIOT API KEY REJECTED` and records the error on
+the snapshot; the page keeps the last loaded list and marks it partial, and the
+one-shot `ladder` command exits non-zero. Replace `RIOT_API_KEY` in `.env`, then
+recreate the ladder container so it picks up the new value:
+
+```bash
+docker compose -f compose.crawl.neon.yml up -d --build ladder
+```
+
+`docker compose ... restart ladder` is not enough: the key is passed as a
+container environment variable, so the container must be recreated.
+
+### Rolling retention (staying inside 1 GB)
+
+The crawl loop deletes raw matches older than `CRAWL_RETENTION_HOURS` (default **8**)
+at the end of every cycle, measured by `matches.fetched_at`. It removes
+`participant_augments`, `participant_traits`, `participant_units`, `participants` and
+`matches` in batches of 500, and removes finished (`done`/`failed`/`cancelled`)
+queue rows older than the cutoff. Derived tables (`comp_stats`, `comp_augment_stats`,
+`board_studies`, `board_patterns`, `board_entity_stats`) are kept and rebuilt from
+the retained window by `aggregate` and `patterns`.
+
+```bash
+npm run crawl -- prune                 # use CRAWL_RETENTION_HOURS (8)
+npm run crawl -- prune --hours 8       # explicit window
+npm run crawl -- prune --vacuum        # also VACUUM (FULL, ANALYZE) the raw tables
+```
+
+Because `aggregate` reads every match still in the database, the site shows stats from
+the last 8 hours of crawled matches. The loop refreshes `comp_stats` and patterns every
+`CRAWL_AGGREGATE_MINUTES` (10 minutes in production), and pages revalidate every 5
+minutes, so a fresh window reaches the site within about 5–15 minutes. A manual
+`--vacuum` is the way to return the freed pages to the database immediately; the plain
+loop prune needs no vacuum because Neon reuses the freed pages.
 
 Nothing can be classified for a new set until it has comps. Aggregation says so
 explicitly rather than reporting 0% pick rate:

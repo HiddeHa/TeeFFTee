@@ -45,10 +45,7 @@ export function CoachingCTA({
           Coaching
         </p>
         <h2 className="mt-2 text-lg font-semibold">Want me to look at your games?</h2>
-        <p className="mt-2 text-sm leading-relaxed text-muted">
-          A session on this comp, your VODs and a plan for the next patch. Read the
-          board above, then let me watch you play it.
-        </p>
+        <p className="mt-2 text-sm text-muted">This comp · your VODs · next-patch plan</p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <TrackedLink
             {...linkProps}
@@ -70,12 +67,9 @@ export function CoachingCTA({
         Coaching
       </p>
       <h2 className="mx-auto mt-3 max-w-xl text-2xl font-semibold sm:text-3xl">
-        A tier list tells you what is strong. Coaching tells you why you are stuck.
+        A tier list says what is strong. Coaching says why you are stuck.
       </h2>
-      <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-muted">
-        Fifty minutes, your own games, and no generic advice. If you are going to spend
-        the patch grinding, spend the first hour getting the plan right.
-      </p>
+      <p className="mx-auto mt-3 text-sm text-muted">50 min · your games · no generic advice</p>
       <div className="mt-6 flex flex-col items-center gap-3">
         <TrackedLink
           {...linkProps}

@@ -22,6 +22,7 @@ const NAV: NavItem[] = [
   { href: "/teambuilder", label: "Teambuilder" },
   { href: "/ainalyses", label: "AInalyses" },
   { href: "/lab", label: "Lab" },
+  { href: "/esports", label: "Esports" },
   { href: "/guides", label: "Guides" },
   { href: `/patch/${site.currentPatch}`, label: "Patch notes" },
   { href: "/set-19", label: "Set 19", feature: true },
@@ -55,7 +56,7 @@ export function SiteNav({ className }: { className?: string }) {
               aria-current={current ? "page" : undefined}
               className={classNames(
                 "inline-flex items-center whitespace-nowrap rounded-lg border transition-colors",
-                item.feature ? "px-3.5 py-2 text-base font-semibold" : "px-2 py-1.5 text-sm",
+                item.feature ? "px-3 py-2 text-base font-semibold" : "px-1.5 py-1.5 text-sm",
                 current
                   ? "border-accent bg-accent font-semibold text-[#1a1204]"
                   : item.feature

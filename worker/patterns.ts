@@ -9,15 +9,20 @@ const log = createLogger("patterns");
  * The AInalyses page answers six questions about the crawled boards: which units
  * are played, which two units share a board, which three are a shell, which items
  * are held, which item a specific unit holds and how those boards finished. The
- * mining behind it is a self-join over `participant_units` (twice for a duo,
- * three times for a trio), and that cost grows with the crawl — a page that
- * re-mined per request would get slower every day the crawler ran.
+ * same snapshot also carries the full per-entity breakdown behind
+ * `board_entity_stats`: every unit, item, augment, trait and item × unit pair
+ * above threshold (not just the top display rows), with the counts the read side
+ * turns into games, average placement, top-4, win and pick rates. The mining
+ * behind it is a self-join over `participant_units` (twice for a duo, three times
+ * for a trio), and that cost grows with the crawl — a page that re-mined per
+ * request would get slower every day the crawler ran.
  *
  * So the mining lives here, runs on the aggregate timer, and writes two derived
  * tables the page reads in one query:
  *
  *   board_studies    one row per set: the sample, the baseline and the thresholds
  *   board_patterns   one row per pattern: ids and counts, never a rate
+ *                    (kinds unit, duo, core, item, item-unit, trait, augment)
  *
  * Rules this module keeps, because the page renders them:
  *
@@ -38,11 +43,14 @@ const log = createLogger("patterns");
 export const MIN_SAMPLE = 25;
 export const MIN_PAIR_SAMPLE = 15;
 
-const UNIT_LIMIT = 15;
-const ITEM_LIMIT = 15;
+/**
+ * Duo and trio lists stay short because they are a ranking, not a catalogue.
+ * Units, items, augments, traits and item × unit pairs are stored for every
+ * entry above the thresholds, so stats pages can read the full set without a
+ * second mining pass or an arbitrary top-N cut.
+ */
 const UNIT_PAIR_LIMIT = 12;
 const TRIO_LIMIT = 10;
-const TRAIT_LIMIT = 15;
 
 /** A character no Riot id contains, so a composite key is unambiguous. */
 const SEP = "\u0001";
@@ -50,11 +58,12 @@ const SEP = "\u0001";
 type Counts = { sample: number; placeSum: number; top4: number; wins: number };
 
 type UnitRow = Counts & { unitId: string; starSum: number };
-type ItemRow = Counts & { itemId: string };
-type UnitItemRow = Counts & { unitId: string; itemId: string };
+type ItemRow = Counts & { itemId: string; boards: number };
+type UnitItemRow = Counts & { unitId: string; itemId: string; boards: number };
 type UnitPairRow = Counts & { aUnitId: string; bUnitId: string };
 type UnitTrioRow = Counts & { aUnitId: string; bUnitId: string; cUnitId: string };
 type TraitRow = Counts & { traitId: string; tierSum: number };
+type AugmentRow = Counts & { augmentId: string };
 
 type StudyRow = {
   setNumber: number;
@@ -71,7 +80,7 @@ type StudyRow = {
 
 type PatternRow = {
   set_number: number;
-  kind: "unit" | "duo" | "core" | "item" | "item-unit" | "trait";
+  kind: "unit" | "duo" | "core" | "item" | "item-unit" | "trait" | "augment";
   key: string;
   rank: number;
   sample: number;
@@ -86,6 +95,8 @@ export type PatternSetSummary = {
   boards: number;
   matches: number;
   patterns: number;
+  /** Row count per kind, so the command output shows what was materialised. */
+  kinds: Record<string, number>;
   ms: number;
 };
 
@@ -155,7 +166,6 @@ async function mineSet(setNumber: number): Promise<{
       GROUP BY u.unit_id
       HAVING count(*) >= ${MIN_SAMPLE}
       ORDER BY count(*) DESC, u.unit_id ASC
-      LIMIT ${UNIT_LIMIT}
     `,
   ]);
 
@@ -185,6 +195,7 @@ async function mineSet(setNumber: number): Promise<{
     pairRows,
     trioRows,
     traitRows,
+    augmentRows,
   ] = await Promise.all([
     sql<{ items: number }[]>`
       SELECT count(DISTINCT item_id)::int AS items
@@ -211,21 +222,22 @@ async function mineSet(setNumber: number): Promise<{
         count(*)::int AS sample,
         coalesce(sum(placement), 0)::int AS "placeSum",
         (count(*) FILTER (WHERE placement <= 4))::int AS top4,
-        (count(*) FILTER (WHERE placement = 1))::int AS wins
+        (count(*) FILTER (WHERE placement = 1))::int AS wins,
+        count(DISTINCT (match_id, puuid))::int AS boards
       FROM (
-        SELECT u.item_0 AS item_id, p.placement
+        SELECT u.item_0 AS item_id, p.placement, p.match_id, p.puuid
         FROM participant_units u
         JOIN matches m ON m.match_id = u.match_id
         JOIN participants p ON p.match_id = u.match_id AND p.puuid = u.puuid
         WHERE m.set_number = ${setNumber} AND u.item_0 IS NOT NULL
         UNION ALL
-        SELECT u.item_1, p.placement
+        SELECT u.item_1, p.placement, p.match_id, p.puuid
         FROM participant_units u
         JOIN matches m ON m.match_id = u.match_id
         JOIN participants p ON p.match_id = u.match_id AND p.puuid = u.puuid
         WHERE m.set_number = ${setNumber} AND u.item_1 IS NOT NULL
         UNION ALL
-        SELECT u.item_2, p.placement
+        SELECT u.item_2, p.placement, p.match_id, p.puuid
         FROM participant_units u
         JOIN matches m ON m.match_id = u.match_id
         JOIN participants p ON p.match_id = u.match_id AND p.puuid = u.puuid
@@ -234,7 +246,6 @@ async function mineSet(setNumber: number): Promise<{
       GROUP BY item_id
       HAVING count(*) >= ${MIN_SAMPLE}
       ORDER BY count(*) DESC, item_id ASC
-      LIMIT ${ITEM_LIMIT}
     `,
     // Every item-on-a-unit pair above the pair threshold: the page needs all of
     // them for each unit's two common items and for the best-finishing list, not
@@ -246,27 +257,27 @@ async function mineSet(setNumber: number): Promise<{
         count(*)::int AS sample,
         coalesce(sum(placement), 0)::int AS "placeSum",
         (count(*) FILTER (WHERE placement <= 4))::int AS top4,
-        (count(*) FILTER (WHERE placement = 1))::int AS wins
+        (count(*) FILTER (WHERE placement = 1))::int AS wins,
+        count(DISTINCT (match_id, puuid))::int AS boards
       FROM (
-        SELECT u.unit_id, u.item_0 AS item_id, p.placement
+        SELECT u.unit_id, u.item_0 AS item_id, p.placement, p.match_id, p.puuid
         FROM participant_units u
         JOIN matches m ON m.match_id = u.match_id
         JOIN participants p ON p.match_id = u.match_id AND p.puuid = u.puuid
         WHERE m.set_number = ${setNumber} AND u.item_0 IS NOT NULL
         UNION ALL
-        SELECT u.unit_id, u.item_1, p.placement
+        SELECT u.unit_id, u.item_1, p.placement, p.match_id, p.puuid
         FROM participant_units u
         JOIN matches m ON m.match_id = u.match_id
         JOIN participants p ON p.match_id = u.match_id AND p.puuid = u.puuid
         WHERE m.set_number = ${setNumber} AND u.item_1 IS NOT NULL
         UNION ALL
-        SELECT u.unit_id, u.item_2, p.placement
+        SELECT u.unit_id, u.item_2, p.placement, p.match_id, p.puuid
         FROM participant_units u
         JOIN matches m ON m.match_id = u.match_id
         JOIN participants p ON p.match_id = u.match_id AND p.puuid = u.puuid
         WHERE m.set_number = ${setNumber} AND u.item_2 IS NOT NULL
       ) slots
-      WHERE unit_id = ANY(${unitIds}::text[])
       GROUP BY unit_id, item_id
       HAVING count(*) >= ${MIN_PAIR_SAMPLE}
       ORDER BY count(*) DESC, unit_id ASC, item_id ASC
@@ -330,7 +341,28 @@ async function mineSet(setNumber: number): Promise<{
       GROUP BY t.trait_id
       HAVING count(*) >= ${MIN_SAMPLE}
       ORDER BY count(*) DESC, t.trait_id ASC
-      LIMIT ${TRAIT_LIMIT}
+    `,
+    // Augments: the payload may list the same augment twice on a board, so
+    // dedupe (match, player, augment) before counting. Sample is boards, never
+    // slots, so the rate is comparable to the other board-level patterns.
+    sql<AugmentRow[]>`
+      WITH taken AS (
+        SELECT DISTINCT a.match_id, a.puuid, a.augment_id
+        FROM participant_augments a
+        JOIN matches m ON m.match_id = a.match_id
+        WHERE m.set_number = ${setNumber}
+      )
+      SELECT
+        t.augment_id AS "augmentId",
+        count(*)::int AS sample,
+        coalesce(sum(p.placement), 0)::int AS "placeSum",
+        (count(*) FILTER (WHERE p.placement <= 4))::int AS top4,
+        (count(*) FILTER (WHERE p.placement = 1))::int AS wins
+      FROM taken t
+      JOIN participants p ON p.match_id = t.match_id AND p.puuid = t.puuid
+      GROUP BY t.augment_id
+      HAVING count(*) >= ${MIN_SAMPLE}
+      ORDER BY count(*) DESC, t.augment_id ASC
     `,
   ]);
 
@@ -374,13 +406,15 @@ async function mineSet(setNumber: number): Promise<{
   });
 
   itemRows.forEach((row, index) => {
-    push("item", row.itemId, index + 1, row);
+    push("item", row.itemId, index + 1, row, { boards: row.boards });
   });
 
   // Item on a unit: ordered by how often it happens. The page takes the top of
   // this list for "popular" and re-sorts it by finish for "best".
   unitItemRows.forEach((row, index) => {
-    push("item-unit", `${row.unitId}${SEP}${row.itemId}`, index + 1, row);
+    push("item-unit", `${row.unitId}${SEP}${row.itemId}`, index + 1, row, {
+      boards: row.boards,
+    });
   });
 
   const duos = pairRows
@@ -440,14 +474,21 @@ async function mineSet(setNumber: number): Promise<{
     push("trait", row.traitId, index + 1, row, { tierSum: row.tierSum });
   });
 
+  augmentRows.forEach((row, index) => {
+    push("augment", row.augmentId, index + 1, row);
+  });
+
   log.info("set mined", {
     setNumber,
     boards,
     baselineAvgPlace: round2(baselineAvgPlace),
     units: unitRows.length,
+    items: itemRows.length,
     itemPairs: unitItemRows.length,
     duos: duos.length,
     trios: trios.length,
+    traits: traitRows.length,
+    augments: augmentRows.length,
     patterns: patterns.length,
   });
 
@@ -531,11 +572,17 @@ export async function refreshPatterns(options: { set?: number } = {}): Promise<P
     const { study, patterns } = await mineSet(setNumber);
     await writeStudy(study, patterns);
 
+    const kinds: Record<string, number> = {};
+    for (const pattern of patterns) {
+      kinds[pattern.kind] = (kinds[pattern.kind] ?? 0) + 1;
+    }
+
     const entry: PatternSetSummary = {
       setNumber,
       boards: study.boards,
       matches: study.matches,
       patterns: patterns.length,
+      kinds,
       ms: Date.now() - startedAt,
     };
     summary.sets.push(entry);
@@ -565,6 +612,11 @@ export function formatPatternReport(summary: PatternSummary): string {
         ` matches ${String(entry.matches).padEnd(7)} patterns ${String(entry.patterns).padEnd(5)}` +
         ` ${(entry.ms / 1000).toFixed(1)}s`,
     );
+    const kinds = Object.entries(entry.kinds)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([kind, count]) => `${kind}=${count}`)
+      .join(" ");
+    if (kinds) lines.push(`       ${kinds}`);
   }
 
   lines.push("");

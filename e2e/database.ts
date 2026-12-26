@@ -293,6 +293,50 @@ export async function startHarness(options: HarnessOptions): Promise<Harness> {
         "tier",
         "lp",
       )}`;
+
+      // The leaderboard reads its own snapshot tables. Seed them from the same
+      // test players so search/paging specs exercise the real page read path.
+      const regions = [...new Set(options.players.map((player) => player.region))];
+      const now = new Date();
+      for (const region of regions) {
+        const ranked = options.players
+          .filter((player) => player.region === region)
+          .sort((a, b) => b.lp - a.lp || a.puuid.localeCompare(b.puuid))
+          .map((player, index) => ({ ...player, position: index + 1 }));
+        await sql`insert into leaderboard_entries ${sql(
+          ranked.map((player) => ({
+            region,
+            puuid: player.puuid,
+            position: player.position,
+            tier: player.tier,
+            lp: player.lp,
+            snapshot_at: now,
+          })),
+          "region",
+          "puuid",
+          "position",
+          "tier",
+          "lp",
+          "snapshot_at",
+        )}`;
+        await sql`insert into riot_accounts ${sql(
+          ranked.map((player) => ({
+            puuid: player.puuid,
+            game_name: player.game_name,
+            tag_line: player.tag_line,
+            status: "ok",
+            checked_at: now,
+          })),
+          "puuid",
+          "game_name",
+          "tag_line",
+          "status",
+          "checked_at",
+        )} on conflict (puuid) do nothing`;
+        await sql`insert into leaderboard_snapshots
+          (region, snapshot_at, entry_count, named_count, partial)
+          values (${region}, ${now}, ${ranked.length}, ${ranked.length}, false)`;
+      }
     }
     await options.seed?.(sql);
 

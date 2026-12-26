@@ -16,6 +16,14 @@ import { formatPatternReport, refreshPatterns } from "./patterns";
 import { queueStats } from "./queue";
 import { reprocessMatches } from "./reprocess";
 import { resolveRiotIds } from "./names";
+import {
+  formatSnapshotReport,
+  refreshLeaderboard,
+  RiotKeyRejectedError,
+  snapshotLadders,
+  resolveLeaderboardNames,
+} from "./leaderboard";
+import { formatPruneReport, pruneOldMatches } from "./retention";
 import { RiotClient } from "./riot";
 import { seedLadders } from "./seed";
 import { syncComps } from "./sync-comps";
@@ -30,13 +38,19 @@ Usage: npm run crawl -- <command> [options]
 Commands
   seed        Load the ranked ladders into the player pool
   names       Resolve Riot IDs (game name + tag) for tracked players
+  ladder      Snapshot the top Master+ ladder per region and resolve Riot IDs
+  ladder-loop Run the ladder snapshot on LADDER_INTERVAL_MINUTES
   discover    Turn tracked players into queued match ids
   fetch       Drain the queue: fetch matches, normalise, persist
   reprocess   Rebuild rows from stored raw payloads (after a normaliser fix)
   load-assets Load a set's units, traits, items and augments from Community Dragon
   sync-comps  Push curated comps from src/content into Postgres
   aggregate   Assign boards to comps and materialise comp_stats
-  patterns    Materialise the AInalyses study (units, duos, cores, items, traits)
+  patterns    Materialise the AInalyses study (units, duos, cores, items, traits, augments)
+  prune       Delete raw matches and finished queue rows older than
+              CRAWL_RETENTION_HOURS (default 8); --hours N overrides, --vacuum reclaims space
+  entity-stats  Same materialised breakdown as patterns: every unit, item, augment,
+              trait and item×unit pair above threshold, read via board_entity_stats
   bootstrap   Seed comp_stats for any patch/region with games but no rows yet
   candidates  Rank frequent unit sets in the crawled data (evidence for comps)
   once        seed -> discover -> fetch in one pass (rehearsal)
@@ -52,6 +66,8 @@ Options
   --mutator <name>   Load a mode variant instead of the base set, e.g. TFTSet18_PAIRS
   --source <url>     Catalogue URL override (also CDRAGON_URL); pin a patch to reproduce
   --concurrency <n>  Parallel fetch lanes                       (default from env)
+  --hours <n>        Retention window for prune, in hours     (default CRAWL_RETENTION_HOURS)
+  --vacuum           Run VACUUM (FULL, ANALYZE) after prune to return disk space
   --min-games <n>    Minimum boards for a candidate core       (default 20)
   --core <n>         Largest core to mine, 2-5                 (default 4)
   --bucket <name>    all | master+                            (default all)
@@ -63,8 +79,21 @@ Environment
   RIOT_API_KEY        required for seed/discover/fetch/once/run
   RIOT_API_BASE_URL   point at worker/dev/stub-riot.ts to rehearse offline
   RIOT_KEY_TYPE       development (default) | production
+  RIOT_REGIONS        comma separated: EUW,KR (default EUW,KR)
+  CRAWL_SEED_TIERS    comma separated: challenger,grandmaster,master
+  CRAWL_SEED_MAX_PLAYERS  total ladder entries seeded per seed pass (default 2000;
+                      set 30000 to cover EUW + KR including the Master ladder)
   CRAWL_BUDGET_PERCENT  share of the published limit to use (default 65)
   CRAWL_FETCH_LIMIT   matches fetched per loop cycle (default 500)
+  CRAWL_CONCURRENCY   parallel fetch lanes (default 4; 24 suits a production key)
+  CRAWL_PLAYERS_PER_RUN  players processed per discovery pass (default 150)
+  CRAWL_AGGREGATE_MINUTES  minutes between aggregate + patterns refreshes
+  LADDER_TOP_N        leaderboard snapshot depth per region (default 1000)
+  LADDER_INTERVAL_MINUTES  minutes between ladder snapshots (default 45)
+  LADDER_NAMES_PER_RUN  account-v1 lookups per region per run (default 250)
+  LADDER_BUDGET_PERCENT  share of the Riot limit the ladder job may use (default 25)
+  LEADERBOARD_PINNED_RIOT_ID  optional Riot ID pinned on /leaderboards
+  CRAWL_RETENTION_HOURS  raw matches kept before prune deletes them (default 8)
   CDRAGON_URL         catalogue source for load-assets (default: CDragon latest)
 `;
 
@@ -83,9 +112,9 @@ function regionOption(value: string | undefined): Region[] {
   return parsed.length > 0 ? parsed : [...config.regions];
 }
 
-function makeClient(): RiotClient {
+function makeClient(budgetPercent = config.budgetPercent): RiotClient {
   requireApiKey();
-  const limiter = new RateLimiter(KEY_LIMITS[config.keyType], config.budgetPercent);
+  const limiter = new RateLimiter(KEY_LIMITS[config.keyType], budgetPercent);
   return new RiotClient(limiter);
 }
 
@@ -210,6 +239,8 @@ async function main(): Promise<void> {
       source: { type: "string" },
       core: { type: "string" },
       bucket: { type: "string" },
+      hours: { type: "string" },
+      vacuum: { type: "boolean" },
       json: { type: "boolean" },
     },
   });
@@ -236,6 +267,69 @@ async function main(): Promise<void> {
       const results = await seedLadders(client, regions);
       const total = results.reduce((sum, entry) => sum + entry.usable, 0);
       log.info("seed complete", { ladders: results.length, players: total });
+      break;
+    }
+
+    case "ladder": {
+      const client = makeClient(config.ladderBudgetPercent);
+      logSettings(regions);
+      const namesLimit = values.limit
+        ? intOption(values.limit, config.ladderNamesPerRun)
+        : config.ladderNamesPerRun;
+      const snapshots = await snapshotLadders(client, regions);
+      const names = await resolveLeaderboardNames(client, regions, namesLimit);
+      console.log(
+        formatSnapshotReport({
+          regions: snapshots,
+          namesResolved: names.resolved,
+          namesMissing: names.missing,
+          namesFailed: names.failed,
+          namesPending: names.pending,
+        }),
+      );
+      break;
+    }
+
+    case "ladder-loop": {
+      const client = makeClient(config.ladderBudgetPercent);
+      logSettings(regions);
+      let stopping = false;
+      const requestStop = (signal: string) => {
+        if (stopping) return;
+        stopping = true;
+        log.info(`received ${signal} — stopping ladder loop after this pass`);
+      };
+      process.once("SIGINT", () => requestStop("SIGINT"));
+      process.once("SIGTERM", () => requestStop("SIGTERM"));
+      client.setStopCheck(() => stopping);
+
+      while (!stopping) {
+        try {
+          const result = await refreshLeaderboard(client, regions);
+          console.log(formatSnapshotReport(result));
+          log.info("leaderboard refresh complete", {
+            entries: result.regions.map((entry) => `${entry.region}:${entry.entries}`).join(","),
+            namesResolved: result.namesResolved,
+            namesPending: result.namesPending,
+          });
+        } catch (error) {
+          if (error instanceof RiotKeyRejectedError) {
+            log.error("LADDER JOB FAILED: Riot rejected the API key", { error: error.message });
+          } else {
+            log.error("ladder refresh failed", {
+              error: error instanceof Error ? error.message : String(error),
+            });
+          }
+        }
+        if (stopping) break;
+        const waitMs = config.ladderIntervalMinutes * 60_000;
+        const until = Date.now() + waitMs;
+        while (!stopping && Date.now() < until) {
+          await new Promise((resolve) => setTimeout(resolve, Math.min(1_000, until - Date.now())));
+        }
+      }
+      await closeDb();
+      process.exit(0);
       break;
     }
 
@@ -317,11 +411,21 @@ async function main(): Promise<void> {
       break;
     }
 
-    case "patterns": {
+    case "patterns":
+    case "entity-stats": {
       const summary = await refreshPatterns({
         set: values.set ? intOption(values.set, 0) || undefined : undefined,
       });
       console.log(formatPatternReport(summary));
+      break;
+    }
+
+    case "prune": {
+      const result = await pruneOldMatches({
+        olderThanHours: values.hours ? intOption(values.hours, config.retentionHours) : undefined,
+        vacuum: values.vacuum ?? false,
+      });
+      console.log(formatPruneReport(result));
       break;
     }
 
@@ -467,6 +571,22 @@ async function main(): Promise<void> {
               log.info("bootstrap seeded new patch windows", {
                 scopes: seeded.bootstrapped,
                 rows: seeded.rowsWritten,
+              });
+            }
+          }
+
+          // Rolling retention: raw rows (and old finished queue rows) older than
+          // CRAWL_RETENTION_HOURS are deleted every cycle. Derived tables stay;
+          // the aggregate below rebuilds them from what remains in the window.
+          if (!stopping) {
+            phase = "pruning";
+            const pruned = await pruneOldMatches();
+            if (pruned.matches > 0 || pruned.queueRows > 0) {
+              log.info("retention pruned", {
+                matches: pruned.matches,
+                queueRows: pruned.queueRows,
+                sizeBefore: pruned.sizeBefore,
+                sizeAfter: pruned.sizeAfter,
               });
             }
           }

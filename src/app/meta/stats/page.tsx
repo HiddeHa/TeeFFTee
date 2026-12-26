@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CompStatsTable } from "@/components/comp-stats-table";
 import { CompViewTabs } from "@/components/comp-view-tabs";
 import { DataAsOf } from "@/components/data-as-of";
+import { Glyph, Tag } from "@/components/glyph";
 import { Set19LaunchBand } from "@/components/set-19-launch-band";
 import { site } from "@/content/site";
 import { listComps } from "@/lib/data";
@@ -56,10 +57,7 @@ function HealthValue({ label, value, note }: { label: string; value: string; not
 function DataHealthBlock({ health }: { health: DataHealth | null }) {
   if (health === null) {
     return (
-      <div className="mt-2 text-xs leading-relaxed text-muted">
-        No crawler database is attached here, so there is no aggregation to report. A number
-        that would have come from the crawl is absent rather than shown as zero.
-      </div>
+      <p className="mt-2 flex items-center gap-1.5 text-xs text-muted"><Glyph name="dots" size={11} /> No database · no aggregate</p>
     );
   }
 
@@ -95,17 +93,14 @@ function DataHealthBlock({ health }: { health: DataHealth | null }) {
       </div>
 
       {stale ? (
-        <p className="mt-3 rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-[11px] leading-relaxed text-bad">
-          The last aggregation is {age === null ? "unreadable" : formatAge(age)} old. The crawl
-          loop re-aggregates every 30 minutes, so this usually means the crawler stopped or its
-          Riot key expired — the numbers below are from that older snapshot.
+        <p className="mt-3 flex items-center gap-1.5 rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-[11px] text-bad">
+          <Glyph name="bolt" size={11} /> stale {age === null ? "" : formatAge(age)}
         </p>
       ) : null}
 
-      <p className="mt-3 text-[11px] leading-relaxed text-muted">
-        {health.matches === 0
-          ? `No crawled matches for patch ${health.patch} yet, so the table below is the curated snapshot.`
-          : `Boards that no published comp claims are counted rather than hidden: the share above is the remainder after every comp's games are subtracted from the aggregation's board total. A rising rate means the comps have stopped describing what the ladder plays.`}
+      <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted">
+        <Glyph name="info" size={11} />
+        {health.matches === 0 ? `no matches on ${health.patch} · curated snapshot` : "unclaimed boards stay in the count"}
       </p>
     </>
   );
@@ -132,16 +127,17 @@ export default async function CompStatsPage() {
           <DataAsOf stats={comps.map((comp) => comp.visibleStats)} />
         </div>
         <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">Stats</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-          {comps.length === 0
-            ? `No Set ${site.setNumber} comps are published yet, so this table is empty. The data-health block above still reports the crawler, and the table fills once comps exist for this set.`
-            : `Every column this site can fill for all ${comps.length} comps: the consensus letters behind the tier list, the authored board read against the set catalogue, and the crawl sample — games, average placement, top-4, win, pick and the confidence floor the ranking uses.`}
-        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <Tag icon="layers">{comps.length} comps</Tag>
+          <Tag icon="star">letters</Tag>
+          <Tag icon="coin">board cost</Tag>
+          <Tag icon="chart">crawl sample</Tag>
+        </div>
       </header>
 
       <section className="card mb-4 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold">Data health</h2>
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold"><Glyph name="chart" size={14} /> Data health</h2>
           <span className="chip">patch {site.currentPatch}</span>
         </div>
         <DataHealthBlock health={health} />
@@ -152,11 +148,9 @@ export default async function CompStatsPage() {
       <CompStatsTable comps={comps} traits={traits} />
 
       <p className="mt-6 text-sm text-muted">
-        Prefer the bands?{" "}
         <Link href="/meta" className="font-semibold text-accent hover:underline">
-          Back to the meta
+          <Glyph name="arrow" size={12} className="mr-1 rotate-180" /> Bands
         </Link>
-        .
       </p>
     </div>
   );

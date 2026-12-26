@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AssetImage } from "@/components/asset-image";
+import { Glyph, Tag } from "@/components/glyph";
 import { Set19Tabs } from "@/components/set-19-tabs";
 import { set19, set19CostCurve, set19Units } from "@/content/set-19";
 import { portraitFor } from "@/content/set-19-portraits";
@@ -33,11 +34,11 @@ export default function Set19UnitsPage() {
         <p className="text-xs font-semibold uppercase tracking-wider text-accent">
           Set {set19.number} · {set19.name}
         </p>
-        <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">The roster, by cost</h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted">
-          All {set19Units.length} champions, by what they cost in the shop, with the traits each
-          one carries. The 4-costs are the widest tier in the set and the 7-costs are the
-          narrowest, which is the shape you plan an economy around.
+        <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">Roster · by cost</h1>
+        <p className="mt-3 flex flex-wrap items-center gap-1.5">
+          <Tag icon="users" tone="accent">{set19Units.length} champions</Tag>
+          <Tag icon="coin">1–7 cost</Tag>
+          <Tag icon="layers">traits</Tag>
         </p>
       </header>
 
@@ -104,11 +105,9 @@ export default function Set19UnitsPage() {
         </section>
       ))}
 
-      <p className="mt-6 text-[11px] leading-relaxed text-muted">
-        Two details that change how the shop reads: Akali is in the set twice, as Akali (K|DA)
-        and Akali (True Damage) — separate five-cost champions with separate unlock quests — and
-        all four 7-costs are unlocks rather than shop units, so they arrive only through their
-        quests.
+      <p className="mt-6 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+        <Tag icon="info">Akali ×2 · K|DA + True Damage</Tag>
+        <Tag icon="spark">7-costs = unlock quests</Tag>
       </p>
     </div>
   );

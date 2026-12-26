@@ -1,4 +1,5 @@
-import type { Guide } from "./types";
+import type { Guide, GuideCategory } from "./types";
+import { guides191c } from "./guides-191c";
 
 /**
  * LONG-FORM GUIDES — written 2026-11-15.
@@ -8,22 +9,44 @@ import type { Guide } from "./types";
  * and none of them carries a stats payload — a guide whose value collapses when
  * `comp_stats` is empty is a table with prose around it.
  */
-export const guides: Guide[] = [
+const baseGuides: Guide[] = [
   {
     slug: "reading-a-tier-list",
     title: "How to read a tier list",
     dek: "The letter at the top of every comp page is an average of other sites' letters, printed beside a sample you have to check. Here is how to read ours, and what to ignore.",
     answers: "Is this comp actually good, or does it just look it?",
     setNumber: 19,
-    patch: "19.1",
+    patch: "19.1c",
+    category: "Basics",
     readingMinutes: 6,
-    updatedAt: "2026-11-15",
+    updatedAt: "2026-12-15",
+    quickAnswer: [
+      "**Read the letter as consensus, not proof.** It is the mean of published tier lists, not a win rate.",
+      "**Find n before you trust a rate:** under 100 boards is direction only.",
+      "**Use top 4 for climbing and win rate for firsts.** Floor and ceiling are different comps.",
+    ],
+    stats: {
+      scope: "Juggernaut Pyke example · 19.1 ladder games · 19.1c rules · comp_stats 15 Dec 2026 15:39",
+      items: [
+        { label: "Games (n)", value: "5,806", detail: "Juggernaut Pyke boards" },
+        { label: "Avg place", value: "4.43", detail: "n=5,806" },
+        { label: "Top 4", value: "52.6%", detail: "n=5,806" },
+        { label: "Win rate", value: "8.7%", detail: "13.4% pick share" },
+      ],
+    },
     measured:
-      "Average placement, top-4 and win rate, pick rate and contested-ness — all from our own crawl, each printed with the number of boards behind it.",
+      "19.1 ladder games, 19.1c rules — Riot labels all these games 19.1, so this is not a 19.1c-only slice. The example stat cards quote our crawl comp_stats (Master+, EUW + KR, 43,240 boards, computed 15 Dec 2026 15:39). The guide quotes no other measured numbers; the tier letters are averages of published lists, cited as sources, not measurements.",
     judgement:
       "The tier letters (averaged from the published tier lists), positioning, roll timing, and every recommendation on a comp page.",
     counterCase:
       "If you play below Diamond, this is mostly the wrong lens. The mistakes that decide those lobbies happen before comp choice matters — a strong board played badly loses to a mediocre board played well — and a tier list says nothing about either. The second case is a first-place bet: the ordering below deliberately favours the safe comp, so it is biased against the answer you want. Read win rate instead and ignore the order.",
+    mistakes: [
+      "Treating an S letter as a win rate.",
+      "Reading a rate with no n, or with n under 100.",
+      "Comparing average place across comps with very different sample sizes.",
+      "Ignoring the source disagreement behind the letter.",
+      "Playing a ceiling comp from 40 health.",
+    ],
     // Every comp page prints a consensus letter and a sample, so this guide is the
     // method behind each of them.
     compSlugs: [
@@ -125,14 +148,37 @@ export const guides: Guide[] = [
     dek: "One decision decides more games than the comp you pick, and almost nobody writes down the number they make it with. Here is the order to think about it, and the gold floors we use.",
     answers: "Do I spend gold on a level, or on rolling?",
     setNumber: 19,
-    patch: "19.1",
+    patch: "19.1c",
+    category: "Leveling",
     readingMinutes: 5,
-    updatedAt: "2026-11-15",
-    measured: "Nothing on this page is measured. That is the point of the label above it.",
+    updatedAt: "2026-12-15",
+    quickAnswer: [
+      "**Level when the extra slot is worth more than the units you would roll for.**",
+      "**Roll at 8 on 4-2 when your board is weak; stop at 20 gold.**",
+      "**At 40 health and 30 gold, roll and take the top 4.**",
+    ],
+    stats: {
+      scope: "19.1 crawl end states · 19.1 ladder games · 19.1c rules · 50,037 player-games · 6,263 matches",
+      items: [
+        { label: "Ended at level 8", value: "18,735", detail: "32.4% top 4 · 5.39 avg place" },
+        { label: "Ended at level 9", value: "19,863", detail: "69.4% top 4 · 3.58 avg place" },
+        { label: "Gold left at 8", value: "11.6", detail: "average gold unspent" },
+        { label: "Gold left at 9", value: "6.4", detail: "average gold unspent" },
+      ],
+    },
+    measured:
+      "19.1 ladder games, 19.1c rules — Riot labels all these games 19.1, so this is not a 19.1c-only slice. The stat cards come from 50,037 player-games in the 6,263 patch 19.1 matches we crawled. The roll timing, gold floors and health thresholds below are judgement.",
     judgement:
       "All of it — roll timing, gold floors and health thresholds. Written from games at Master and above on EUW.",
     counterCase:
       "In a slow lobby, or on a patch where a reroll comp is dominant, the correct play is often to sit at 6 and roll for three-stars, and none of the floors below apply. And if you have never tracked your gold at 4-2, the specific numbers matter far less than the habit of having one.",
+    mistakes: [
+      "Rolling and leveling in the same round, then arriving at 4-2 with neither.",
+      "Rolling at 6 for a four-cost that is not in the pool yet.",
+      "Leveling to 8 from 30 health with no gold to roll.",
+      "Rolling for a three-star four-cost at 8.",
+      "Treating a comp's average game as your game without checking your health.",
+    ],
     // The comps whose plan turns on one gold decision: a level-9 payoff, a slow roll
     // that must not level, and the boards that roll at 7 rather than 8.
     compSlugs: [
@@ -233,15 +279,37 @@ export const guides: Guide[] = [
     dek: "Interest, streaks and XP are three ways of turning the same gold into a different board. Here is what each one pays, and the two numbers to check at 4-2.",
     answers: "Where is my gold going, and what is it buying?",
     setNumber: 19,
-    patch: "19.1",
+    patch: "19.1c",
+    category: "Economy",
     readingMinutes: 7,
-    updatedAt: "2026-11-15",
+    updatedAt: "2026-12-15",
+    quickAnswer: [
+      "**Interest pays 1 gold per 10 held, capped at 5 at 50.**",
+      "**Break 50 at 4-2** to hit level 8 with 30+ gold.",
+      "**Do not buy a loss streak with health** you need for levels.",
+    ],
+    stats: {
+      scope: "19.1 crawl scope · 19.1 ladder games · 19.1c rules · 6,263 matches · 50,037 player-games",
+      items: [
+        { label: "Matches crawled", value: "6,263", detail: "patch 19.1 window" },
+        { label: "Player-games", value: "50,037", detail: "all eight players per match" },
+        { label: "Ended at level 8", value: "18,735", detail: "37.4% of player-games" },
+        { label: "Ended at level 9+", value: "24,395", detail: "48.8% of player-games" },
+      ],
+    },
     measured:
-      "The mechanics — interest of 1 gold per 10 held capped at 50, streak tiers of 1/2/3, 2 gold a roll, 4 gold for 4 XP — are Riot's rules, checked against the last published client rules; there is no Set 19 balance data to check them against yet. Nothing on this page is a measurement of a board.",
+      "The mechanics — interest of 1 gold per 10 held capped at 50, streak tiers of 1/2/3, 2 gold a roll, 4 gold for 4 XP — are Riot's rules, not measurements. The stat cards show the size of our 19.1 crawl (6,263 matches, 50,037 player-games; 19.1 ladder games, 19.1c rules, not a 19.1c-only slice).",
     judgement:
       "Every recommendation: when to hold, when to spend, and how to weigh health against gold.",
     counterCase:
       "This is the frame for a standard lobby where the plan is to reach level 8 with gold. In a reroll patch the correct economy is the opposite: you sit at 6 or 7 and roll for three-stars, interest above 50 is money you should already have spent, and a loss streak is a fine place to be because your spike arrives two stages earlier than theirs. The other case is a lobby where everyone is win-streaking — interest is then worth less than the health you saved by rolling, because you will not get the four rounds it needs to pay.",
+    mistakes: [
+      "Holding 50 with 35 health and calling it econ.",
+      "Selling a bench pair to reach 50 and missing the upgrade.",
+      "Thinking interest is the main income line; it is capped at 5.",
+      "Treating a loss streak as free gold.",
+      "Staying above 50 while the board is dying.",
+    ],
     sources: [
       { label: "TFTSense — econ guide", href: "https://tftsense.gg/study-hall/tft-economy-guide" },
       { label: "SenseOS — gold, interest and streaks", href: "https://senseos.gg/guides/tft/gold-interest-and-streaks" },
@@ -330,14 +398,36 @@ export const guides: Guide[] = [
     dek: "Rows are the easy part. The hard part is deciding what each fight is asking your board to do, and then moving one hex because of the answer.",
     answers: "Where does each unit stand, and why?",
     setNumber: 19,
-    patch: "19.1",
+    patch: "19.1c",
+    category: "Basics",
     readingMinutes: 6,
-    updatedAt: "2026-11-15",
+    updatedAt: "2026-12-15",
+    quickAnswer: [
+      "**Front two rows for tanks, back two for ranged carries.**",
+      "**Give every unit a job:** tank, carry, or one cast.",
+      "**Scout their carry, then move one hex.**",
+    ],
+    stats: {
+      scope: "Rock Aurora example · 19.1 ladder games · 19.1c rules · comp_stats 15 Dec 2026 15:39",
+      items: [
+        { label: "Games (n)", value: "2,577", detail: "Rock Aurora boards" },
+        { label: "Avg place", value: "4.33", detail: "n=2,577" },
+        { label: "Top 4", value: "54.8%", detail: "n=2,577" },
+        { label: "Win rate", value: "12.5%", detail: "6.0% pick share" },
+      ],
+    },
     measured:
-      "Nothing here is measured. The match payload carries no board coordinates, so any claim about where high-elo players stand would be inferred from array order. Every placement below is authored.",
+      "Positioning is judgement: the match payload carries no board coordinates, so any claim about where high-elo players stand would be inferred from array order. The example stat cards quote our crawl comp_stats (19.1 ladder games, 19.1c rules, not a 19.1c-only slice; 43,240 boards, computed 15 Dec 2026 15:39).",
     judgement: "All of it: rows, formations, scouting and the review question.",
     counterCase:
       "If the board is twenty gold behind theirs, no formation saves it — positioning decides close fights and does nothing for lost ones. The other case is the reverse of everything above: comps that win by stacking, with adjacency traits or aura items, want the clump, and spreading them for safety is the mistake.",
+    mistakes: [
+      "Frontlining a ranged carry because its range looks long enough.",
+      "Spreading the frontline evenly like a fence.",
+      "Keeping the same board every round without scouting.",
+      "Moving four units at once instead of fixing the one that died.",
+      "Clumping against area damage.",
+    ],
     sources: [
       { label: "TFT Ninja — positioning basics", href: "https://tft.ninja/guides/positioning/basics" },
       {
@@ -444,14 +534,36 @@ export const guides: Guide[] = [
     dek: "An item built on 2-2 fights for the rest of the game. One built in stage 5 fights for four rounds. The whole art is knowing which of those you are doing.",
     answers: "Do I build the item now, or hold the components?",
     setNumber: 19,
-    patch: "19.1",
+    patch: "19.1c",
+    category: "Items",
     readingMinutes: 6,
-    updatedAt: "2026-11-15",
+    updatedAt: "2026-12-15",
+    quickAnswer: [
+      "**Slam one completed item by 2-2;** a component on the bench does nothing.",
+      "**Tank items are the safest slam;** hold the wrong half of a best-in-slot.",
+      "**Count what the recipe leaves behind** before you combine.",
+    ],
+    stats: {
+      scope: "Juggernaut Pyke example · 19.1 ladder games · 19.1c rules · comp_stats 15 Dec 2026 15:39",
+      items: [
+        { label: "Games (n)", value: "5,806", detail: "Juggernaut Pyke boards" },
+        { label: "Avg place", value: "4.43", detail: "n=5,806" },
+        { label: "Top 4", value: "52.6%", detail: "n=5,806" },
+        { label: "Win rate", value: "8.7%", detail: "13.4% pick share" },
+      ],
+    },
     measured:
-      "No item measurement on this page. The corpus cannot yet attribute a single item to a placement for a specific unit, so item advice here is authored — the same rule the comp pages follow.",
+      "The item advice here is authored judgement; the example stat cards quote our crawl comp_stats (19.1 ladder games, 19.1c rules, not a 19.1c-only slice; 43,240 boards, Master+, EUW + KR, computed 15 Dec 2026 15:39). Board entity stats now carry item-unit samples, but this guide does not use them to rank items.",
     judgement: "Every slam, hold and priority call below.",
     counterCase:
       "If you are healthy and win-streaking with a comp that caps at 9, holding for best-in-slot is correct and slamming a mediocre item is the mistake, because you have the rounds to spare. The other case is a reroll comp: at 6 with three one-costs to upgrade, a completed item on a unit you will three-star is worth more than any plan for a four-cost you never buy.",
+    mistakes: [
+      "Holding three components to 4-2.",
+      "Building the wrong half of a best-in-slot on a unit you will sell.",
+      "Building a third damage item before the frontline has two items.",
+      "Leaving components on a two-star one-cost you are about to cut.",
+      "Combining without looking at the component the recipe leaves behind.",
+    ],
     sources: [
       {
         label: "TFT Ninja — item strategy",
@@ -556,7 +668,807 @@ export const guides: Guide[] = [
       },
     ],
   },
+  {
+    slug: "ap-flex-fast-8-9",
+    title: "AP flex fast 8/9: slam Rod, hit 8, hold 9 as a choice",
+    dek: "Slam a completed caster item by 2-2, play the strongest AP opener, level 8 on 4-2 (or 5-1 at the latest), and land Ahri, Kayle or Aurora. Go 9 only with gold left.",
+    answers: "Which AP board do I commit to after slamming AP items, and when do I level to 8 and 9?",
+    setNumber: 19,
+    patch: "19.1c",
+    category: "Leveling",
+    readingMinutes: 5,
+    updatedAt: "2026-12-15",
+    quickAnswer: [
+      "**Slam a completed AP item by 2-2** and play your strongest AP opener.",
+      "**Level 8 on 4-2 with 30+ gold** and roll for Ahri, Kayle or Aurora. Stop at 20 gold.",
+      "**Go 9 only with 50+ gold and 60+ health.** Otherwise stay 8 and upgrade.",
+    ],
+    stats: {
+      scope: "Choreographer Ahri · 19.1 ladder games · 19.1c rules · comp_stats 15 Dec 2026 15:39",
+      items: [
+        { label: "Games (n)", value: "4,991", detail: "Choreographer Ahri boards" },
+        { label: "Avg place", value: "4.66", detail: "n=4,991" },
+        { label: "Top 4", value: "47.2%", detail: "n=4,991" },
+        { label: "Win rate", value: "11.3%", detail: "11.5% pick share" },
+      ],
+    },
+    measured:
+      "19.1 ladder games, 19.1c rules — Riot labels all these games 19.1, so this is not a 19.1c-only slice. Our crawl comp_stats, Master+, EUW + KR, 43,240 boards, computed 15 Dec 2026 15:39: average place, top-4, win rate and pick share, each with its n. Source letters and placements: the 15 Dec 2026 19.1c read of tft.build, tft.ninja, Mobalytics, MID.GG, lolchess and tactics.tools, as published.",
+    judgement:
+      "Slam and hold rules, level timings, board choice at 8, the 9 decision, pivots, common mistakes and the sample board.",
+    counterCase:
+      "If you open Sword or Bow with no Rod or Tear, this is the wrong guide: play AD flex. And if you arrive at 4-2 under 35 health with under 30 gold, the level-8 roll is a top-4 stopper — drop the 9 plan. In a lobby with three Ahri players, the measured AP sample is contested; pick Aurora or Kayle instead.",
+    mistakes: [
+      "Rolling at 6 or 7 for a four-cost. The four-cost pool is at 8.",
+      "Slamming an AD item to use a Sword. Hold it and check the AD guide at 3-2.",
+      "Itemising Alune before Ahri on Choreographer Ahri; Ahri is the carry the board is named for.",
+      "Going 9 with a one-star carry and 20 gold: level-8 upgrades beat a level-9 body.",
+      "Holding three components until 4-2. One completed item fights for five stages.",
+    ],
+    sources: [
+      { label: "tft.build Set 19 comps (19.1c)", href: "https://tft.build/comps/" },
+      { label: "tft.ninja Set 19 comps (19.1c)", href: "https://tft.ninja/comps?e=live" },
+      { label: "MID.GG Set 19 comps (19.1)", href: "https://mid.gg/tft/comps" },
+      { label: "Mobalytics best comps (19.1c)", href: "https://mobalytics.gg/tft/guides/best-tft-comps" },
+      { label: "lolchess v19.1c comps", href: "https://lolchess.gg/meta" },
+      { label: "tactics.tools team compositions", href: "https://tactics.tools/team-compositions/all" },
+    ],
+    compSlugs: [
+      "choreographer-ahri",
+      "swiftstriker-kayle",
+      "rock-aurora",
+      "classical-vladimir",
+      "jazz-frontline",
+      "full-ionic-spark",
+    ],
+    sections: [
+      {
+        id: "answers",
+        heading: "The six answers",
+        blocks: [
+          {
+            kind: "rows",
+            items: [
+              {
+                label: "WHAT",
+                icon: "target",
+                tone: "accent",
+                text: "A level-8 AP board built from slammed Rod and Tear items. Land Ahri, Kayle or Aurora; level 9 is a bonus, not the plan.",
+              },
+              {
+                label: "PLAY IF",
+                icon: "check",
+                tone: "good",
+                text: "You hold a Rod or Tear on 2-1, are 50+ health at 3-2, and can level 8 on 4-2 with 30+ gold.",
+              },
+              {
+                label: "SKIP IF",
+                icon: "arrow",
+                tone: "bad",
+                text: "Sword/Bow start with no Rod or Tear, or 4-2 with under 30 gold and under 40 health.",
+              },
+              {
+                label: "FIRST SLAM",
+                icon: "swords",
+                items: ["TFT_Item_JeweledGauntlet", "TFT_Item_SpearOfShojin"],
+                text: "Slam Jeweled Gauntlet (Rod + Gloves) or Spear of Shojin (Sword + Tear) on the first 2-star ranged caster.",
+              },
+              {
+                label: "DECISION",
+                icon: "coin",
+                text: "Level 8 on 4-2. Roll to 20 gold. Stay at 8 unless you have 50+ gold and 60+ health; then level 9 on 5-1 or 5-2.",
+              },
+              {
+                label: "CAP",
+                icon: "star",
+                text: "9 adds a 5-cost (Vladimir, Pyke, Gwen) or a second legend. At 8, a two-star carry and two-star front is a finished top-4 board.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "slam",
+        heading: "What to slam, what to hold",
+        blocks: [
+          {
+            kind: "rows",
+            items: [
+              {
+                label: "ROD",
+                icon: "flask",
+                items: ["TFT_Item_JeweledGauntlet", "TFT_Item_Morellonomicon", "TFT_Item_ArchangelsStaff"],
+                text: "Rod + Gloves = Jeweled Gauntlet; Rod + Belt = Morellonomicon; Rod + Tear = Archangel's Staff. Slam the first completed one on 2-2.",
+              },
+              {
+                label: "TEAR",
+                icon: "flask",
+                items: ["TFT_Item_SpearOfShojin", "TFT_Item_ArchangelsStaff", "TFT_Item_BlueBuff"],
+                text: "Tear + Sword = Spear of Shojin; Tear + Rod = Archangel's Staff; Tear + Tear = Blue Buff. All three fit Ahri, Alune and Aurora.",
+              },
+              {
+                label: "GLOVES",
+                icon: "swords",
+                items: ["TFT_Item_JeweledGauntlet", "TFT_Item_PowerGauntlet"],
+                text: "Gloves + Rod = Jeweled Gauntlet. Gloves also builds Striker's Flail, the third item on Ahri and Kayle.",
+              },
+              {
+                label: "BOW",
+                icon: "swords",
+                items: ["TFT_Item_GuinsoosRageblade", "TFT_Item_JeweledGauntlet"],
+                text: "Bow + Rod = Guinsoo's Rageblade: the one Bow slam that is AP, and the Kayle opener. Hold a lone Bow if you have no Rod.",
+              },
+              {
+                label: "HOLD",
+                icon: "clock",
+                items: ["TFT_Item_JeweledGauntlet"],
+                text: "A second Rod with no Gloves or Tear. Wait for the carry: Ahri wants Jeweled Gauntlet + Shojin + Striker's Flail.",
+              },
+              {
+                label: "DON'T",
+                icon: "bolt",
+                tone: "bad",
+                text: "Do not slam Deathblade or Last Whisper to spend a Sword. A Sword with no Tear is a hold, not an AP item.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "early",
+        heading: "What to play early",
+        blocks: [
+          {
+            kind: "rows",
+            items: [
+              {
+                label: "2-1 BOARD",
+                icon: "users",
+                units: ["SET19_annie", "SET19_renekton", "SET19_sett", "SET19_taric"],
+                text: "Play the strongest 4 units. These four are the early board named by tft.build for Choreographer Ahri.",
+              },
+              {
+                label: "HOLD",
+                icon: "check",
+                units: ["SET19_annie", "SET19_swain", "SET19_galio", "SET19_taric", "SET19_renekton"],
+                text: "Hold Annie, Swain, Galio, Taric and Renekton. Sell one-costs without a pair at 2-5.",
+              },
+              {
+                label: "HOLDER",
+                icon: "swords",
+                items: ["TFT_Item_JeweledGauntlet", "TFT_Item_SpearOfShojin"],
+                text: "Put the first AP item on a ranged 2-star you will sell (Annie, Lucian, Ezreal). Do not put it on a unit you keep unless it is the real carry.",
+              },
+              {
+                label: "TRAP",
+                icon: "bolt",
+                tone: "bad",
+                text: "Rolling at 6 or 7 for a 4-cost. Every AP board here is bought at 8.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "tempo",
+        heading: "Level on tempo",
+        blocks: [
+          {
+            kind: "rows",
+            items: [
+              { label: "2-1", icon: "arrow", text: "Level 4. Slam one completed item by 2-2. Keep pairs; do not roll." },
+              { label: "2-5", icon: "arrow", text: "Level 5. Keep 10+ gold. No roll." },
+              { label: "3-2", icon: "arrow", text: "Level 6. Keep 30+ gold. No roll; this is the health stage." },
+              { label: "3-5", icon: "arrow", text: "Level 7 on 3-5 or 3-6. Still no roll: rolling at 7 delays 8." },
+              { label: "4-2", icon: "coin", tone: "accent", text: "Level 8 with 30+ gold. Roll to 20 gold until your carry and two front units are two-star." },
+              { label: "LATE 8", icon: "clock", text: "If you are 70+ health on a win streak, 8 on 5-1 is the latest. Never later. A low-health 4-2 levels 8 and rolls now." },
+              { label: "5-1", icon: "star", text: "Level 9 on 5-1 or 5-2 only with 50+ gold and 60+ health. Otherwise stay 8 and upgrade." },
+            ],
+          },
+        ],
+      },
+      {
+        id: "at8",
+        heading: "What you can land at 8",
+        blocks: [
+          {
+            kind: "comps",
+            items: [
+              {
+                slug: "choreographer-ahri",
+                when: "At 8",
+                note: "**Measured:** 4.66 avg, 47.2% top 4, 11.3% win, 11.5% of 43,240 boards (n=4,991). Source: tft.build S; MID.GG S (Ahri & Leona). **Judgement:** primary AP flex. Ahri + Alune behind Garen, Leona and K'Sante.",
+              },
+              {
+                slug: "swiftstriker-kayle",
+                when: "At 8",
+                note: "**Measured:** 4.16 avg, 57.2% top 4, 10.3% win, 7.5% pick (n=3,243). Source: tft.build S; MID.GG S (Kayle). **Judgement:** best AP ceiling. Kayle, Mel and Locke behind Yorick, Galio and Swain.",
+              },
+              {
+                slug: "rock-aurora",
+                when: "At 8",
+                note: "**Measured:** 4.33 avg, 54.8% top 4, 12.5% win, 6.0% pick (n=2,577). Source: Mobalytics S (Backline Bangers); tft.build B (Renegade Aurora); tft.ninja B. **Judgement:** least contested AP board when Ahri is gone.",
+              },
+              {
+                slug: "classical-vladimir",
+                when: "At 8, 9",
+                note: "**Measured:** 4.54 avg, 48.1% top 4, 12.7% win, 7.0% pick (n=3,027). Source: MID.GG S (Vladimir); tft.ninja A. **Judgement:** the AP/AD bridge. Pick it when items split and Jhin holds the Sword items.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "at9",
+        heading: "What to add at 9",
+        blocks: [
+          {
+            kind: "rows",
+            items: [
+              {
+                label: "9",
+                icon: "star",
+                tone: "accent",
+                text: "Level 9 on 5-1 or 5-2 with 50+ gold. Roll at 9 down to 30 gold for 5-costs and legend upgrades.",
+              },
+              {
+                label: "VLADIMIR",
+                icon: "spark",
+                units: ["SET19_vladimir"],
+                text: "Classical Vladimir: the 5-cost second carry. Hold Vladimir while rolling 8 if you are healthy and planning 9.",
+              },
+              {
+                label: "PYKE",
+                icon: "spark",
+                units: ["SET19_pyke", "SET19_smeech"],
+                text: "Rock Aurora / Jazz: Pyke adds a 5-cost threat; Smeech is the 7-cost unlock for wide Jazz boards.",
+              },
+              {
+                label: "GWEN",
+                icon: "spark",
+                units: ["SET19_gwen"],
+                text: "Ionic Spark: Gwen is the cap-out if seven Ionic Spark is already fielded. Do not chase her without the seven-piece.",
+              },
+              {
+                label: "JAZZ 9",
+                icon: "users",
+                units: ["SET19_mel", "SET19_smeech"],
+                text: "Jazz Frontline: Mel + Smeech at 9. **Measured:** 4.38 avg, 52.4% top 4, 11.6% win (n=2,513). Source: our crawl shape, B.",
+              },
+              {
+                label: "STAY 8",
+                icon: "shield",
+                tone: "good",
+                text: "If 9 costs your last 30 gold while your carry is one-star, stay at 8 and roll. Level 9 with a one-star carry is the most common way to lose with this guide.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "commit",
+        heading: "Before you commit",
+        blocks: [
+          {
+            kind: "rows",
+            items: [
+              { label: "ITEMS", icon: "swords", text: "By 4-1 you need two completed AP items. One completed item is not enough to choose a carry." },
+              { label: "COPIES", icon: "target", text: "Two copies of a 4-cost carry decides the roll: Ahri, Kayle or Aurora. No copies means take the cheaper board." },
+              { label: "LOBBY", icon: "users", text: "Count Ahri players. Two or more on Ahri means Aurora or Kayle is the better roll." },
+              { label: "SOURCE SPLIT", icon: "info", text: "Sources disagree: MID.GG rates Ahri and Vladimir S, tft.build rates Choreographer Ahri S, and Mobalytics files Ahri's Groove at C. Our crawl has Ahri at 4.66 (n=4,991) and Kayle at 4.16 (n=3,243)." },
+            ],
+          },
+        ],
+      },
+      {
+        id: "pivot",
+        heading: "Pivot rules",
+        blocks: [
+          {
+            kind: "rows",
+            items: [
+              { label: "3-2 NO AP", icon: "arrow", tone: "bad", text: "No Rod or Tear completed item by 3-2: switch to AD flex.", href: "/guides/ad-flex-fast-8-9", hrefLabel: "AD guide" },
+              { label: "4-1 CONTESTED", icon: "arrow", text: "Below 50 health and your carry is contested: move to Rock Aurora or a cheaper caster board, not a dry roll for Ahri." },
+              { label: "4-2 MISS", icon: "arrow", text: "Roll misses the carry: take the first two-star AP carry you see (Alune, Mel, Aurora), stop at 20 gold, and drop the 9 plan." },
+              { label: "4-5 LOW", icon: "arrow", text: "One-star carry and 0 gold: stay 8, roll only after the next carousel or augment. 9 is gone." },
+            ],
+          },
+        ],
+      },
+      {
+        id: "board",
+        heading: "Sample level-8 board",
+        blocks: [
+          {
+            kind: "board",
+            board: {
+              compSlug: "choreographer-ahri",
+              title: "Choreographer Ahri · level 8 on 4-2",
+              note: "Target: Ahri and Alune two-star, Garen and Leona holding the front, roll to 20 gold. Items and stars as authored on the comp page.",
+            },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "ad-flex-fast-8-9",
+    title: "AD flex fast 8/9: slam Sword and Bow, hit 8, then 9",
+    dek: "Slam Infinity Edge, Last Whisper or Guinsoo's early, keep your health to level 8 on 4-2, and pick the physical board your items open: Vayne/Pyke, Jhin, Kayle or Jinx. Zeri and Smeech are the 9 cap.",
+    answers: "Which AD board do I commit to after slamming physical items, and when do I level to 8 and 9?",
+    setNumber: 19,
+    patch: "19.1c",
+    category: "Leveling",
+    readingMinutes: 5,
+    updatedAt: "2026-12-15",
+    quickAnswer: [
+      "**Slam Infinity Edge, Last Whisper or Guinsoo's by 2-2.**",
+      "**Level 8 on 4-2 with 30+ gold** and roll for Vayne/Pyke, Jhin, Kayle or Jinx.",
+      "**Go 9 only with 50+ gold and 60+ health.** Zeri and Smeech are the cap.",
+    ],
+    stats: {
+      scope: "Juggernaut Pyke · 19.1 ladder games · 19.1c rules · comp_stats 15 Dec 2026 15:39",
+      items: [
+        { label: "Games (n)", value: "5,806", detail: "Juggernaut Pyke boards" },
+        { label: "Avg place", value: "4.43", detail: "n=5,806" },
+        { label: "Top 4", value: "52.6%", detail: "n=5,806" },
+        { label: "Win rate", value: "8.7%", detail: "13.4% pick share" },
+      ],
+    },
+    measured:
+      "19.1 ladder games, 19.1c rules — Riot labels all these games 19.1, so this is not a 19.1c-only slice. Our crawl comp_stats, Master+, EUW + KR, 43,240 boards, computed 15 Dec 2026 15:39: average place, top-4, win rate and pick share, each with its n. Source letters and placements: the 15 Dec 2026 19.1c read of tft.build, tft.ninja, Mobalytics, MID.GG, lolchess and tactics.tools, as published.",
+    judgement:
+      "Slam and hold rules, level timings, board choice at 8, the 9 and fast-9 decisions, pivots, common mistakes and the sample board.",
+    counterCase:
+      "If you open Rod + Tear with no Sword or Bow, this is the wrong guide: play AP flex. And if the lobby is three Vayne/Pyke players deep, the measured AD sample is contested; Classic Jhin at 38.6% top 4 (n=448) is not a safe fallback — Ionic Spark Jinx or Kayle is. A fast 9 with 0 gold is not a fast 9.",
+    mistakes: [
+      "Rolling at 7 for Vayne, Jhin or Pyke. The pool is at 8.",
+      "Building Guinsoo's for Jhin. Jhin wants Infinity Edge + Last Whisper + Deathblade; Guinsoo's is Vayne, Jinx or Kayle.",
+      "Holding two Swords instead of slamming Infinity Edge or Deathblade by 2-2.",
+      "Forcing 9 on 30 gold with a one-star carry.",
+      "Treating Classic Jhin's tft.build S as a free top 4: our crawl has it at 5.05 avg and 38.6% top 4 (n=448), below average.",
+    ],
+    sources: [
+      { label: "tft.build Set 19 comps (19.1c)", href: "https://tft.build/comps/" },
+      { label: "tft.ninja Set 19 comps (19.1c)", href: "https://tft.ninja/comps?e=live" },
+      { label: "MID.GG Set 19 comps (19.1)", href: "https://mid.gg/tft/comps" },
+      { label: "Mobalytics best comps (19.1c)", href: "https://mobalytics.gg/tft/guides/best-tft-comps" },
+      { label: "lolchess v19.1c comps", href: "https://lolchess.gg/meta" },
+      { label: "tactics.tools team compositions", href: "https://tactics.tools/team-compositions/all" },
+    ],
+    compSlugs: [
+      "juggernaut-vayne-pyke",
+      "classic-jhin",
+      "swiftstriker-kayle",
+      "full-ionic-spark",
+      "goth-baddie",
+      "smeech-operator",
+      "gu-feng-fast-9",
+      "jazz-frontline",
+    ],
+    sections: [
+      {
+        id: "answers",
+        heading: "The six answers",
+        blocks: [
+          {
+            kind: "rows",
+            items: [
+              {
+                label: "WHAT",
+                icon: "target",
+                tone: "accent",
+                text: "A level-8 AD board from slammed Sword and Bow items. Flex Vayne/Pyke, Jhin, Kayle or Jinx at 8; Zeri and Smeech are the 9 cap.",
+              },
+              {
+                label: "PLAY IF",
+                icon: "check",
+                tone: "good",
+                text: "You hold B.F. Sword, Bow or Gloves on 2-1 and can level 8 on 4-2 with 30+ gold.",
+              },
+              {
+                label: "SKIP IF",
+                icon: "arrow",
+                tone: "bad",
+                text: "Rod/Tear opener with no Bow or Sword by 3-2, or under 30 health at 4-1.",
+              },
+              {
+                label: "FIRST SLAM",
+                icon: "swords",
+                items: ["TFT_Item_InfinityEdge", "TFT_Item_LastWhisper"],
+                text: "Slam Infinity Edge (Sword + Sword) or Last Whisper (Bow + Gloves) on the first 2-star ranged AD holder.",
+              },
+              {
+                label: "DECISION",
+                icon: "coin",
+                text: "Level 8 on 4-2. Roll to 20 gold. Go 9 on 5-1 or 5-2 only with 50+ gold and 60+ health; fast-9 comps skip the 8 roll from 70+ health.",
+              },
+              {
+                label: "CAP",
+                icon: "star",
+                text: "9 adds Zeri + Smeech, Dr. Mundo or Gu Feng five-costs. Jhin, Vayne and Jinx are finished at 8.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "slam",
+        heading: "What to slam, what to hold",
+        blocks: [
+          {
+            kind: "rows",
+            items: [
+              {
+                label: "SWORD",
+                icon: "swords",
+                items: ["TFT_Item_InfinityEdge", "TFT_Item_Deathblade"],
+                text: "Sword + Sword = Infinity Edge or Deathblade. Both are Jhin and Zeri items; slam one by 2-2.",
+              },
+              {
+                label: "BOW",
+                icon: "swords",
+                items: ["TFT_Item_LastWhisper", "TFT_Item_GuinsoosRageblade", "TFT_Item_RunaansHurricane"],
+                text: "Bow + Gloves = Last Whisper; Bow + Rod = Guinsoo's Rageblade; Bow + Cloak = Kraken's Fury. Vayne, Jinx and Kayle want Guinsoo's plus one of the other two.",
+              },
+              {
+                label: "GLOVES",
+                icon: "swords",
+                items: ["TFT_Item_LastWhisper", "TFT_Item_UnstableConcoction"],
+                text: "Gloves + Bow = Last Whisper. Gloves + Tear = Hand of Justice for Pyke and Graves.",
+              },
+              {
+                label: "HOLD",
+                icon: "clock",
+                items: ["TFT_Item_InfinityEdge"],
+                text: "A lone Sword with no second Sword or Gloves: hold for Infinity Edge. Sword + Tear makes Shojin for an AP pivot.",
+              },
+              {
+                label: "HOLD",
+                icon: "clock",
+                items: ["TFT_Item_LastWhisper"],
+                text: "A second Bow after Guinsoo's: Last Whisper is the bigger upgrade than a second attack-speed item.",
+              },
+              {
+                label: "DON'T",
+                icon: "bolt",
+                tone: "bad",
+                text: "Do not hold all components to 4-2. One completed item by 2-2 fights for five stages.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "early",
+        heading: "What to play early",
+        blocks: [
+          {
+            kind: "rows",
+            items: [
+              {
+                label: "2-1 BOARD",
+                icon: "users",
+                units: ["SET19_olaf", "SET19_gnar", "SET19_camille", "SET19_viego"],
+                text: "Play the strongest 4 units. tft.build names Olaf, Viego, Camille and Gnar for the Rock Vayne opener.",
+              },
+              {
+                label: "HOLD",
+                icon: "check",
+                units: ["SET19_olaf", "SET19_gnar", "SET19_camille", "SET19_lucian", "SET19_ezreal"],
+                text: "Hold Olaf, Gnar, Camille and cheap ranged AD holders (Lucian, Ezreal). Sell one-costs without a pair at 2-5.",
+              },
+              {
+                label: "HOLDER",
+                icon: "swords",
+                items: ["TFT_Item_InfinityEdge", "TFT_Item_LastWhisper", "TFT_Item_GuinsoosRageblade"],
+                text: "Put AD items on a 2-star unit you will sell at 8. Do not put three components on a one-cost you keep.",
+              },
+              {
+                label: "TRAP",
+                icon: "bolt",
+                tone: "bad",
+                text: "Rolling at 7 for a 4-cost. The pool is at 8.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "tempo",
+        heading: "Level on tempo",
+        blocks: [
+          {
+            kind: "rows",
+            items: [
+              { label: "2-1", icon: "arrow", text: "Level 4. Slam one completed item by 2-2. Keep pairs; do not roll." },
+              { label: "2-5", icon: "arrow", text: "Level 5. Keep 10+ gold. No roll." },
+              { label: "3-2", icon: "arrow", text: "Level 6. Keep 30+ gold. No roll; this is the health stage." },
+              { label: "3-5", icon: "arrow", text: "Level 7 on 3-5 or 3-6. Still no roll: rolling at 7 delays 8." },
+              { label: "4-2", icon: "coin", tone: "accent", text: "Level 8 with 30+ gold. Roll to 20 gold until your carry and two front units are two-star." },
+              { label: "LATE 8", icon: "clock", text: "If you are 70+ health on a win streak, 8 on 5-1 is the latest. Never later. A low-health 4-2 levels 8 and rolls now." },
+              { label: "FAST 9", icon: "star", text: "Skip the 8 roll only from 70+ health and 50+ gold at 4-2; level 9 on 5-1 or 5-2 and roll 50+ gold. Mobalytics shows 9 on 5-2 with 20+ gold; tft.build Swiftstriker Zeri shows 9 on 5-1." },
+            ],
+          },
+        ],
+      },
+      {
+        id: "at8",
+        heading: "What you can land at 8",
+        blocks: [
+          {
+            kind: "comps",
+            items: [
+              {
+                slug: "juggernaut-vayne-pyke",
+                when: "At 8",
+                note: "**Measured:** 4.43 avg, 52.6% top 4, 8.7% win, 13.4% of 43,240 boards (n=5,806). Source: tft.build A (Juggernaut Vayne); MID.GG A (Pyke). **Judgement:** primary AD flex. Vayne + Pyke behind Zac, Olaf and Yorick.",
+              },
+              {
+                slug: "classic-jhin",
+                when: "At 8",
+                note: "**Measured:** 5.05 avg, 38.6% top 4, 13.2% win, 1.0% pick (n=448). Source: tft.build S (Classical Jhin); tft.ninja as published. **Judgement:** the S and our small sample disagree; n=448 is thin, so read the direction only.",
+              },
+              {
+                slug: "swiftstriker-kayle",
+                when: "At 8",
+                note: "**Measured:** 4.16 avg, 57.2% top 4, 10.3% win (n=3,243). Source: tft.build S; MID.GG S (Kayle). **Judgement:** the shared AP/AD line; Guinsoo's makes it the best Bow-into-Rod board.",
+              },
+              {
+                slug: "full-ionic-spark",
+                when: "At 8",
+                note: "**Measured:** 4.72 avg, 43.8% top 4, 10.7% win, 2.7% pick (n=1,161). Source: tft.build A (Ionic Spark Jinx); tft.ninja B. **Judgement:** play it only when you have 5+ Ionic Spark units early.",
+              },
+              {
+                slug: "max-heartsteel-cap",
+                when: "At 8",
+                note: "**Measured:** 5.06 avg, 38.4% top 4, 4.8% win, 1.2% pick (n=523). Source: B; tft.ninja B (Vertical Heartsteel Aphelios). **Judgement:** only from a Heartsteel opener; not a default AD flex.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "at9",
+        heading: "What to add at 9",
+        blocks: [
+          {
+            kind: "comps",
+            items: [
+              {
+                slug: "goth-baddie",
+                when: "At 9",
+                note: "**Measured:** 4.28 avg, 52.5% top 4, 23.6% win, 2.3% pick (n=999). Source: Mobalytics A (Nine at the Disco, AD Fast 9); tft.build C (Swiftstriker Zeri). **Judgement:** Zeri + Smeech + Dr. Mundo at 9; skip 8 from 70+ health.",
+              },
+              {
+                slug: "smeech-operator",
+                when: "At 9",
+                note: "**Measured:** 4.60 avg, 44.2% top 4, 23.7% win, 0.6% pick (n=278). Source: Mobalytics S (Smeech Operator); tft.build A (Jazz Jinx); MID.GG B (Dr. Mundo). **Judgement:** high roll, low floor; n=278 is small.",
+              },
+              {
+                slug: "gu-feng-fast-9",
+                when: "At 9",
+                note: "**Measured:** 4.06 avg, 57.1% top 4, 18.7% win, 2.1% pick (n=925). Source: tft.build B Fast 9 (Gu Feng Xayah); tft.build shows 9 on 5-2. **Judgement:** play Gu Feng when you open its traits and have 70+ health.",
+              },
+              {
+                slug: "jazz-frontline",
+                when: "At 9",
+                note: "**Measured:** 4.38 avg, 52.4% top 4, 11.6% win, 5.8% pick (n=2,513). Source: B; our crawl shape. **Judgement:** Mel + Smeech; roll 8 lightly for Mel and the front, then 9.",
+              },
+            ],
+          },
+          {
+            kind: "rows",
+            items: [
+              {
+                label: "STAY 8",
+                icon: "shield",
+                tone: "good",
+                text: "If 9 costs your last 30 gold and your carry is one-star, stay at 8 and roll. Jhin, Vayne and Jinx finish at 8.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "commit",
+        heading: "Before you commit",
+        blocks: [
+          {
+            kind: "rows",
+            items: [
+              { label: "ITEMS", icon: "swords", text: "By 4-1 you need two AD items. Jhin: Infinity Edge + Last Whisper; Vayne: Guinsoo's + Last Whisper or Kraken's Fury; Jinx: Guinsoo's + Infinity Edge." },
+              { label: "COPIES", icon: "target", text: "Two copies of a 4-cost carry decides the roll: Vayne, Jhin, Jinx or Kayle." },
+              { label: "LOBBY", icon: "users", text: "Count Vayne/Pyke players. Two or more means Kayle or Ionic Spark Jinx is the better roll." },
+              { label: "SOURCE SPLIT", icon: "info", text: "Sources split: tft.build rates Classical Jhin and Swiftstriker Kayle S, and our crawl has Classic Jhin at 5.05 (n=448) against Swiftstriker Kayle at 4.16 (n=3,243)." },
+            ],
+          },
+        ],
+      },
+      {
+        id: "pivot",
+        heading: "Pivot rules",
+        blocks: [
+          {
+            kind: "rows",
+            items: [
+              { label: "3-2 NO AD", icon: "arrow", tone: "bad", text: "No Sword or Bow completed item by 3-2: switch to AP flex.", href: "/guides/ap-flex-fast-8-9", hrefLabel: "AP guide" },
+              { label: "4-1 CONTESTED", icon: "arrow", text: "Below 50 health and Vayne/Pyke is contested: play Classic Jhin or Kayle. Keep the AD items, change the board." },
+              { label: "4-2 MISS", icon: "arrow", text: "Roll misses Vayne and Pyke: put items on the first two-star AD 4-cost (Jinx, Graves, Miss Fortune), stop at 20 gold, drop 9." },
+              { label: "4-5 LOW", icon: "arrow", text: "One-star carry and 0 gold: stay 8 and roll after the next carousel; 9 is gone." },
+            ],
+          },
+        ],
+      },
+      {
+        id: "board",
+        heading: "Sample level-8 board",
+        blocks: [
+          {
+            kind: "board",
+            board: {
+              compSlug: "juggernaut-vayne-pyke",
+              title: "Juggernaut Pyke · level 8 on 4-2",
+              note: "Target: Vayne and Pyke two-star, Zac holding the front, roll to 20 gold. Items and stars as authored on the comp page.",
+            },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "opener-ap-or-ad",
+    title: "Read your opener: AP or AD at 2-1",
+    dek: "A short check from your first components to your 3-2 shop. Slam the item that fits both sides when you can, and choose AP flex or AD flex at 3-2, not at 2-1.",
+    answers: "Which flex side do my opening items open, AP or AD?",
+    setNumber: 19,
+    patch: "19.1c",
+    category: "Basics",
+    readingMinutes: 3,
+    updatedAt: "2026-12-15",
+    quickAnswer: [
+      "**Read your first two components at 2-1**, but pick AP or AD at 3-2.",
+      "**Slam a tank or flexible item** when the opener does not clearly pick a side.",
+      "**Use the 3-2 shop and pairs** to decide; the choice costs no gold.",
+    ],
+    stats: {
+      scope: "Swiftstriker Kayle example · 19.1 ladder games · 19.1c rules · comp_stats 15 Dec 2026 15:39",
+      items: [
+        { label: "Games (n)", value: "3,243", detail: "Swiftstriker Kayle boards" },
+        { label: "Avg place", value: "4.16", detail: "shared AP/AD board" },
+        { label: "Top 4", value: "57.2%", detail: "n=3,243" },
+        { label: "Win rate", value: "10.3%", detail: "n=3,243" },
+      ],
+    },
+    measured:
+      "19.1 ladder games, 19.1c rules — Riot labels all these games 19.1, so this is not a 19.1c-only slice. Our crawl comp_stats, Master+, EUW + KR, 43,240 boards, computed 15 Dec 2026 15:39: the AP/AD board averages, top-4 and win rates quoted, each with n. Source letters: the 15 Dec 2026 19.1c read of tft.build, tft.ninja, Mobalytics, MID.GG, lolchess and tactics.tools. Judgement: the item-to-side rules and the 3-2 flip.",
+    judgement:
+      "The mapping from components to AP or AD, the hold and slam calls, and when to change your mind at 3-2.",
+    counterCase:
+      "This guide is wrong when an emblem, hero augment or a two-star 3-cost carry decides the board before items do. Play the board the game gave you. If your items are split, this guide only tells you what to slam; it does not promise a side.",
+    mistakes: [
+      "Choosing AP or AD at 2-1 before your 3-2 shop.",
+      "Slamming a side-only item when a tank item keeps both sides open.",
+      "Rolling at 3-2 to find your side.",
+      "Ignoring a two-star 3-cost because it does not match your first item.",
+    ],
+    sources: [
+      { label: "tft.build Set 19 comps (19.1c)", href: "https://tft.build/comps/" },
+      { label: "tft.ninja Set 19 comps (19.1c)", href: "https://tft.ninja/comps?e=live" },
+      { label: "MID.GG Set 19 comps (19.1)", href: "https://mid.gg/tft/comps" },
+      { label: "Mobalytics best comps (19.1c)", href: "https://mobalytics.gg/tft/guides/best-tft-comps" },
+      { label: "lolchess v19.1c comps", href: "https://lolchess.gg/meta" },
+      { label: "tactics.tools team compositions", href: "https://tactics.tools/team-compositions/all" },
+    ],
+    compSlugs: [
+      "choreographer-ahri",
+      "juggernaut-vayne-pyke",
+      "rock-aurora",
+      "full-ionic-spark",
+    ],
+    sections: [
+      {
+        id: "read",
+        heading: "The 2-1 read",
+        blocks: [
+          {
+            kind: "rows",
+            items: [
+              {
+                label: "AP",
+                icon: "flask",
+                tone: "accent",
+                items: ["TFT_Item_JeweledGauntlet", "TFT_Item_SpearOfShojin", "TFT_Item_Morellonomicon"],
+                text: "Rod or Tear first: Jeweled Gauntlet (Rod + Gloves), Spear of Shojin (Sword + Tear), Morellonomicon (Rod + Belt), Archangel's Staff (Rod + Tear) or Blue Buff (Tear + Tear).",
+              },
+              {
+                label: "AD",
+                icon: "swords",
+                tone: "accent",
+                items: ["TFT_Item_InfinityEdge", "TFT_Item_LastWhisper", "TFT_Item_GuinsoosRageblade"],
+                text: "Sword or Bow first: Infinity Edge (Sword + Sword), Last Whisper (Bow + Gloves), Deathblade (Sword + Sword) or Guinsoo's Rageblade (Bow + Rod).",
+              },
+              {
+                label: "BOTH",
+                icon: "layers",
+                tone: "good",
+                items: ["TFT_Item_GuinsoosRageblade", "TFT_Item_PowerGauntlet"],
+                text: "Guinsoo's and Striker's Flail fit both sides. Slam one and decide at 3-2; do not pick a side at 2-1.",
+              },
+              {
+                label: "TANK",
+                icon: "shield",
+                text: "Chain, Cloak or Belt with no damage pair: slam a tank item (Gargoyle Stoneplate, Warmog's Armor) and keep both sides open.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "check",
+        heading: "The 3-2 check",
+        blocks: [
+          {
+            kind: "rows",
+            items: [
+              { label: "STAY AP", icon: "flask", text: "Two Rod/Tear items or a second AP component, plus an Annie/Alune/Ahri or Galio/Swain/Aurora pair. Play AP flex.", href: "/guides/ap-flex-fast-8-9", hrefLabel: "AP guide" },
+              { label: "STAY AD", icon: "swords", text: "Two Sword/Bow items or a second Bow component, plus a 2-star Olaf/Gnar/Camille or Lucian/Ezreal holder. Play AD flex.", href: "/guides/ad-flex-fast-8-9", hrefLabel: "AD guide" },
+              { label: "FLIP", icon: "arrow", tone: "bad", text: "Your 2-1 item is Guinsoo's or Striker's Flail and the 3-2 shop gives a pair on the other side. Play the side with the 2-star holder; no gold is lost." },
+              { label: "NO ROLL", icon: "clock", text: "3-2 is still a level, not a roll. Level 6 and keep 30+ gold; the choice costs nothing." },
+            ],
+          },
+        ],
+      },
+      {
+        id: "evidence",
+        heading: "What our crawl says at 8",
+        blocks: [
+          {
+            kind: "rows",
+            items: [
+              {
+                label: "AP",
+                icon: "chart",
+                text: "**Measured:** Choreographer Ahri 4.66 avg, 47.2% top 4 (n=4,991); Swiftstriker Kayle 4.16, 57.2% (n=3,243); Rock Aurora 4.33, 54.8% (n=2,577). Source: tft.build rates Choreographer Ahri and Swiftstriker Kayle S.",
+              },
+              {
+                label: "AD",
+                icon: "chart",
+                text: "**Measured:** Juggernaut Pyke 4.43 avg, 52.6% top 4 (n=5,806); Classic Jhin 5.05, 38.6% (n=448); Ionic Spark Jinx 4.72, 43.8% (n=1,161). Source: tft.build rates Classical Jhin S and Juggernaut Vayne A; n=448 for Jhin is thin.",
+              },
+              {
+                label: "9",
+                icon: "star",
+                text: "**Measured:** Goth Baddie 4.28 avg, 52.5% top 4 (n=999); Gu Feng Fast 9 4.06, 57.1% (n=925); Smeech Operator 4.60, 44.2% (n=278). Source: Mobalytics rates Smeech Operator S and Nine at the Disco A.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "next",
+        heading: "Where to go next",
+        blocks: [
+          {
+            kind: "rows",
+            items: [
+              { label: "AP", icon: "arrow", text: "Full plan, slams and sample board: AP flex fast 8/9.", href: "/guides/ap-flex-fast-8-9", hrefLabel: "AP guide" },
+              { label: "AD", icon: "arrow", text: "Full plan, slams and sample board: AD flex fast 8/9.", href: "/guides/ad-flex-fast-8-9", hrefLabel: "AD guide" },
+              { label: "WRONG", icon: "bolt", tone: "bad", text: "If an emblem, augment or 2-star 3-cost decides your board at 3-2, follow that instead of the item read." },
+            ],
+          },
+        ],
+      },
+    ],
+  },
 ];
+
+const CATEGORY_ORDER: GuideCategory[] = ["Leveling", "Items", "Comps", "Economy", "Basics"];
+
+/** Ordered for the index and previous/next links: grouped by category. */
+export const guides: Guide[] = [...baseGuides, ...guides191c].sort(
+  (a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category),
+);
 
 export function getGuide(slug: string): Guide | undefined {
   return guides.find((guide) => guide.slug === slug);
