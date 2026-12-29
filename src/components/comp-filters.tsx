@@ -9,9 +9,33 @@ import { TIER_ORDER, type CompListItem } from "@/lib/data";
 
 export type MetaQuery = Promise<Record<string, string | string[] | undefined>>;
 
+// docs/meta-audit.md: only matched variants, not the unresolved Senna/Jinx boards.
+const review: Record<string, { tier: Tier; evidence: string }> = {
+  "renegade-qiyana": { tier: "S", evidence: "S/S · tactics.tools 3.99 avg" },
+  "bodyguard-jax": { tier: "S", evidence: "S/S" },
+  "trickshot-draven": { tier: "A", evidence: "A/S" },
+  "juggernaut-vayne-pyke": { tier: "A", evidence: "A/A" },
+  "gu-feng-fast-9": { tier: "A", evidence: "A/A" },
+  "full-ionic-spark": { tier: "B", evidence: "B/A" },
+};
+
+export function editorialTier(comp: CompListItem): Tier {
+  return review[comp.slug]?.tier ?? metaBriefs[comp.slug]?.rating ?? comp.tier;
+}
+
+export function TierSources({ comp }: { comp: CompListItem }) {
+  const audit = review[comp.slug];
+  return (
+    <span className="block whitespace-normal text-xs font-medium text-accent">
+      {comp.visibleStats ? `Sample ${compTier(comp)} · ` : null}
+      Editorial {editorialTier(comp)} · {audit ? `19.2 review (${audit.evidence})` : comp.patch}
+    </span>
+  );
+}
+
 export function compTier(comp: CompListItem): Tier {
   const stats = comp.visibleStats;
-  if (!stats) return metaBriefs[comp.slug]?.rating ?? comp.tier;
+  if (!stats) return editorialTier(comp);
   if (stats.top4CiLow >= 0.55) return "S";
   if (stats.top4CiLow >= 0.5) return "A";
   if (stats.top4CiLow >= 0.43) return "B";
@@ -40,7 +64,9 @@ export function filterComps(all: CompListItem[], query: Awaited<MetaQuery>, view
   const styles = [...new Set(all.map((comp) => comp.playstyle))].sort();
   const tier = TIER_ORDER.find((value) => value === query.tier) ?? "";
   const style = styles.find((value) => value === query.style) ?? "";
-  const comps = all.filter((comp) => (!tier || compTier(comp) === tier) && (!style || comp.playstyle === style));
+  const styled = all.filter((comp) => !style || comp.playstyle === style);
+  const comps = styled.filter((comp) => !tier || compTier(comp) === tier || editorialTier(comp) === tier);
+  const counts = TIER_ORDER.map((value) => `${value} ${styled.filter((comp) => editorialTier(comp) === value).length}`);
   const current = { tier, style };
   const options = (values: string[]) => [
     { value: "", label: "All" },
@@ -50,6 +76,8 @@ export function filterComps(all: CompListItem[], query: Awaited<MetaQuery>, view
     <>
       <CompViewTabs active={view} tier={tier} style={style} />
       <div className="mt-3 space-y-2 rounded-xl border border-line bg-surface p-3">
+        <p className="text-sm font-semibold text-accent">Editorial · {counts.join(" · ")}</p>
+        <p className="text-xs text-muted">Tier matches either source. Sample tiers keep their own bands. 19.2 review: tft.build / EmblemComp, 29 Dec 2026.</p>
         <FilterRow label="Tier" paramName="tier" options={options(TIER_ORDER)} activeValue={tier} basePath={basePath} current={current} />
         <FilterRow label="Style" paramName="style" options={options(styles)} activeValue={style} basePath={basePath} current={current} />
         <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-muted">
