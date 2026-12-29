@@ -64,15 +64,15 @@ const GROUPS = [
     columns: ["Style", "Difficulty", "Units", "Cost", "3★", "Core", "Flex", "Trait", "Items", "Augments"],
   },
   {
-    label: "Our crawl",
+    label: "Comp sample",
     columns: ["Patch", "Region", "Rank", "Games", "Avg", "Top 4", "Win", "Pick", "Top-4 floor", "Computed"],
   },
 ] as const;
 
 function sampleTitle(comp: CompListItem): string {
   return comp.visibleStats
-    ? `Measured on ${formatGames(comp.visibleStats.games)} of our crawled boards`
-    : "Our crawl has no sample for this comp in this scope";
+    ? `${formatGames(comp.visibleStats.games)} boards · ${comp.statsSource}`
+    : "No sample for this comp in this scope";
 }
 
 export function CompStatsTable({
@@ -99,8 +99,8 @@ export function CompStatsTable({
   return (
     <section className="mt-6 overflow-hidden rounded-xl border border-line bg-surface">
       <p className="border-b border-line px-3 py-2 text-[11px] leading-relaxed text-muted">
-        A dash means our crawl has no sample for that comp in this scope — it is never a
-        zero. Columns are grouped by where the number comes from.
+        A dash means no sample, not zero. Consensus comes from published tier lists,
+        not from match results.
       </p>
 
       <div className="overflow-x-auto">
@@ -195,10 +195,10 @@ export function CompStatsTable({
 
                   {/* Consensus */}
                   <td className="px-2 py-1.5 text-right" title="Mean of the published tier letters">
-                    <span className="stat-value">{comp.consensus.score.toFixed(2)}</span>
+                    <span className="stat-value">{comp.consensus.sources.length ? comp.consensus.score.toFixed(2) : NO_SAMPLE}</span>
                   </td>
                   <td className="px-2 py-1.5 text-right" title="Published lists that cover this comp">
-                    {comp.consensus.sources.length}
+                    {comp.consensus.sources.length || NO_SAMPLE}
                   </td>
 
                   {/* Board */}
@@ -278,9 +278,9 @@ export function CompStatsTable({
                   </td>
                   <td
                     className="whitespace-nowrap px-2 py-1.5 text-right"
-                    title="When the crawler last materialised this row"
+                    title="Sample date"
                   >
-                    {stats ? formatDate(stats.computedAt) : NO_SAMPLE}
+                    {stats && Number.isFinite(Date.parse(stats.computedAt)) ? formatDate(stats.computedAt) : NO_SAMPLE}
                   </td>
                 </tr>
               );
