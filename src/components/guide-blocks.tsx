@@ -160,14 +160,14 @@ export function GuideRows({
             ) : null}
 
             {row.units && row.units.length > 0 ? (
-              <span className="flex shrink-0 items-center gap-1">
+              <span className="flex flex-wrap items-center gap-1">
                 {row.units.map((id) => (
                   <UnitIcon key={id} id={id} size={20} />
                 ))}
               </span>
             ) : null}
 
-            <span className="min-w-[12rem] flex-1 text-[13px] leading-snug text-fg/80">
+            <span className="min-w-0 basis-full text-sm leading-snug text-fg/80 sm:min-w-[12rem] sm:flex-1">
               <InlineText text={row.text} />
             </span>
 
@@ -236,19 +236,33 @@ export function GuideComps({
               </p>
             ) : null}
 
+            {comp.preconditions.length > 0 ? (
+              <div className="mt-3 text-sm">
+                <h4 className="font-semibold text-accent">Play only if</h4>
+                <ul className="mt-1 list-disc space-y-1 pl-4">
+                  {comp.preconditions.map((condition) => (
+                    <li key={condition}><InlineText text={condition} /></li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
             <div className="mt-2 flex flex-wrap gap-1.5">
               {comp.board.map((slot) => (
                 <UnitIcon key={slot.id} id={slot.id} size={24} star={slot.star} />
               ))}
             </div>
 
+            {priorities.length > 0 ? (
+              <h4 className="mt-3 text-sm font-semibold text-accent">Item priority</h4>
+            ) : null}
             <ul className="mt-2 space-y-1">
               {priorities.map((entry) => {
                 const unit = unitIndex.get(entry.unitId);
                 return (
                   <li
                     key={entry.unitId}
-                    className="flex items-center gap-1.5 text-[10px] text-muted"
+                    className="flex flex-wrap items-center gap-1.5 text-xs text-muted"
                   >
                     <span className="w-16 shrink-0 truncate">{unit?.name ?? entry.unitId}</span>
                     <span className="flex items-center gap-0.5">
@@ -256,7 +270,7 @@ export function GuideComps({
                         <ItemIcon
                           key={`${id}-${index}`}
                           item={resolveItem(id, itemIndex)}
-                          size={16}
+                          size={24}
                         />
                       ))}
                     </span>
@@ -265,7 +279,19 @@ export function GuideComps({
               })}
             </ul>
 
-            <p className="mt-2 text-[11px] leading-snug text-muted">
+            {comp.stages.length > 0 ? (
+              <details className="mt-3 border-t border-line text-sm">
+                <summary className="cursor-pointer py-3 font-semibold text-accent">Stage plan</summary>
+                <ol className="space-y-2">
+                  {comp.stages.map(({ stage, plan }) => (
+                    <li key={stage}>
+                      <strong>Stage {stage}: </strong><InlineText text={plan} />
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            ) : null}
+            <p className="mt-2 text-sm leading-snug text-muted">
               <InlineText text={ref.note} />
             </p>
           </article>
@@ -306,7 +332,7 @@ export function GuideBoardView({
         ) : null}
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+      <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2">
         {slots.map((slot) => {
           const unit = unitIndex.get(slot.id);
           const name = unit?.name ?? slot.id;

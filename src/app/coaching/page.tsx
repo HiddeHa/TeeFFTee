@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { CoachingCTA } from "@/components/coaching-cta";
+import { FreePlayPlan } from "@/components/free-play-plan";
 import { TrackedLink } from "@/components/tracked-link";
 import { site } from "@/content/site";
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 const STEPS = [
   {
     title: "Book a slot",
-    body: "Pick a time from the booking page. You get a confirmation with a short form: rank, region and what you feel is holding you back.",
+    body: "Choose a session and arrange a time. Share your rank, region and what you feel is holding you back.",
   },
   {
     title: "Send your games",
@@ -57,17 +57,15 @@ function priceLabel(price: number, currency: string): string {
 export default function CoachingPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6">
-      <header className="py-12 sm:py-16">
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
-          Coaching
-        </p>
-        <h1 className="mt-3 max-w-2xl text-3xl font-semibold leading-tight sm:text-4xl">
-          Get unstuck in one patch, not one season.
-        </h1>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted">
-          One-to-one sessions on your own games. We look at the decisions you are making
-          on 3-2 and 4-1, not at a tier list — you already know the comps, or you would
-          not be here.
+      <header className="py-6">
+        <h1 className="text-2xl font-semibold sm:text-3xl">TFT coaching</h1>
+      </header>
+      <FreePlayPlan />
+      <section className="py-7">
+        <h2 className="text-lg font-semibold">Optional 1:1 review</h2>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+          Want feedback on your own games? We review your choices at 3-2 and 4-1 and
+          pick three things to practise next.
         </p>
 
         <div className="card mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm">
@@ -77,7 +75,7 @@ export default function CoachingPage() {
           </span>
           <span className="text-muted">{site.author.proof}</span>
         </div>
-      </header>
+      </section>
 
       <section>
         <h2 className="text-lg font-semibold">Sessions</h2>
@@ -116,7 +114,7 @@ export default function CoachingPage() {
               <div className="mt-5">
                 <TrackedLink
                   href={site.bookingUrl}
-                  target="_blank"
+                  target={site.bookingUrl.startsWith("mailto:") ? undefined : "_blank"}
                   rel="noopener noreferrer"
                   event="cta_book_coaching"
                   placement={`coaching_offer_${offer.id}`}
@@ -124,7 +122,7 @@ export default function CoachingPage() {
                     offer.flagship ? "btn btn-primary w-full" : "btn btn-ghost w-full"
                   }
                 >
-                  Book {offer.name.toLowerCase()}
+                  {site.bookingUrl.startsWith("mailto:") ? "Email about" : "Book"} {offer.name.toLowerCase()}
                 </TrackedLink>
               </div>
             </div>
@@ -167,9 +165,7 @@ export default function CoachingPage() {
         </div>
       </section>
 
-      <div className="mt-14">
-        <CoachingCTA variant="band" placement="coaching_footer" />
-      </div>
+
     </div>
   );
 }
