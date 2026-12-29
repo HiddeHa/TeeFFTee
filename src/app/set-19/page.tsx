@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { ExploreHeader } from "@/components/explore-header";
 import { DataNote } from "@/components/data-note";
 import { Glyph, Tag } from "@/components/glyph";
 import { Set19StatusTag } from "@/components/set19-status-tag";
@@ -31,7 +32,7 @@ export const revalidate = 3_600;
 export const metadata: Metadata = {
   title: `Set ${set19.number}: ${set19.name}`,
   description:
-    "TFT Set 19, Prismatic Tour, is live. The 19.1 dates, Riot's 94 champions, the 47 traits and five Prismatic traits, the returning champion unlocks, and what is still unpublished.",
+    "Explore TFT Set 19: Prismatic Tour, including champions, trait breakpoints, unlock quests and the patch schedule.",
   alternates: { canonical: "/set-19" },
 };
 
@@ -51,9 +52,7 @@ function LiveDataState({ health }: { health: DataHealth | null }) {
   if (health === null) {
     return (
       <DataNote>
-        Set {set19.number} is live, but no crawler database is attached here, so there are
-        no Set {set19.number} numbers to show. Comps and tier lists on this site come from
-        crawled boards; nothing is estimated in the meantime.
+        Ranked data for Set {set19.number} is unavailable. The roster and trait guide are still available.
       </DataNote>
     );
   }
@@ -69,42 +68,25 @@ function LiveDataState({ health }: { health: DataHealth | null }) {
   return (
     <DataNote>
       <Glyph name="dots" size={11} className="mr-1" />
-      {(health.aggregation.boards - health.aggregation.classified).toLocaleString("en-GB")} / {health.aggregation.boards.toLocaleString("en-GB")} Master+ boards unclaimed ({formatPercent(health.aggregation.share, 1)}) ·{" "}
+      {(health.aggregation.boards - health.aggregation.classified).toLocaleString("en-GB")} / {health.aggregation.boards.toLocaleString("en-GB")} Master+ boards unclassified on patch {health.patch} ({formatPercent(health.aggregation.share, 1)}) ·{" "}
       <Link href="/meta/stats" className="text-accent hover:underline">data health</Link>
     </DataNote>
   );
 }
 
 export default async function Set19Page() {
-  // The same clock as the stale-set guard and the launch band, so this page cannot
-  // disagree with either about whether launch day has arrived.
   const isLive = isSet19Live();
-  const health = isLive ? await loadDataHealth(set19.number, set19.patch) : null;
+  const patch = site.setNumber === set19.number ? site.currentPatch : set19.patch;
+  const health = isLive ? await loadDataHealth(set19.number, patch) : null;
   return (
     <div className="mx-auto max-w-3xl px-4 sm:px-6">
-      <header className="py-12">
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
-          Set {set19.number} · {set19.name}
-        </p>
-        <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">94 champions · 5 Prismatic traits · live.</h1>
-        <p className="mt-4 flex flex-wrap items-center gap-1.5">
-          <Tag icon="flame" tone="accent">Patch {set19.patch}</Tag>
-          <Tag icon="check">Riot posts</Tag>
-          <Tag icon="spark">Dev Drop read</Tag>
-          <Tag icon="info">unconfirmed coverage</Tag>
-        </p>
-
-        <div className="mt-5 flex flex-wrap gap-1.5">
-          <span className="chip" data-active={isLive ? "true" : undefined}>
-            {isLive ? `Live since ${set19.launchDate}` : `Launches ${set19.launchDate}`}
-          </span>
-          <span className="chip">Patch {set19.patch}</span>
-          {isLive ? null : <span className="chip">PBE ~{set19.pbeDate}</span>}
-          <span className="chip">94 champions</span>
-          <span className="chip">5 Prismatic traits</span>
-          <span className="chip">{set19.nextPatch} on {set19.nextPatchDate}</span>
-        </div>
-      </header>
+      <ExploreHeader
+        status={`Set ${set19.number} · ${isLive ? "Released" : "Scheduled for"} ${set19.launchDate}`}
+        title={set19.name}
+        description="Explore the champion roster, trait breakpoints and unlock quests from the Set 19 reveal."
+        action="Browse champions"
+        href="/set-19/units"
+      />
 
       <Set19Tabs active="overview" />
 
@@ -156,7 +138,7 @@ export default async function Set19Page() {
             >
               <span className="stat-value w-14 shrink-0 text-sm font-semibold">{row.patch}</span>
               <span className="w-36 shrink-0 text-[13px]">{row.date}</span>
-              <span className="min-w-0 flex-1 text-[13px] leading-relaxed text-muted">
+              <span className="w-full text-[13px] leading-relaxed text-muted sm:w-auto sm:flex-1">
                 {row.note}
               </span>
               <Set19StatusTag status={row.status} />
@@ -165,7 +147,7 @@ export default async function Set19Page() {
         </ul>
 
         <p className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted">
-          <Tag icon="check">Live {set19.launchDate}</Tag>
+          <Tag icon="check">Set release · {set19.launchDate}</Tag>
           <Tag icon="clock">Client {set19.scheduleDate}</Tag>
         </p>
       </section>

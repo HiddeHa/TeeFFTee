@@ -879,7 +879,7 @@ export const set19Unknowns: Unknown[] = [
   {
     topic: "How the set actually plays on the live ladder",
     why:
-      "Riot's reveal describes the set; only ranked games show which boards work. This site's crawl has no Set 19 sample yet, so the tier list keeps its pre-launch letters and says “collecting data” until it does.",
+      "Riot's reveal describes the set; only ranked games show which boards work. Check the patch and sample size on the Meta page before comparing comps.",
   },
 ];
 
