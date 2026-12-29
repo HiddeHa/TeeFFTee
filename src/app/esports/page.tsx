@@ -11,6 +11,8 @@ import {
   TIME_ZONE,
   esportsCalendar,
   eventsThisWeek,
+  eventStream,
+  hasEnded,
   feedPath,
   formatEventWhen,
   monthHeading,
@@ -48,6 +50,7 @@ function toDisplay(event: EsportsEvent): EsportsDisplayEvent {
     location: event.location ?? null,
     registration: event.registration ?? null,
     notes: event.notes ?? null,
+    stream: eventStream(event),
     source: event.source,
     sourceLabel: event.sourceLabel ?? "Source",
     lastChecked: event.lastChecked,
@@ -73,9 +76,12 @@ function CategoryChip({ category, label }: { category: EsportsEvent["category"];
 export default function EsportsPage() {
   const now = new Date();
   const events = sortedEvents();
-  const displayEvents = events.map(toDisplay);
-  const week = eventsThisWeek(now);
-  const upcoming = nextEvent(now);
+  const active = events.filter((event) => !hasEnded(event, now));
+  const past = events.filter((event) => hasEnded(event, now)).reverse();
+  const week = eventsThisWeek(now, active);
+  const matches = active.filter((event) => event.category === "riot" || event.category === "community");
+  const upcoming = matches.find(eventStream) ?? nextEvent(now, matches);
+  const stream = upcoming && eventStream(upcoming);
   const feedLinks: EsportsFeedLink[] = FEEDS.map((feed) => ({
     id: feed.id,
     label: feed.label,
@@ -108,7 +114,10 @@ export default function EsportsPage() {
           <span className="chip">{esportsCalendar.region}</span>
           <span className="chip">times in {TIME_ZONE}</span>
           <span className="chip">last checked {formatDate(esportsCalendar.lastChecked)}</span>
-          <span className="chip">Riot wins any conflict</span>
+          <a href="#feeds" className="chip text-accent hover:underline">Calendar feeds</a>
+          <a href="https://www.twitch.tv/teamfighttactics" target="_blank" rel="noopener noreferrer" className="chip text-accent hover:underline">
+            Official TFT Twitch <Glyph name="arrow" size={11} />
+          </a>
         </p>
       </header>
 
@@ -116,7 +125,7 @@ export default function EsportsPage() {
       <section className="mt-6 grid gap-3 md:grid-cols-5">
         <article className="card p-4 md:col-span-2">
           <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-accent">
-            <Glyph name="spark" size={14} /> Next event
+            <Glyph name="spark" size={14} /> {stream ? "Next stream" : "Next tournament"}
           </h2>
           {upcoming ? (
             <div className="mt-2">
@@ -141,6 +150,11 @@ export default function EsportsPage() {
               {upcoming.notes ? (
                 <p className="mt-2 text-xs leading-relaxed text-muted">{upcoming.notes}</p>
               ) : null}
+              {stream && (
+                <a className="btn btn-primary btn-sm mt-3 mr-3" href={stream} target="_blank" rel="noopener noreferrer">
+                  Watch stream <Glyph name="arrow" size={12} />
+                </a>
+              )}
               <a
                 href={upcoming.source}
                 target="_blank"
@@ -152,7 +166,7 @@ export default function EsportsPage() {
             </div>
           ) : (
             <p className="mt-2 text-sm text-muted">
-              No upcoming EMEA event is listed in the calendar right now. Check the sources
+              No upcoming EMEA tournament is listed in the calendar right now. Check the sources
               below, or subscribe to a feed to hear about the next one.
             </p>
           )}
@@ -175,20 +189,20 @@ export default function EsportsPage() {
                     category={event.category}
                     label={CATEGORY_LABELS[event.category]}
                   />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm">{event.title}</span>
+                  <span className="min-w-0 flex-auto basis-48">
+                    <span className="block text-sm">{event.title}</span>
                     <span className="text-[11px] text-muted">{formatEventWhen(event)}</span>
                     {event.registration ? (
                       <span className="ml-2 text-[11px] text-fg/80">{event.registration}</span>
                     ) : null}
                   </span>
                   <a
-                    href={event.source}
+                    href={eventStream(event) ?? event.source}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex shrink-0 items-center gap-1 text-[11px] text-accent hover:underline"
                   >
-                    {event.sourceLabel ?? "Source"} <Glyph name="arrow" size={10} />
+                    {eventStream(event) ? "Watch stream" : event.sourceLabel ?? "Source"} <Glyph name="arrow" size={10} />
                   </a>
                 </li>
               ))}
@@ -198,10 +212,10 @@ export default function EsportsPage() {
       </section>
 
       {/* Filters + month groups (client island for the filter buttons only). */}
-      <EsportsEvents events={displayEvents} />
+      <EsportsEvents events={active.map(toDisplay)} />
 
       {/* Feeds. */}
-      <section className="mt-12">
+      <section id="feeds" className="mt-12 scroll-mt-24">
         <h2 className="flex items-center gap-1.5 text-xl font-semibold">
           <Glyph name="spark" size={16} className="text-accent" /> Calendar feeds
         </h2>
@@ -219,6 +233,8 @@ export default function EsportsPage() {
           </span>
         </p>
       </section>
+
+      <EsportsEvents events={past.map(toDisplay)} past />
 
       {/* Community watch + sources. */}
       <section className="mt-10 grid gap-3 md:grid-cols-2">

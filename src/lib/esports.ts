@@ -22,6 +22,7 @@ export type EsportsEvent = {
   /** Registration line shown on the row, e.g. "register by 4 Jan, 21:00 CET". */
   registration?: string;
   notes?: string;
+  streamUrl?: string;
   source: string;
   sourceLabel?: string;
   lastChecked: string;
@@ -258,18 +259,21 @@ export function eventsThisWeek(
 ): EsportsEvent[] {
   const todayUtc = Date.parse(`${dateKey(now)}T00:00:00Z`);
   const nextWeekUtc = todayUtc + 7 * 86_400_000;
-  const todayKey = dateKey(now);
-
   return sortedEvents(events).filter((event) => {
     const startDate = event.allDay ? event.start : dateKey(instantOf(event));
-    const endDate = event.allDay
-      ? // end is exclusive for all-day events
-        dateKey(new Date(Date.parse(`${event.end}T00:00:00Z`) - 1))
-      : dateKey(endInstantOf(event));
-    const startUtc = Date.parse(`${startDate}T00:00:00Z`);
-    const endUtc = Date.parse(`${endDate}T00:00:00Z`);
-    return endDate >= todayKey && startUtc < nextWeekUtc && endUtc >= todayUtc;
+    return !hasEnded(event, now) && Date.parse(`${startDate}T00:00:00Z`) < nextWeekUtc;
   });
+}
+
+export function hasEnded(event: EsportsEvent, now: Date): boolean {
+  return event.allDay ? event.end <= dateKey(now) : Date.parse(event.end) <= now.getTime();
+}
+
+export function eventStream(event: EsportsEvent): string | undefined {
+  if (event.streamUrl?.startsWith("https://")) return event.streamUrl;
+  if (/^https:\/\/(?:www\.)?(?:twitch\.tv|youtube\.com|youtu\.be)\//i.test(event.source)) {
+    return event.source;
+  }
 }
 
 /** The earliest event that has not finished yet, or null. */
@@ -277,13 +281,7 @@ export function nextEvent(
   now: Date = new Date(),
   events: EsportsEvent[] = esportsCalendar.events,
 ): EsportsEvent | null {
-  const upcoming = sortedEvents(events).filter((event) => {
-    if (event.allDay) {
-      return dateKey(new Date(`${event.end}T00:00:00Z`)) > dateKey(now);
-    }
-    return endInstantOf(event).getTime() >= now.getTime();
-  });
-  return upcoming[0] ?? null;
+  return sortedEvents(events).find((event) => !hasEnded(event, now)) ?? null;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -337,7 +335,9 @@ function icsDateOnly(value: string): string {
 
 function eventToIcsLines(event: EsportsEvent, dtstamp: string): string[] {
   const label = CATEGORY_LABELS[event.category];
+  const stream = eventStream(event);
   const description = [
+    stream && `Stream: ${stream}`,
     event.notes,
     event.registration,
     `Category: ${label}`,

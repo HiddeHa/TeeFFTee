@@ -16,6 +16,7 @@ export type EsportsDisplayEvent = {
   location: string | null;
   registration: string | null;
   notes: string | null;
+  stream?: string;
   source: string;
   sourceLabel: string;
   lastChecked: string;
@@ -43,7 +44,8 @@ const CHIP_TONES: Record<EsportsDisplayEvent["category"], string> = {
   snapshot: "border-[#5aa9f0]/40 bg-[#5aa9f0]/10 text-[#7fb5ff]",
 };
 
-export function EsportsEvents({ events }: { events: EsportsDisplayEvent[] }) {
+export function EsportsEvents({ events, past = false }: { events: EsportsDisplayEvent[]; past?: boolean }) {
+  const title = past ? "Past events" : "Upcoming events";
   const [filter, setFilter] = useState<FilterId>("all");
 
   const visible = useMemo(
@@ -65,12 +67,12 @@ export function EsportsEvents({ events }: { events: EsportsDisplayEvent[] }) {
     <section className="mt-10">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 className="text-xl font-semibold">Upcoming events</h2>
+          <h2 className="text-xl font-semibold">{title}</h2>
           <p className="mt-1 text-xs text-muted">
-            {visible.length} of {events.length} listed · grouped by month · {events[0]?.lastChecked ? `checked ${events[0].lastChecked}` : ""}
+            {visible.length} of {events.length} listed · {past ? "most recent first" : "includes ongoing events"} · Europe/Amsterdam
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter events">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Filter: ${title}`}>
           {FILTERS.map((entry) => {
             const count =
               entry.id === "all"
@@ -100,7 +102,8 @@ export function EsportsEvents({ events }: { events: EsportsDisplayEvent[] }) {
 
       {groups.length === 0 ? (
         <div className="mt-4 rounded-xl border border-line bg-surface px-3 py-3 text-xs text-muted">
-          No events match this filter yet. Switch to All to see every upcoming event.
+          {events.length ? "No events match this filter. Switch to All to see every event in this section."
+            : past ? "No past events listed yet." : "No upcoming events scheduled yet."}
         </div>
       ) : (
         groups.map((group) => (
@@ -114,7 +117,7 @@ export function EsportsEvents({ events }: { events: EsportsDisplayEvent[] }) {
             </h3>
             <ul className="mt-2 space-y-1.5">
               {group.events.map((event) => (
-                <li key={event.id} className="card flex flex-wrap items-start gap-x-3 gap-y-1.5 px-3 py-2.5">
+                <li key={event.id} className="card flex flex-col items-start gap-x-3 gap-y-1.5 px-3 py-2.5 sm:flex-row">
                   <span
                     className={classNames(
                       "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium leading-tight",
@@ -142,6 +145,11 @@ export function EsportsEvents({ events }: { events: EsportsDisplayEvent[] }) {
                       <p className="mt-1 text-[11px] leading-relaxed text-muted">{event.notes}</p>
                     ) : null}
                   </div>
+                  {!past && event.stream && (
+                    <a href={event.stream} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm">
+                      Watch stream <Glyph name="arrow" size={12} />
+                    </a>
+                  )}
                   <a
                     href={event.source}
                     target="_blank"
