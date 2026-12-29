@@ -1,7 +1,7 @@
 "use client";
 
 import type { DragEvent } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { AssetImage } from "@/components/asset-image";
 import { classNames } from "@/lib/format";
@@ -77,6 +77,7 @@ function Tile({
         event.stopPropagation();
         onSelect();
       }}
+      data-card={option.id}
       aria-pressed={selected}
       title={`${option.name}${option.meta ? ` · ${option.meta}` : ""}`}
       className={classNames(
@@ -131,6 +132,20 @@ export function TierListMaker({
   const [storageError, setStorageError] = useState<string | null>(null);
 
   const [selected, setSelected] = useState<string | null>(null);
+  const actionBar = useRef<HTMLDivElement>(null);
+  const cardArea = useRef<HTMLDivElement>(null);
+  const focusAfterMove = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (selected) actionBar.current?.querySelector("button")?.focus({ preventScroll: true });
+    const id = focusAfterMove.current;
+    if (!id) return;
+    focusAfterMove.current = null;
+    const area = cardArea.current;
+    const tile = area?.querySelector<HTMLButtonElement>(`[data-card="${CSS.escape(id)}"]`);
+    (tile ?? area?.querySelector("input"))?.focus();
+  }, [selected]);
+
   const [query, setQuery] = useState("");
   const [facet, setFacet] = useState("");
   const [dragOver, setDragOver] = useState<TierRow | "pool" | null>(null);
@@ -306,9 +321,9 @@ export function TierListMaker({
   const totalForKind = kindLists.reduce((total, list) => total + countPlaced(list), 0);
 
   return (
-    <div>
+    <div ref={cardArea}>
       {/* Type tabs, the way every tier list site splits champions / items / augments. */}
-      <div className="flex items-center gap-1 border-b border-line">
+      <div className="flex flex-wrap items-center gap-1 border-b border-line">
         {TIER_LIST_KINDS.map((kind) => {
           const count = lists.filter((list) => list.kind === kind).length;
           const isActive = kind === activeKind;
@@ -417,15 +432,6 @@ export function TierListMaker({
             />
             <span className="chip">{placedCount} placed</span>
             <div className="ml-auto flex flex-wrap gap-2">
-              {selected && placedIds.has(selected) ? (
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => move(selected, null)}
-                >
-                  Unrank selected
-                </button>
-              ) : null}
               <button type="button" className="btn btn-ghost btn-sm" onClick={clearTiers}>
                 Clear tiers
               </button>
@@ -440,8 +446,8 @@ export function TierListMaker({
           </div>
 
           <p className="mt-1 px-1 text-[11px] text-muted">
-            Drag a card into a row, or click a card then a row. Saved in this browser
-            only.
+            Select a card and choose a tier, or drag it into a row. Choose Unrank to
+            return a card to the pool. Saved in this browser only.
           </p>
 
           {missing > 0 ? (
@@ -629,6 +635,61 @@ export function TierListMaker({
                 : "Drag a card into a tier, or click a card and then a tier."}
             </p>
           </div>
+
+          {selected && (
+            <div
+              ref={actionBar}
+              role="group"
+              aria-label={`Rank ${optionIndex.get(selected)?.name ?? selected}`}
+              className="sticky bottom-2 z-20 mx-auto mt-2 flex max-w-xl flex-wrap items-center justify-center gap-1 rounded-xl border border-accent/50 bg-surface p-2 shadow-lg"
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  focusAfterMove.current = selected;
+                  setSelected(null);
+                }
+              }}
+            >
+              <span className="w-full truncate text-center text-xs font-semibold">
+                {optionIndex.get(selected)?.name ?? selected} · Choose tier
+              </span>
+              {TIER_ROWS.map((row) => (
+                <button
+                  key={row}
+                  type="button"
+                  className={classNames("size-10 rounded-md font-bold", BAND[row])}
+                  aria-label={`Place in tier ${row}`}
+                  onClick={() => {
+                    focusAfterMove.current = selected;
+                    move(selected, row);
+                  }}
+                >
+                  {row}
+                </button>
+              ))}
+              {placedIds.has(selected) && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm min-h-10"
+                  onClick={() => {
+                    focusAfterMove.current = selected;
+                    move(selected, null);
+                  }}
+                >
+                  Unrank
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm min-h-10"
+                onClick={() => {
+                  focusAfterMove.current = selected;
+                  setSelected(null);
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          )}
         </>
       ) : (
         <div className="mt-5 rounded-xl border border-dashed border-line bg-surface/60 p-8">
