@@ -8,7 +8,7 @@ import { SiteNav } from "./site-nav";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-30 border-b border-line/80 bg-ink/85 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-line bg-ink/95 backdrop-blur">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex items-center justify-between gap-3 py-3">
           <Link href="/" className="flex items-center gap-2.5">
@@ -27,7 +27,6 @@ export function SiteHeader() {
           </Link>
 
           <div className="flex items-center gap-3">
-            <SiteNav className="hidden xl:flex" />
             {/* A client island: reading the session server-side would make every
                 page dynamic, because this header is in the root layout. */}
             <AuthControl />
@@ -35,7 +34,7 @@ export function SiteHeader() {
           </div>
         </div>
 
-        <SiteNav className="flex items-center overflow-x-auto pb-2 xl:hidden" />
+        <SiteNav />
       </div>
     </header>
   );

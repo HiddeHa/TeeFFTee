@@ -4,7 +4,10 @@ import { RIOT_DISCLAIMER, site } from "@/content/site";
 
 const PRODUCT_LINKS = [
   { href: "/meta", label: "Meta" },
+  { href: "/guides", label: "Guides" },
   { href: "/teambuilder", label: "Teambuilder" },
+  { href: "/leaderboards", label: "Leaderboards" },
+  { href: "/esports", label: "Esports" },
   { href: `/patch/${site.currentPatch}`, label: "Patch notes" },
   { href: "/set-19", label: "Set 19" },
   { href: "/coaching", label: "Coaching" },
@@ -19,11 +22,11 @@ const SITE_LINKS = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-16 border-t border-line/80">
+    <footer className="mt-16 border-t border-line bg-surface">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <p className="text-sm font-semibold">{site.name}</p>
+            <Link href="/" className="text-sm font-semibold text-accent hover:underline">{site.name}</Link>
             <p className="mt-2 max-w-xs text-xs leading-relaxed text-muted">
               {site.tagline}
             </p>

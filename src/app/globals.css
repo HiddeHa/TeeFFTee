@@ -5,11 +5,11 @@
   --color-ink: #08090c;
   --color-surface: #101218;
   --color-raised: #161922;
-  --color-line: #242835;
+  --color-line: #303544;
 
   /* Text */
   --color-fg: #e8eaf0;
-  --color-muted: #99a0b0;
+  --color-muted: #abb2c2;
 
   /* Brand */
   --color-accent: #f2b33d;
@@ -33,6 +33,8 @@
 @layer base {
   html {
     color-scheme: dark;
+    /* Keep keyboard focus and fragment targets below the sticky header. */
+    scroll-padding-top: 8rem;
     -webkit-text-size-adjust: 100%;
   }
 
