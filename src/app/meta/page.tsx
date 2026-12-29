@@ -17,12 +17,12 @@ import { set19UnitIndex } from "@/content/set-19-catalogue";
 import { site } from "@/content/site";
 import type { BoardUnit, Tier } from "@/content/types";
 import { COST_BORDER } from "@/lib/costs";
-import { TIER_ORDER, listComps, type CompListItem } from "@/lib/data";
+import { META_STATS_PATCH, TIER_ORDER, listComps, type CompListItem } from "@/lib/data";
 import { classNames, formatDate, formatGames, formatPercent, formatPlace } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Meta",
-  description: `Set ${site.setNumber} patch ${site.currentPatch} tier list, ranked by our crawled Master+ games and checked against other meta sites.`,
+  description: `Set ${site.setNumber} patch ${META_STATS_PATCH} tier list, ranked by our crawled Master+ games and checked against other meta sites.`,
   alternates: { canonical: "/meta" },
 };
 
@@ -353,7 +353,7 @@ export default async function CompsPage({ searchParams }: { searchParams: MetaQu
         <div className="flex flex-wrap items-center gap-2">
           <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-accent">
             <Glyph name="flame" size={13} />
-            Set {site.setNumber} · patch {site.currentPatch}
+            Set {site.setNumber} · patch {META_STATS_PATCH}
           </p>
           <DataAsOf comps={briefed} />
         </div>
@@ -386,7 +386,7 @@ export default async function CompsPage({ searchParams }: { searchParams: MetaQu
 
       <p className="mb-3 flex flex-wrap justify-between gap-2 text-xs text-muted">
         <span>Tiers use the top-4 confidence floor. No sample? The tier is editorial.</span>
-        <Link href={`/patch/${site.currentPatch}`} className="font-semibold text-accent hover:underline">Patch changes →</Link>
+        <Link href={`/patch/${site.currentPatch}`} className="font-semibold text-accent hover:underline">Patch {site.currentPatch} notes →</Link>
       </p>
       {controls}
 
@@ -405,7 +405,7 @@ export default async function CompsPage({ searchParams }: { searchParams: MetaQu
             <Tag icon="chart">Ranking</Tag>
             <span>
               Wilson 95% lower bound of the top-4 rate over our crawled EUW + KR Master+
-              boards, patch {site.currentPatch}. Bands: S ≥ 55% · A ≥ 50% · B ≥ 43% ·
+              boards, patch {META_STATS_PATCH}. Bands: S ≥ 55% · A ≥ 50% · B ≥ 43% ·
               C below.
             </span>
           </p>
