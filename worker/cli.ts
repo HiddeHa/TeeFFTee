@@ -173,6 +173,19 @@ async function printStats(): Promise<void> {
   `;
 
   console.log("");
+  // match_id is the primary key. Retention can remove earlier inserts, so
+  // these counts describe the remaining corpus, not historical throughput.
+  const hourly = await sql<{ hour: Date; latest: Date; matches: number }[]>`
+    SELECT date_trunc('hour', fetched_at, 'UTC') AS hour,
+           max(fetched_at) AS latest, count(*)::int AS matches
+    FROM matches
+    GROUP BY 1 ORDER BY 1 DESC LIMIT 24
+  `;
+  console.log(`last stored match: ${hourly[0]?.latest.toISOString() ?? "—"}`);
+  console.log("retained matches by UTC hour (latest 24 non-empty hours)");
+  for (const entry of hourly) console.log(`  ${entry.hour.toISOString()}  ${entry.matches}`);
+
+  console.log("");
   console.log("queue");
   console.log(`  pending   ${queue.pending}`);
   console.log(`  fetching  ${queue.fetching}`);
