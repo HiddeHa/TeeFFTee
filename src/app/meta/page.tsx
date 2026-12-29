@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AssetImage } from "@/components/asset-image";
-import { CompViewTabs } from "@/components/comp-view-tabs";
+import { CompGuide, compareComps, compTier, filterComps, type MetaQuery } from "@/components/comp-filters";
 import { DataAsOf } from "@/components/data-as-of";
 import { Glyph, Tag } from "@/components/glyph";
 import { ItemIcon } from "@/components/item-icon";
@@ -15,7 +15,7 @@ import {
 } from "@/content/meta-read-set-19";
 import { set19UnitIndex } from "@/content/set-19-catalogue";
 import { site } from "@/content/site";
-import type { BoardUnit, CompStats, Tier } from "@/content/types";
+import type { BoardUnit, Tier } from "@/content/types";
 import { COST_BORDER } from "@/lib/costs";
 import { TIER_ORDER, listComps, type CompListItem } from "@/lib/data";
 import { classNames, formatDate, formatGames, formatPercent, formatPlace } from "@/lib/format";
@@ -35,26 +35,7 @@ const BAND: Record<Tier, string> = {
   C: "bg-tier-c text-[#12161d]",
 };
 
-/** Measured bands: Wilson 95% lower bound of the top-4 rate. */
-const TIER_CI_FLOOR: Array<[Tier, number]> = [
-  ["S", 0.55],
-  ["A", 0.5],
-  ["B", 0.43],
-];
-
 const LETTER_VALUE: Record<string, number> = { S: 4, A: 3, B: 2, C: 1 };
-
-function dataTier(stats: CompStats | null, fallback: Tier): Tier {
-  if (!stats) return fallback;
-  for (const [tier, floor] of TIER_CI_FLOOR) {
-    if (stats.top4CiLow >= floor) return tier;
-  }
-  return "C";
-}
-
-function dataScore(stats: CompStats | null): number {
-  return stats?.top4CiLow ?? -1;
-}
 
 function agreementFor(
   tier: Tier,
@@ -172,22 +153,20 @@ function CompCard({
 }) {
   const stats = comp.visibleStats;
   const keyItems = comp.visibleItemPriority.slice(0, 3);
-  const rating = dataTier(stats, brief.rating);
+  const rating = compTier(comp);
   const reads = externalReads[comp.slug] ?? [];
   const agreement = agreementFor(rating, reads);
 
   return (
-    <Link
-      href={`/meta/${comp.slug}`}
-      className="group flex h-full flex-col rounded-lg border border-line bg-raised/40 p-3 transition-colors hover:border-accent/50 hover:bg-raised/70"
-    >
+    <article className="group flex h-full min-w-0 flex-col rounded-lg border border-line bg-raised/40 p-3 transition-colors hover:border-accent/50 hover:bg-raised/70">
+      <Link href={`/meta/${comp.slug}`} className="flex flex-1 flex-col">
       <div className="flex items-start gap-2">
         <span
           className={classNames(
             "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-sm font-black",
             BAND[rating],
           )}
-          title={`Data tier ${rating} · rank #${rank} by top-4 confidence`}
+          title={stats ? `Data tier ${rating} · rank #${rank} by top-4 confidence` : `Editorial tier ${rating}`}
         >
           {rating}
         </span>
@@ -279,15 +258,13 @@ function CompCard({
         {stats ? (
           <>
             <span className="inline-flex items-center gap-1" title="Top 4 rate">
-              <Glyph name="shield" size={10} />
-              <span className="stat-value text-fg/90">{formatPercent(stats.top4Rate)}</span>
+              Top 4 <span className="stat-value text-fg/90">{formatPercent(stats.top4Rate)}</span>
             </span>
             <span className="inline-flex items-center gap-1" title="Average place">
-              <Glyph name="chart" size={10} />
-              <span className="stat-value text-fg/90">{formatPlace(stats.avgPlace)}</span>
+              Avg <span className="stat-value text-fg/90">{formatPlace(stats.avgPlace)}</span>
             </span>
             <span className="inline-flex items-center gap-1" title="Win rate">
-              <Glyph name="crown" size={10} />
+              Win
               <span className="stat-value text-fg/90">{formatPercent(stats.winRate)}</span>
             </span>
             <span>{formatGames(stats.games)} boards</span>
@@ -308,7 +285,14 @@ function CompCard({
           </span>
         ) : null}
       </div>
-    </Link>
+      </Link>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 border-t border-line pt-1 text-xs text-muted">
+        <span>{stats ? comp.statsSource === "crawl" ? "Master+ crawl" : "Editorial snapshot" : "Editorial"}
+          {stats && Number.isFinite(Date.parse(stats.computedAt)) ? ` · ${formatDate(stats.computedAt)}` : null}
+        </span>
+        <CompGuide comp={comp} />
+      </div>
+    </article>
   );
 }
 
@@ -333,7 +317,7 @@ function BandSection({
           <span className="text-2xl font-black leading-none sm:text-4xl">{tier}</span>
           <span className="text-[9px] font-bold opacity-70">{comps.length}</span>
         </div>
-        <div className="grid flex-1 gap-2 bg-surface p-2.5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 bg-surface p-2.5 sm:grid-cols-2 xl:grid-cols-3">
           {comps.map((comp) => {
             const brief = metaBriefs[comp.slug];
             if (!brief) return null;
@@ -352,26 +336,13 @@ function BandSection({
   );
 }
 
-export default async function CompsPage() {
+export default async function CompsPage({ searchParams }: { searchParams: MetaQuery }) {
   const comps = await listComps();
-  const briefed = comps.filter((comp) => metaBriefs[comp.slug]);
+  const briefed = comps.filter((comp) => metaBriefs[comp.slug]).sort(compareComps);
   const readDate = formatDate(metaRead.asOf);
-  const ranked = briefed
-    .map((comp) => ({
-      comp,
-      tier: dataTier(comp.visibleStats, metaBriefs[comp.slug]!.rating),
-      score: dataScore(comp.visibleStats),
-      avgPlace: comp.visibleStats?.avgPlace ?? 99,
-    }))
-    .sort(
-      (a, b) =>
-        b.score - a.score ||
-        a.avgPlace - b.avgPlace ||
-        a.comp.name.localeCompare(b.comp.name),
-    );
-  const ranks = new Map(ranked.map((entry, index) => [entry.comp.slug, index + 1]));
-  const byTier = (tier: Tier) =>
-    ranked.filter((entry) => entry.tier === tier).map((entry) => entry.comp);
+  const ranks = new Map(briefed.map((comp, index) => [comp.slug, index + 1]));
+  const { comps: filtered, controls } = filterComps(briefed, await searchParams, "board");
+  const byTier = (tier: Tier) => filtered.filter((comp) => compTier(comp) === tier);
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -410,7 +381,11 @@ export default async function CompsPage() {
         </p>
       </header>
 
-      <CompViewTabs active="board" />
+      <p className="mb-3 flex flex-wrap justify-between gap-2 text-xs text-muted">
+        <span>Tiers use the top-4 confidence floor. No sample? The tier is editorial.</span>
+        <Link href={`/patch/${site.currentPatch}`} className="font-semibold text-accent hover:underline">Patch changes →</Link>
+      </p>
+      {controls}
 
       {TIER_ORDER.map((tier) => {
         const entries = byTier(tier);

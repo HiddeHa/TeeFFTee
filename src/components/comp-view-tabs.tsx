@@ -5,10 +5,7 @@ import { classNames } from "@/lib/format";
 /**
  * Board / Stats — two routes, not one page with a query parameter.
  *
- * Separate routes keep both pages statically generated and revalidated; a
- * `?view=` parameter would opt the tier list into dynamic rendering on every
- * request just to switch a table. The active state is passed in, because a link
- * cannot know which page rendered it.
+ * Carry the validated tier and style filters across both routes.
  */
 const VIEWS = [
   { key: "board", label: "Board", href: "/meta" },
@@ -17,13 +14,16 @@ const VIEWS = [
 
 export type CompView = (typeof VIEWS)[number]["key"];
 
-export function CompViewTabs({ active }: { active: CompView }) {
+export function CompViewTabs({ active, tier, style }: { active: CompView; tier: string; style: string }) {
+  const query = new URLSearchParams();
+  if (tier) query.set("tier", tier);
+  if (style) query.set("style", style);
   return (
     <nav aria-label="View" className="flex items-center gap-1 border-b border-line">
       {VIEWS.map((tab) => (
         <Link
           key={tab.key}
-          href={tab.href}
+          href={query.size ? `${tab.href}?${query}` : tab.href}
           aria-current={active === tab.key ? "page" : undefined}
           className={classNames(
             "relative px-3 py-2.5 text-sm font-semibold transition-colors",

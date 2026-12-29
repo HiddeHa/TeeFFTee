@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { TIER_ORDER } from "@/lib/data";
+import { CompGuide, compareComps, compTier } from "@/components/comp-filters";
 import type { Tier } from "@/content/types";
 import type { CompListItem } from "@/lib/data";
 import { classNames, formatDate, formatGames, formatPercent, formatPlace } from "@/lib/format";
@@ -58,6 +60,7 @@ const NUMERIC = new Set([
 
 /** Head cells: one per column, grouped so the source of each number is obvious. */
 const GROUPS = [
+  { label: "Results", columns: ["Games", "Avg", "Top 4", "Win"] },
   { label: "Consensus", columns: ["Score", "Sources"] },
   {
     label: "Board (from the set catalogue)",
@@ -65,7 +68,7 @@ const GROUPS = [
   },
   {
     label: "Comp sample",
-    columns: ["Patch", "Region", "Rank", "Games", "Avg", "Top 4", "Win", "Pick", "Top-4 floor", "Computed"],
+    columns: ["Patch", "Region", "Rank", "Pick", "Top-4 floor", "Computed"],
   },
 ] as const;
 
@@ -91,16 +94,14 @@ export function CompStatsTable({
   }
 
   const ordered = [...comps].sort((a, b) => {
-    const tierDelta = ["S", "A", "B", "C"].indexOf(a.tier) - ["S", "A", "B", "C"].indexOf(b.tier);
-    if (tierDelta !== 0) return tierDelta;
-    return b.consensus.score - a.consensus.score;
+    return TIER_ORDER.indexOf(compTier(a)) - TIER_ORDER.indexOf(compTier(b)) || compareComps(a, b);
   });
 
   return (
     <section className="mt-6 overflow-hidden rounded-xl border border-line bg-surface">
       <p className="border-b border-line px-3 py-2 text-[11px] leading-relaxed text-muted">
-        A dash means no sample, not zero. Consensus comes from published tier lists,
-        not from match results.
+        Tiers use the top-4 confidence floor or an editorial rating without a sample.
+        A dash means unavailable, not zero. Consensus comes from published tier lists.
       </p>
 
       <div className="overflow-x-auto">
@@ -146,6 +147,7 @@ export function CompStatsTable({
 
           <tbody>
             {ordered.map((comp) => {
+              const tier = compTier(comp);
               const stats = comp.visibleStats;
               const board = comp.visibleBoard;
               const costs = board
@@ -175,23 +177,40 @@ export function CompStatsTable({
                       <span
                         className={classNames(
                           "w-3.5 text-center text-xs font-black leading-none",
-                          TIER_TEXT[comp.tier],
+                          TIER_TEXT[tier],
                         )}
-                        title={`Tier ${comp.tier}`}
+                        title={`${stats ? "Sample" : "Editorial"} tier ${tier}`}
                       >
-                        {comp.tier}
+                        {tier}
                       </span>
                       {/* Next's Link, not a plain anchor: this table is the
                           densest navigation on the site, and a full reload per
                           row throws away the client router for no reason. */}
                       <Link
                         href={`/meta/${comp.slug}`}
-                        className="whitespace-nowrap font-semibold hover:text-accent"
+                        className="w-28 font-semibold hover:text-accent sm:w-40"
                       >
                         {comp.name}
                       </Link>
                     </span>
+                    <span className="mt-1 block text-muted">
+                      {stats ? comp.statsSource === "crawl" ? "Master+ crawl" : "Editorial snapshot" : "Editorial · no sample"}
+                    </span>
+                    <CompGuide comp={comp} />
                   </th>
+
+                  <td className="stat-value px-2 py-1.5 text-right" title={title}>
+                    {stats ? formatGames(stats.games) : NO_SAMPLE}
+                  </td>
+                  <td className="stat-value px-2 py-1.5 text-right" title={title}>
+                    {stats ? formatPlace(stats.avgPlace) : NO_SAMPLE}
+                  </td>
+                  <td className="stat-value px-2 py-1.5 text-right" title={title}>
+                    {stats ? formatPercent(stats.top4Rate) : NO_SAMPLE}
+                  </td>
+                  <td className="stat-value px-2 py-1.5 text-right" title={title}>
+                    {stats ? formatPercent(stats.winRate) : NO_SAMPLE}
+                  </td>
 
                   {/* Consensus */}
                   <td className="px-2 py-1.5 text-right" title="Mean of the published tier letters">
@@ -251,18 +270,6 @@ export function CompStatsTable({
                   </td>
                   <td className="px-2 py-1.5 whitespace-nowrap">
                     {stats ? (RANK_LABELS[stats.rankBucket] ?? stats.rankBucket) : NO_SAMPLE}
-                  </td>
-                  <td className="px-2 py-1.5 text-right" title={title}>
-                    {stats ? formatGames(stats.games) : NO_SAMPLE}
-                  </td>
-                  <td className="stat-value px-2 py-1.5 text-right" title={title}>
-                    {stats ? formatPlace(stats.avgPlace) : NO_SAMPLE}
-                  </td>
-                  <td className="stat-value px-2 py-1.5 text-right" title={title}>
-                    {stats ? formatPercent(stats.top4Rate) : NO_SAMPLE}
-                  </td>
-                  <td className="stat-value px-2 py-1.5 text-right" title={title}>
-                    {stats ? formatPercent(stats.winRate) : NO_SAMPLE}
                   </td>
                   <td
                     className="stat-value px-2 py-1.5 text-right"
