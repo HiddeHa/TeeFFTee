@@ -40,6 +40,8 @@ import { loadUnitCatalogue, type UnitIndex } from "./units";
 export const TIER_ORDER: Tier[] = ["S", "A", "B", "C"];
 
 const DEFAULT_RANK: RankBucket = "master+";
+// Worker major.minor window, including 19.2b. The published patch notes lag behind.
+export const META_STATS_PATCH = "19.2";
 
 export type CompFilters = {
   patch?: string;
@@ -137,7 +139,7 @@ function resolvePriorities(
 /** A consistent scope for the database — every column of the stats key needs one. */
 function resolveScope(filters: CompFilters) {
   return {
-    patch: filters.patch ?? site.currentPatch,
+    patch: filters.patch ?? META_STATS_PATCH,
     rank: filters.rank ?? DEFAULT_RANK,
     region: filters.region,
   };
@@ -170,8 +172,9 @@ export function sortByTierThenConfidence(a: CompListItem, b: CompListItem): numb
   return a.name.localeCompare(b.name);
 }
 
-export async function listComps(filters: CompFilters = {}): Promise<CompListItem[]> {
-  const fromDatabase = await loadCompStats(resolveScope(filters));
+export async function listComps(filters: CompFilters = {}, loadStats = loadCompStats): Promise<CompListItem[]> {
+  const scope = resolveScope(filters);
+  const fromDatabase = await loadStats(scope);
   // The public surface belongs to the current set. Set 18 comps remain in
   // content as an archive, but they must not appear under a Set 19 header or
   // answer a Set 19 tier-list URL.
@@ -198,7 +201,7 @@ export async function listComps(filters: CompFilters = {}): Promise<CompListItem
         statsSource: fromDatabase ? "crawl" as const : "snapshot" as const,
         visibleStats: fromDatabase
           ? (fromDatabase.get(comp.slug) ?? null)
-          : pickStats(comp.stats, resolveScope(filters)),
+          : pickStats(comp.stats, scope),
         visibleBoard: resolveBoard(comp.board, unitIndex, itemIndex),
         visiblePositioning: resolvePositioning(comp.positioning, comp.board, unitIndex),
         visibleItemPriority: resolvePriorities(

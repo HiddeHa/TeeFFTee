@@ -8,7 +8,7 @@ import { DataNote } from "@/components/data-note";
 import { Glyph, Tag } from "@/components/glyph";
 import { Set19LaunchBand } from "@/components/set-19-launch-band";
 import { site } from "@/content/site";
-import { listComps } from "@/lib/data";
+import { META_STATS_PATCH, listComps } from "@/lib/data";
 import { formatGames, formatPercent } from "@/lib/format";
 import {
   aggregationAgeMinutes,
@@ -58,7 +58,7 @@ function HealthValue({ label, value, note }: { label: string; value: string; not
 function DataHealthBlock({ health }: { health: DataHealth | null }) {
   if (health === null) {
     return (
-      <DataNote>Crawl status unavailable for patch {site.currentPatch}.</DataNote>
+      <DataNote>Crawl status unavailable for patch {META_STATS_PATCH}.</DataNote>
     );
   }
 
@@ -120,7 +120,7 @@ export default async function CompStatsPage({ searchParams }: { searchParams: Me
   const traits = await loadTraitCatalogue(site.setNumber);
   // The crawler's own numbers, not a derived stat: this is what shows a broken
   // crawl before a reader notices the table stopped moving.
-  const health = await loadDataHealth(site.setNumber, site.currentPatch);
+  const health = await loadDataHealth(site.setNumber, META_STATS_PATCH);
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -129,7 +129,7 @@ export default async function CompStatsPage({ searchParams }: { searchParams: Me
       <header className="py-10">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-xs font-semibold uppercase tracking-wider text-accent">
-            Set {site.setNumber} · patch {site.currentPatch}
+            Set {site.setNumber} · patch {META_STATS_PATCH}
           </p>
           <DataAsOf comps={comps} />
         </div>
@@ -145,7 +145,7 @@ export default async function CompStatsPage({ searchParams }: { searchParams: Me
       <section className="card mb-4 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="flex items-center gap-1.5 text-sm font-semibold"><Glyph name="chart" size={14} /> Data health</h2>
-          <span className="chip">patch {site.currentPatch}</span>
+          <span className="chip">patch {META_STATS_PATCH}</span>
         </div>
         <DataHealthBlock health={health} />
       </section>
