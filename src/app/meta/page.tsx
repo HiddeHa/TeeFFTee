@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AssetImage } from "@/components/asset-image";
-import { CompGuide, compareComps, compTier, filterComps, type MetaQuery } from "@/components/comp-filters";
+import { CompGuide, TierSources, compareComps, compTier, filterComps, type MetaQuery } from "@/components/comp-filters";
 import { DataAsOf } from "@/components/data-as-of";
 import { Glyph, Tag } from "@/components/glyph";
 import { ItemIcon } from "@/components/item-icon";
@@ -166,7 +166,7 @@ function CompCard({
             "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-sm font-black",
             BAND[rating],
           )}
-          title={stats ? `Data tier ${rating} · rank #${rank} by top-4 confidence` : `Editorial tier ${rating}`}
+          title={stats ? `Data tier ${rating} · overall rank #${rank}` : `Editorial tier ${rating}`}
         >
           {rating}
         </span>
@@ -175,6 +175,7 @@ function CompCard({
             <span className="mr-1 text-[10px] font-normal text-muted">#{rank}</span>
             {comp.name}
           </p>
+          <TierSources comp={comp} />
           <p className="mt-0.5 flex items-center gap-1 text-[11px] text-fg/80">
             <Glyph name="target" size={11} className="text-accent" />
             <span className="truncate" title={brief.winCondition}>
@@ -338,7 +339,9 @@ function BandSection({
 
 export default async function CompsPage({ searchParams }: { searchParams: MetaQuery }) {
   const comps = await listComps();
-  const briefed = comps.filter((comp) => metaBriefs[comp.slug]).sort(compareComps);
+  const briefed = comps.filter((comp) => metaBriefs[comp.slug]).sort((a, b) =>
+    TIER_ORDER.indexOf(compTier(a)) - TIER_ORDER.indexOf(compTier(b)) || compareComps(a, b)
+  );
   const readDate = formatDate(metaRead.asOf);
   const ranks = new Map(briefed.map((comp, index) => [comp.slug, index + 1]));
   const { comps: filtered, controls } = filterComps(briefed, await searchParams, "board");
@@ -376,7 +379,7 @@ export default async function CompsPage({ searchParams }: { searchParams: MetaQu
           </span>
           <span className="inline-flex items-center gap-1">
             <Glyph name="clock" size={12} />
-            Editorial review · patch {metaRead.patch} · {readDate} · {metaRead.sites.length} sites
+            Archived source comparison · patch {metaRead.patch} · {readDate} · {metaRead.sites.length} sites
           </span>
         </p>
       </header>

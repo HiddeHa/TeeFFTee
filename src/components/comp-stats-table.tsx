@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { TIER_ORDER } from "@/lib/data";
-import { CompGuide, compareComps, compTier } from "@/components/comp-filters";
+import { CompGuide, TierSources, compareComps, compTier } from "@/components/comp-filters";
 import type { Tier } from "@/content/types";
 import type { CompListItem } from "@/lib/data";
 import { classNames, formatDate, formatGames, formatPercent, formatPlace } from "@/lib/format";
@@ -196,6 +196,7 @@ export function CompStatsTable({
                     <span className="mt-1 block text-muted">
                       {stats ? comp.statsSource === "crawl" ? "Master+ crawl" : "Editorial snapshot" : "Editorial · no sample"}
                     </span>
+                    <TierSources comp={comp} />
                     <CompGuide comp={comp} />
                   </th>
 
