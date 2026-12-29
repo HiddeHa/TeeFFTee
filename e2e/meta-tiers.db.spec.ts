@@ -16,7 +16,7 @@ let harness: Harness;
 test.beforeAll(async () => {
   harness = await startHarness({
     container: "teefftee-e2e-meta-tiers", pgPort: 55459, appPort: 3219,
-    players: [], app: false,
+    players: [],
     seed: async (sql) => {
       const rows = [
         { ...sample, slug: "renegade-qiyana", top4: 56, placeSum: 430 },
@@ -26,10 +26,7 @@ test.beforeAll(async () => {
     },
   });
 });
-test.beforeAll(async()=>{
- require('node:child_process').execFileSync(process.execPath,['--import','tsx','local-meta.cjs'],{stdio:'inherit',env:{...process.env,DATABASE_URL:harness.databaseUrl,DATABASE_DRIVER:'tcp'}});
-});
-test.beforeEach(async({page})=>{await page.route('**/*',r=>r.request().resourceType()==='document'?r.fulfill({path:'local-meta'+(new URL(r.request().url()).searchParams.get('tier')||'')+'.html'}):r.abort())});
+
 test.afterAll(async () => { await harness?.stop(); });
 
 for (const screen of ["desktop", "mobile"] as const) {
@@ -47,7 +44,10 @@ for (const screen of ["desktop", "mobile"] as const) {
         await expect(chip).toHaveAttribute("aria-current", "true");
         await expect(cards).toHaveCount(filter === "All" ? 25 : picks[filter].length);
         await info.attach(`t-d82c58-${screen}-${filter}`, {
-          body: await page.screenshot({ fullPage: true, animations: "disabled" }), contentType: "image/png",
+          body: await page.screenshot({
+            path: info.outputPath(`t-d82c58-${screen}-${filter}.png`),
+            fullPage: true, animations: "disabled",
+          }), contentType: "image/png",
         });
         await expect(cards.filter({ hasText: /Sample [SA] ·/ })).toHaveCount(0);
         for (const tier of ["S", "A"] as const) {
