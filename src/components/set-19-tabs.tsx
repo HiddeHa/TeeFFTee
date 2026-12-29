@@ -30,7 +30,7 @@ export function Set19Tabs({ active }: { active: Set19Section }) {
   return (
     <nav
       aria-label="Set 19 sections"
-      className="flex items-center gap-1 overflow-x-auto border-b border-line"
+      className="flex flex-wrap items-center gap-1 border-b border-line"
     >
       {SECTIONS.map((section) => (
         <Link

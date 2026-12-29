@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ExploreHeader } from "@/components/explore-header";
 
 import { AssetImage } from "@/components/asset-image";
 import { DataNote } from "@/components/data-note";
@@ -110,7 +110,7 @@ function CandidateCard({ candidate, rank }: { candidate: LabCandidate; rank: num
             .map((unit) => unit.name ?? unit.id)
             .join(" + ")}
         </h2>
-        <span className="flex items-end gap-3">
+        <span className="flex w-full flex-wrap items-end justify-between gap-2 sm:w-auto sm:gap-3">
           <span className="flex flex-col items-end leading-tight">
             <span className="stat-value text-sm font-semibold">
               {candidate.games.toLocaleString("en-GB")}
@@ -175,25 +175,18 @@ function CandidateCard({ candidate, rank }: { candidate: LabCandidate; rank: num
 
 export default async function LabPage() {
   const report = await loadLabReport(site.setNumber);
+  const hasCores = report && !report.tooManyBoards && report.candidates.length > 0;
 
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6">
-      <nav className="pt-6 text-xs text-muted">
-        <Link href="/" className="hover:text-accent">
-          Home
-        </Link>
-        <span className="px-2">/</span>
-        <span className="text-fg/70">Lab</span>
-      </nav>
-
-      <header className="mt-4">
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
-          Comp discovery · Set {site.setNumber}
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Lab</h1>
-        <p className="mt-2 flex flex-wrap items-center gap-1.5 text-muted">
-          <Tag icon="flask" tone="accent">evidence, not a recommendation</Tag>
-        </p>
+      <ExploreHeader
+        status={`Set ${site.setNumber} · Comp discovery`}
+        title="Lab"
+        description="See which groups of units recur on final boards and how they place. These are candidates, not recommendations."
+        action={hasCores ? "Compare cores" : "Browse published comps"}
+        href={hasCores ? "#candidates" : "/meta"}
+      />
+      <div>
         {report !== null && report.scope.patch !== null ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
             <span className="chip">set {report.scope.setNumber}</span>
@@ -203,18 +196,18 @@ export default async function LabPage() {
             <span className="chip">min {LAB_MIN_GAMES} boards</span>
           </div>
         ) : null}
-      </header>
+      </div>
 
       {report === null ? (
         <div className="mt-6">
           <DataNote>
-            <Glyph name="dots" size={11} className="mr-1" /> No database · no shapes. Set <code className="text-fg/70">DATABASE_URL</code>.
+            Board data is unavailable. No unit groups can be compared right now.
           </DataNote>
         </div>
       ) : report.tooManyBoards ? (
         <div className="mt-6">
           <DataNote>
-            <Glyph name="dots" size={11} className="mr-1" /> {report.boards.toLocaleString("en-GB")} boards · too many for one render · <code className="text-fg/70">crawl -- candidates</code>
+            <Glyph name="dots" size={11} className="mr-1" /> {report.boards.toLocaleString("en-GB")} boards · sample too large for an on-page comparison.
           </DataNote>
         </div>
       ) : report.boards === 0 ? (
@@ -252,7 +245,7 @@ export default async function LabPage() {
             ) : null}
           </section>
 
-          <section className="mt-8">
+          <section id="candidates" className="mt-8 scroll-mt-24">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="flex items-center gap-1.5 text-xl font-semibold"><Glyph name="spark" size={16} className="text-accent" /> Candidate shapes</h2>
               <span className="text-[11px] text-muted">best placement ↓ · 90% filter</span>

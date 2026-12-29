@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ExploreHeader } from "@/components/explore-header";
 import { AssetImage } from "@/components/asset-image";
 import { DataNote } from "@/components/data-note";
 import { Glyph, type GlyphName, Tag } from "@/components/glyph";
@@ -153,7 +154,7 @@ function PatternRow({
           </span>
         ) : null}
       </span>
-      <span className="flex shrink-0 flex-wrap items-end justify-end gap-3">
+      <span className="flex w-full flex-wrap items-end justify-between gap-3 sm:w-auto">
         <StatCell label={sampleLabel} value={pattern.sample.toLocaleString("en-GB")} />
         <StatCell label="avg" value={formatPlace(pattern.avgPlace)} />
         <StatCell
@@ -257,28 +258,18 @@ export default async function AInalysesPage({
   const params = await searchParams;
   const tab: TabId = isTab(params.tab) ? params.tab : "units";
   const analysis = await analyseBoards(site.setNumber);
+  const hasBoards = analysis.kind === "ok" && analysis.summary.boards > 0;
 
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6">
-      <nav className="pt-6 text-xs text-muted">
-        <Link href="/meta" className="hover:text-accent">
-          Meta
-        </Link>
-        <span className="px-2">/</span>
-        <span className="text-fg/70">AInalyses</span>
-      </nav>
-
-      <header className="mt-4">
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
-          Pattern mining · Set {site.setNumber}
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">AInalyses</h1>
-        <p className="mt-3 flex flex-wrap items-center gap-1.5">
-          <Tag icon="spark" tone="accent">counted, not predicted</Tag>
-          <Tag icon="users">units · pairs · trios</Tag>
-          <Tag icon="swords">items</Tag>
-          <Tag icon="layers">traits</Tag>
-        </p>
+      <ExploreHeader
+        status={`Set ${site.setNumber} · Board patterns`}
+        title="AInalyses"
+        description="Compare placement and top-four rates for units, items, combos and traits on recorded final boards."
+        action={hasBoards ? "Explore patterns" : "Browse published comps"}
+        href={hasBoards ? "#patterns" : "/meta"}
+      />
+      <div>
         {analysis.kind === "ok" ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
             <span className="chip">set {analysis.summary.setNumber}</span>
@@ -296,35 +287,16 @@ export default async function AInalysesPage({
             </span>
           </div>
         ) : null}
-      </header>
+      </div>
 
-      {analysis.kind === "unavailable" ? (
+      {!hasBoards ? (
         <div className="mt-6">
           <DataNote>
-            No crawl data is attached here. AInalyses reads the crawler&apos;s Postgres, and
-            nothing is connected to it in this environment — so there are no boards to mine.
-            Run the crawler against a database, or open this page where{" "}
-            <code className="text-fg/70">DATABASE_URL</code> is set, and the patterns fill in.
-            Nothing is estimated in the meantime.
-          </DataNote>
-        </div>
-      ) : analysis.kind === "not-materialised" ? (
-        <div className="mt-6">
-          <DataNote>
-            The database is connected but has never mined Set {site.setNumber}. AInalyses
-            reads a snapshot the crawler materialises, not the raw boards — run{" "}
-            <code className="text-fg/70">npm run crawl -- patterns</code>, or let the crawl
-            loop reach its aggregation timer, and the patterns fill in. Nothing is estimated
-            in the meantime.
-          </DataNote>
-        </div>
-      ) : analysis.summary.boards === 0 ? (
-        <div className="mt-6">
-          <DataNote>
-            The database is connected but has no crawled boards for Set {site.setNumber} yet.
-            Patterns appear once <code className="text-fg/70">npm run crawl -- once</code> has
-            fetched matches for this set; there is nothing to report before that, and zeroes
-            would read as measurements.
+            {analysis.kind === "unavailable"
+              ? "Board data is unavailable right now."
+              : analysis.kind === "not-materialised"
+                ? `The first Set ${site.setNumber} analysis is not ready yet.`
+                : `No final boards were recorded in this Set ${site.setNumber} snapshot.`}
           </DataNote>
         </div>
       ) : (
@@ -346,8 +318,9 @@ export default async function AInalysesPage({
           </section>
 
           <nav
+            id="patterns"
             aria-label="AInalyses sections"
-            className="mt-5 flex flex-wrap items-center gap-1.5 border-b border-line/70 pb-3"
+            className="mt-5 grid scroll-mt-24 grid-cols-2 gap-1.5 border-b border-line/70 pb-3 sm:flex"
           >
             {TABS.map((entry) => (
               <Link
@@ -355,7 +328,7 @@ export default async function AInalysesPage({
                 href={`/ainalyses?tab=${entry.id}`}
                 aria-current={entry.id === tab ? "page" : undefined}
                 className={classNames(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm transition-colors",
+                  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm transition-colors",
                   entry.id === tab
                     ? "border-accent bg-accent font-semibold text-[#1a1204]"
                     : "border-line bg-raised text-muted hover:border-accent/40 hover:text-fg",
@@ -468,7 +441,7 @@ export default async function AInalysesPage({
                             )}
                           </span>
                         </span>
-                        <span className="flex shrink-0 flex-wrap items-end justify-end gap-3">
+                        <span className="flex w-full flex-wrap items-end justify-between gap-3 sm:w-auto">
                           <StatCell
                             label="n slots"
                             value={item.games.toLocaleString("en-GB")}
