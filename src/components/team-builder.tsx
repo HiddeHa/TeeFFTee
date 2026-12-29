@@ -312,6 +312,7 @@ export function TeamBuilder({ units, items, traits, initialBoard, setNumber, pat
     });
     setSelectedHex(null);
     setLastPlaced(target);
+    focusHex(target);
   }
 
   /**
@@ -418,17 +419,29 @@ export function TeamBuilder({ units, items, traits, initialBoard, setNumber, pat
         return;
       }
 
-      setBoard((prev) => {
-        const moving = prev[source.index];
-        if (!moving || source.index === index) return prev;
-        const next = [...prev];
-        next[source.index] = prev[index] ?? null;
-        next[index] = moving;
-        return next;
-      });
-      setSelectedHex(null);
-      setLastPlaced(index);
+      moveUnit(source.index, index);
     };
+  }
+
+  function moveUnit(from: number, to: number) {
+    if (from === to || !board[from] || to < 0 || to >= BOARD_HEXES) return;
+    setBoard((prev) => {
+      const next = [...prev];
+      next[to] = prev[from] ?? null;
+      next[from] = prev[to] ?? null;
+      return next;
+    });
+    setSelectedHex(null);
+    setLastPlaced(to);
+    focusHex(to);
+  }
+
+  function focusHex(index: number) {
+    boardRef.current?.querySelector<HTMLButtonElement>(`[data-hex="${index}"]`)?.focus();
+  }
+
+  function position(index: number) {
+    return `Row ${Math.floor(index / BOARD_COLS) + 1}, column ${(index % BOARD_COLS) + 1}`;
   }
 
   function handleHexClick(index: number) {
@@ -453,6 +466,7 @@ export function TeamBuilder({ units, items, traits, initialBoard, setNumber, pat
   }
 
   function removeUnit(index: number) {
+    focusHex(index);
     setBoard((prev) => {
       const next = [...prev];
       next[index] = null;
@@ -579,9 +593,9 @@ export function TeamBuilder({ units, items, traits, initialBoard, setNumber, pat
                     onDragLeave={handleDragLeave(index)}
                     onDrop={handleDrop(index)}
                     aria-label={
-                      slot
+                      `${position(index)} · ${slot
                         ? `${unit?.name ?? slot.unitId} — ${slot.star} star — ${slot.items.length} of ${MAX_ITEMS} items`
-                        : "Empty hex"
+                        : "Empty hex"}`
                     }
                     aria-pressed={isSelected}
                     title={
@@ -598,7 +612,7 @@ export function TeamBuilder({ units, items, traits, initialBoard, setNumber, pat
                     }
                     style={{ clipPath: HEX_CLIP, backgroundColor: "var(--color-line)" }}
                     className={classNames(
-                      "relative aspect-square flex-1 transition",
+                      "group relative aspect-square flex-1 transition",
                       slot ? "cursor-grab active:cursor-grabbing" : null,
                       canEquip && "cursor-copy",
                       drag?.kind === "unit" && !slot && "cursor-copy",
@@ -649,7 +663,11 @@ export function TeamBuilder({ units, items, traits, initialBoard, setNumber, pat
                       </span>
                     ) : null}
 
-                    {lastPlaced === index ? (
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 z-10 group-focus-visible:bg-accent/40"
+                    />
+                    {isSelected || lastPlaced === index ? (
                       <span
                         aria-hidden
                         style={{ clipPath: HEX_CLIP }}
@@ -697,6 +715,43 @@ export function TeamBuilder({ units, items, traits, initialBoard, setNumber, pat
           <span aria-hidden className="h-px flex-1 bg-line" />
           <span className="normal-case tracking-normal">{BOARD_HEXES} hexes</span>
         </div>
+
+        {selectedHex !== null && selectedSlot && (
+          <form
+            key={selectedHex}
+            className="mt-3 flex flex-wrap items-center gap-2 text-xs"
+            onSubmit={(event) => {
+              event.preventDefault();
+              moveUnit(selectedHex, Number(new FormData(event.currentTarget).get("destination")));
+            }}
+          >
+            <label className="w-full font-semibold" htmlFor="destination">
+              {selectedUnit?.name ?? selectedSlot.unitId} · {position(selectedHex)}
+            </label>
+            <select
+              id="destination"
+              name="destination"
+              required
+              defaultValue=""
+              className="min-h-10 min-w-0 max-w-full flex-1 basis-44 rounded-md border border-line bg-ink px-2"
+            >
+              <option value="" disabled>Move or swap with…</option>
+              {board.map((slot, index) => index !== selectedHex && (
+                <option key={index} value={index}>
+                  {position(index)} · {slot ? unitsById.get(slot.unitId)?.name ?? slot.unitId : "Empty"}
+                </option>
+              ))}
+            </select>
+            <button type="submit" className="btn btn-primary btn-sm min-h-10">Move</button>
+            <button
+              type="button"
+              onClick={() => removeUnit(selectedHex)}
+              className="btn btn-ghost btn-sm min-h-10"
+            >
+              Remove champion
+            </button>
+          </form>
+        )}
 
         {/* Traits, counted from the champions currently on the board. */}
         <div className="mt-5 border-t border-line pt-4">
@@ -820,13 +875,6 @@ export function TeamBuilder({ units, items, traits, initialBoard, setNumber, pat
                   {"★".repeat(selectedSlot.star)}
                 </span>
               </p>
-              <button
-                type="button"
-                onClick={() => removeUnit(selectedHex as number)}
-                className="btn btn-ghost btn-sm"
-              >
-                Remove champion
-              </button>
             </div>
 
             {selectedUnit.unlock ? (
@@ -895,9 +943,8 @@ export function TeamBuilder({ units, items, traits, initialBoard, setNumber, pat
           </div>
         ) : (
           <p className="mt-4 text-xs leading-relaxed text-muted">
-            Drag a champion onto a hex, or click one to drop it on the front line. Drag
-            a placed champion to move it, and onto another champion to swap them. Click
-            a hex to select it, or an item icon to take it back off.
+            Choose a champion to fill the first free hex, or select an empty hex first.
+            Select a placed champion to move, swap or remove it. You can also drag.
           </p>
         )}
       </section>
