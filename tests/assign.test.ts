@@ -82,6 +82,27 @@ test("remaining ties break on slug, so the result is stable across runs", () => 
   assert.deepEqual(assignment, { compId: "id-alpha", score: 1 });
 });
 
+test("Set 19 Slayer Viego requires Viego even at the audit board's 3/5 overlap", () => {
+  const slayer = comp({
+    slug: "slayer-viego",
+    setName: 19,
+    coreUnits: ["SET19_viego", "SET19_briar", "SET19_amumu", "SET19_yone", "SET19_yasuo"],
+  });
+  const senna = {
+    units: ["SET19_senna", "SET19_amumu", "SET19_ekko", "SET19_kennen", "SET19_yasuo", "SET19_yone"],
+    traits: [],
+    placement: 1,
+  };
+  assert.deepEqual(assignBoard(senna, [slayer], THRESHOLD), {
+    compId: null, reason: "carry-missing",
+  });
+
+  const viego = { units: ["SET19_viego", "SET19_briar", "SET19_amumu"], traits: [], placement: 1 };
+  assert.deepEqual(assignBoard(viego, [slayer], THRESHOLD), {
+    compId: slayer.compId, score: 0.6,
+  });
+});
+
 test("no comps and empty cores are reported, never guessed", () => {
   assert.deepEqual(
     assignBoard({ units: ["u1"], traits: [], placement: 1 }, [], THRESHOLD),

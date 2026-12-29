@@ -25,7 +25,7 @@ export type Board = {
 
 export type Assignment =
   | { compId: string; score: number }
-  | { compId: null; reason: "no-comps" | "below-threshold" | "trait-missing" };
+  | { compId: null; reason: "no-comps" | "below-threshold" | "trait-missing" | "carry-missing" };
 
 /**
  * Assign a board to the best matching comp.
@@ -49,6 +49,7 @@ export function assignBoard(
 
   let best: { comp: CompSignature; score: number } | null = null;
   let sawTraitMiss = false;
+  let sawCarryMiss = false;
 
   for (const comp of comps) {
     if (comp.coreUnits.length === 0) continue;
@@ -60,6 +61,12 @@ export function assignBoard(
 
     const score = hits / comp.coreUnits.length;
     if (score < threshold) continue;
+
+    // True Damage Senna shares Amumu, Yasuo and Yone (3/5) with Slayer Viego.
+    if (comp.setName === 19 && comp.slug === "slayer-viego" && !unitSet.has("SET19_viego")) {
+      sawCarryMiss = true;
+      continue;
+    }
 
     if (comp.definingTrait !== null && !traitSet.has(comp.definingTrait)) {
       sawTraitMiss = true;
@@ -79,6 +86,7 @@ export function assignBoard(
   }
 
   if (best !== null) return { compId: best.comp.compId, score: best.score };
+  if (sawCarryMiss) return { compId: null, reason: "carry-missing" };
   return { compId: null, reason: sawTraitMiss ? "trait-missing" : "below-threshold" };
 }
 
