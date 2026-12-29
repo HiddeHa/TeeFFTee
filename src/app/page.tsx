@@ -6,7 +6,8 @@ import { Glyph, Tag } from "@/components/glyph";
 import { Set19LaunchBand } from "@/components/set-19-launch-band";
 import { TierBadge } from "@/components/tier-badge";
 import { site } from "@/content/site";
-import { getCurrentPatch, getRankedComps, listComps, totalGames } from "@/lib/data";
+import { DataAsOf } from "@/components/data-as-of";
+import { getCurrentPatch, listComps } from "@/lib/data";
 import { formatDate, formatGames, formatPercent, formatPlace } from "@/lib/format";
 
 // The homepage leads with comp stats, which change as the crawler runs.
@@ -14,12 +15,8 @@ export const revalidate = 300;
 
 export default async function HomePage() {
   const patch = await getCurrentPatch();
-  const [ranked, masterPlus] = await Promise.all([
-    getRankedComps(5),
-    listComps({ patch: site.currentPatch, rank: "master+" }),
-  ]);
-
-  const games = totalGames(masterPlus);
+  const masterPlus = await listComps({ patch: site.currentPatch, rank: "master+" });
+  const ranked = masterPlus.filter((comp) => comp.visibleStats !== null).slice(0, 5);
   const compCount = masterPlus.length;
 
   return (
@@ -49,8 +46,8 @@ export default async function HomePage() {
 
         <dl className="mt-10 grid max-w-xl grid-cols-3 gap-4">
           <div>
-            <dt className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-muted"><Glyph name="chart" size={11} /> Games</dt>
-            <dd className="stat-value mt-1 text-xl font-semibold">{formatGames(games)}</dd>
+            <dt className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-muted"><Glyph name="chart" size={11} /> Sample</dt>
+            <dd className="mt-1"><DataAsOf comps={masterPlus} /></dd>
           </div>
           <div>
             <dt className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-muted"><Glyph name="layers" size={11} /> Comps</dt>
@@ -80,7 +77,7 @@ export default async function HomePage() {
             <DataNote>
               {compCount === 0
                 ? `No Set ${site.setNumber} comps are published yet. The meta is open and will fill once the crawler has boards to classify — Set 18 comps are not carried over as if they described this set.`
-                : `No comp has a sample yet for patch ${site.currentPatch}. The crawler fills this in within a few hours of a patch going live.`}
+                : `No comp has a sample yet for patch ${site.currentPatch}. Results appear once boards are classified.`}
             </DataNote>
           ) : (
             ranked.map((comp) => {

@@ -1,13 +1,7 @@
 import type { CompStats } from "@/content/types";
+import type { CompListItem } from "@/lib/data";
 import { formatDate } from "@/lib/format";
-
-/**
- * "Data as of …" — when the aggregate behind a page's numbers was computed.
- *
- * Every measured figure comes from one `aggregate` run, so a single chip describes
- * the whole page. It renders nothing when there is no sample: a date would be a
- * claim about data that does not exist.
- */
+import { DataNote } from "./data-note";
 
 type DatedStats = Pick<CompStats, "computedAt">;
 
@@ -30,13 +24,20 @@ export function latestComputedAt(
   return newest?.iso ?? null;
 }
 
-export function DataAsOf({ stats }: { stats: ReadonlyArray<DatedStats | null | undefined> }) {
-  const computedAt = latestComputedAt(stats);
-  if (!computedAt) return null;
+/** One listComps scope; count classified boards, not unique matches. */
+export function DataAsOf({ comps }: { comps: readonly CompListItem[] }) {
+  const stats = comps.flatMap(({ visibleStats }) =>
+    visibleStats && visibleStats.games > 0 ? [visibleStats] : [],
+  );
+  if (!stats.length) return <DataNote>No comp sample for this patch.</DataNote>;
 
+  const computedAt = latestComputedAt(stats);
+  const boards = stats.reduce((sum, row) => sum + row.games, 0);
   return (
-    <span className="chip" title={`Aggregate computed ${computedAt}`}>
-      Data as of {formatDate(computedAt)}
+    <span className="text-xs text-muted">
+      {comps[0]?.statsSource === "crawl" ? "Master+ crawl" : "Editorial snapshot"}
+      {` · ${boards.toLocaleString("en-GB")} comp boards · `}
+      {computedAt ? `as of ${formatDate(computedAt)}` : "date unavailable"}
     </span>
   );
 }

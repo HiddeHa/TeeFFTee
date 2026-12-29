@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CompStatsTable } from "@/components/comp-stats-table";
 import { CompViewTabs } from "@/components/comp-view-tabs";
 import { DataAsOf } from "@/components/data-as-of";
+import { DataNote } from "@/components/data-note";
 import { Glyph, Tag } from "@/components/glyph";
 import { Set19LaunchBand } from "@/components/set-19-launch-band";
 import { site } from "@/content/site";
@@ -57,8 +58,12 @@ function HealthValue({ label, value, note }: { label: string; value: string; not
 function DataHealthBlock({ health }: { health: DataHealth | null }) {
   if (health === null) {
     return (
-      <p className="mt-2 flex items-center gap-1.5 text-xs text-muted"><Glyph name="dots" size={11} /> No database · no aggregate</p>
+      <DataNote>Crawl status unavailable for patch {site.currentPatch}.</DataNote>
     );
+  }
+
+  if (!health.matches || !health.boards) {
+    return <DataNote>No Master+ sample for patch {health.patch}.</DataNote>;
   }
 
   const age = health.aggregation ? aggregationAgeMinutes(health.aggregation.at) : null;
@@ -100,7 +105,7 @@ function DataHealthBlock({ health }: { health: DataHealth | null }) {
 
       <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted">
         <Glyph name="info" size={11} />
-        {health.matches === 0 ? `no matches on ${health.patch} · curated snapshot` : "unclaimed boards stay in the count"}
+        Corpus includes boards not assigned to a comp.
       </p>
     </>
   );
@@ -124,14 +129,14 @@ export default async function CompStatsPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-accent">
             Set {site.setNumber} · patch {site.currentPatch}
           </p>
-          <DataAsOf stats={comps.map((comp) => comp.visibleStats)} />
+          <DataAsOf comps={comps} />
         </div>
         <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">Stats</h1>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <Tag icon="layers">{comps.length} comps</Tag>
           <Tag icon="star">letters</Tag>
           <Tag icon="coin">board cost</Tag>
-          <Tag icon="chart">crawl sample</Tag>
+          <Tag icon="chart">comp sample</Tag>
         </div>
       </header>
 

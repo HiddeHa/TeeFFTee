@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { AssetImage } from "@/components/asset-image";
 import { CompViewTabs } from "@/components/comp-view-tabs";
-import { DataAsOf, latestComputedAt } from "@/components/data-as-of";
+import { DataAsOf } from "@/components/data-as-of";
 import { Glyph, Tag } from "@/components/glyph";
 import { ItemIcon } from "@/components/item-icon";
 import {
@@ -290,12 +290,12 @@ function CompCard({
               <Glyph name="crown" size={10} />
               <span className="stat-value text-fg/90">{formatPercent(stats.winRate)}</span>
             </span>
-            <span title="Games in our crawl">{formatGames(stats.games)}</span>
+            <span>{formatGames(stats.games)} boards</span>
           </>
         ) : (
           <span className="inline-flex items-center gap-1 text-muted/70">
             <Glyph name="dots" size={10} />
-            collecting
+            Editorial tier · no sample
           </span>
         )}
         {stats ? (
@@ -355,8 +355,7 @@ function BandSection({
 export default async function CompsPage() {
   const comps = await listComps();
   const briefed = comps.filter((comp) => metaBriefs[comp.slug]);
-  const computedAt = latestComputedAt(comps.map((comp) => comp.visibleStats));
-  const readDate = formatDate(computedAt ?? metaRead.asOf);
+  const readDate = formatDate(metaRead.asOf);
   const ranked = briefed
     .map((comp) => ({
       comp,
@@ -382,7 +381,7 @@ export default async function CompsPage() {
             <Glyph name="flame" size={13} />
             Set {site.setNumber} · patch {site.currentPatch}
           </p>
-          <DataAsOf stats={comps.map((comp) => comp.visibleStats)} />
+          <DataAsOf comps={briefed} />
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-semibold sm:text-4xl">Meta</h1>
@@ -406,11 +405,7 @@ export default async function CompsPage() {
           </span>
           <span className="inline-flex items-center gap-1">
             <Glyph name="clock" size={12} />
-            {readDate}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Glyph name="shield" size={12} />
-            ranked by our Master+ crawl
+            Editorial review · patch {metaRead.patch} · {readDate} · {metaRead.sites.length} sites
           </span>
         </p>
       </header>

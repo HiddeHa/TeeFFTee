@@ -55,6 +55,7 @@ export type CompListItem = Comp & {
    * render as "collecting data".
    */
   visibleStats: CompStats | null;
+  statsSource: "crawl" | "snapshot";
   /**
    * The board with names, costs and icons from the set catalogue. Slots whose id
    * the catalogue does not know keep a null name — never a made-up one — and so
@@ -144,7 +145,7 @@ function resolveScope(filters: CompFilters) {
 
 /** Content-file fallback: pick the seeded snapshot that survives the filters. */
 function pickStats(stats: CompStats | null, filters: CompFilters): CompStats | null {
-  if (!stats) return null;
+  if (!stats || !(stats.games > 0)) return null;
   if (filters.patch && stats.patch !== filters.patch) return null;
   if (filters.region && stats.region !== filters.region) return null;
   if (filters.rank && stats.rankBucket !== filters.rank) return null;
@@ -194,9 +195,10 @@ export async function listComps(filters: CompFilters = {}): Promise<CompListItem
 
       return {
         ...comp,
+        statsSource: fromDatabase ? "crawl" as const : "snapshot" as const,
         visibleStats: fromDatabase
           ? (fromDatabase.get(comp.slug) ?? null)
-          : pickStats(comp.stats, filters),
+          : pickStats(comp.stats, resolveScope(filters)),
         visibleBoard: resolveBoard(comp.board, unitIndex, itemIndex),
         visiblePositioning: resolvePositioning(comp.positioning, comp.board, unitIndex),
         visibleItemPriority: resolvePriorities(
