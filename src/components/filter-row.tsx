@@ -24,7 +24,7 @@ export function FilterRow({
   current: Record<string, string | undefined>;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
         {label}
       </span>
@@ -42,7 +42,9 @@ export function FilterRow({
             <Link
               key={option.value || "all"}
               href={qs ? `${basePath}?${qs}` : basePath}
-              className="chip"
+              scroll={false}
+              aria-current={option.value === activeValue ? "true" : undefined}
+              className="chip min-h-11 min-w-11 justify-center"
               data-active={option.value === activeValue}
             >
               {option.label}

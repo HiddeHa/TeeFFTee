@@ -56,6 +56,8 @@ export default async function PatchPage({ params }: { params: Params }) {
   const patch = await getPatch(patchId);
   if (!patch) notFound();
 
+  const kinds = Object.keys(KIND_LABELS) as PatchChange["kind"][];
+  const changes = kinds.flatMap((kind) => patch.changes.filter((change) => change.kind === kind));
   const movers = await getPatchMovers(patch.patch);
   const hasDeltas =
     movers !== null && (movers.risers.length > 0 || movers.fallers.length > 0);
@@ -82,11 +84,21 @@ export default async function PatchPage({ params }: { params: Params }) {
 
       <section className="mt-10">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
-          What changed
+          What changed · {patch.changes.length}
         </h2>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {kinds.map((kind) => {
+            const count = patch.changes.filter((change) => change.kind === kind).length;
+            return count ? (
+              <a key={kind} href={`#change-${kind}`} className={`inline-flex min-h-11 items-center rounded-md border px-3 text-xs font-semibold ${KIND_STYLES[kind]}`}>
+                {KIND_LABELS[kind]} · {count}
+              </a>
+            ) : null;
+          })}
+        </div>
         <ul className="mt-3 space-y-2">
-          {patch.changes.map((change) => (
-            <li key={change.subject} className="card flex gap-3 p-4">
+          {changes.map((change, index) => (
+            <li key={`${change.kind}-${change.subject}`} id={changes[index - 1]?.kind !== change.kind ? `change-${change.kind}` : undefined} className="card flex scroll-mt-24 gap-3 p-4">
               <span
                 className={`mt-0.5 h-fit shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${KIND_STYLES[change.kind]}`}
               >
@@ -103,8 +115,13 @@ export default async function PatchPage({ params }: { params: Params }) {
 
       <section className="mt-10">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
-          Movers
+          Top 4 movers
         </h2>
+        {movers ? (
+          <p className="mt-2 text-xs text-muted">
+            Crawl · patch {movers.previousPatch} → {movers.patch} · {movers.rankBucket} · all regions · minimum {movers.minGames} boards per patch. Changes in percentage points (pp).
+          </p>
+        ) : null}
         <div className="mt-3">
           {hasDeltas ? (
             <div className="grid gap-3 sm:grid-cols-2">
@@ -162,17 +179,14 @@ export default async function PatchPage({ params }: { params: Params }) {
           ) : (
             <DataNote>
               {movers
-                ? `Patch ${movers.previousPatch} and ${movers.patch} both have stats, but no comp clears ${movers.minGames} games in both yet — nothing is estimated to fill the gap.`
-                : "Risers and fallers are derived from comp_stats once the crawler has games on two patch windows. Until then this section stays empty rather than estimated."}
+                ? "No measured top-4 changes meet the sample threshold in both patches."
+                : "No comparison yet. The crawl needs samples from two patches to measure a change."}
             </DataNote>
           )}
 
-          {hasDeltas && movers ? (
-            <p className="mt-2 text-[11px] text-muted">
-              Top-4 rate against patch {movers.previousPatch} · {movers.rankBucket} · all
-              regions · at least {movers.minGames} games in both patches.
-            </p>
-          ) : null}
+          <Link href="/meta/stats" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent hover:underline">
+            Compare current comp stats →
+          </Link>
 
           {patch.momentum && patch.momentum.entries.length > 0 ? (
             <div className="card mt-3 p-4">
@@ -215,7 +229,7 @@ export default async function PatchPage({ params }: { params: Params }) {
                       }`}
                     >
                       {entry.top4Delta >= 0 ? "+" : ""}
-                      {formatPercent(entry.top4Delta)}
+                      {(entry.top4Delta * 100).toFixed(1)}pp
                     </span>
                     <span className="text-[11px] text-muted">
                       n {entry.first.games} → {entry.second.games}
