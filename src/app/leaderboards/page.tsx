@@ -60,16 +60,18 @@ function formatStamp(iso: string): string {
 
 function PlayerRow({
   player,
+  filters,
   highlight = false,
 }: {
   player: LeaderboardPlayer;
+  filters: { region: RegionCode; page: number; q?: string };
   highlight?: boolean;
 }) {
   return (
     <Link
-      href={`/players/${player.puuid}`}
+      href={{ pathname: `/players/${player.puuid}`, query: filters }}
       className={classNames(
-        "card group flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 transition-colors hover:border-accent/40 hover:bg-raised",
+        "card group grid min-h-11 grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-2 px-2 py-1.5 transition-colors hover:border-accent/40 hover:bg-raised sm:px-3",
         highlight && "border-accent/50 bg-accent/5",
       )}
     >
@@ -78,16 +80,17 @@ function PlayerRow({
       </span>
       <span
         className={classNames(
-          "min-w-0 flex-1 break-words text-sm group-hover:text-accent",
-          player.gameName ? "font-medium" : "font-mono text-xs",
+          "min-w-0 group-hover:text-accent",
+          player.gameName ? "text-sm font-medium" : "font-mono text-xs",
         )}
         title={player.gameName ? `Riot ID · ${player.puuid}` : player.puuid}
       >
         {playerLabel(player)}
+        <span className="block font-sans text-xs text-muted sm:hidden">{player.tier}</span>
       </span>
-      <span className="ml-auto flex shrink-0 items-baseline gap-2 text-[11px] text-muted">
-        <span className="chip">{player.tier}</span>
-        <span className="font-semibold tabular-nums text-fg/80">{player.lp} LP</span>
+      <span className="flex items-center gap-2 text-sm">
+        <span className="chip hidden sm:inline-flex">{player.tier}</span>
+        <span className="w-16 text-right font-semibold tabular-nums">{player.lp} LP</span>
       </span>
     </Link>
   );
@@ -98,7 +101,7 @@ type SearchParams = Promise<{ region?: string; page?: string; q?: string }>;
 export default async function LeaderboardsPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const region: RegionCode = isRegion(params.region) ? params.region : "EUW";
-  const query = params.q?.trim() ?? "";
+  const query = typeof params.q === "string" ? params.q.trim() : "";
   /** Carries a live search through the region links. */
   const querySuffix = query ? `&q=${encodeURIComponent(query)}` : "";
 
@@ -111,8 +114,10 @@ export default async function LeaderboardsPage({ searchParams }: { searchParams:
 
   const label = REGIONS.find((entry) => entry.code === region)?.label ?? region;
 
+  const filters = { region, page: board.kind === "ok" ? board.page : 1, q: query || undefined };
+
   return (
-    <div className="mx-auto max-w-3xl px-4 sm:px-6">
+    <div className="mx-auto max-w-3xl px-4 [overflow-wrap:anywhere] sm:px-6">
       <nav className="pt-6 text-xs text-muted">
         <Link href="/meta" className="hover:text-accent">
           Meta
@@ -236,7 +241,7 @@ export default async function LeaderboardsPage({ searchParams }: { searchParams:
               <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">
                 Pinned player
               </p>
-              <PlayerRow player={board.pinned} highlight />
+              <PlayerRow player={board.pinned} filters={filters} highlight />
             </section>
           ) : null}
 
@@ -273,7 +278,7 @@ export default async function LeaderboardsPage({ searchParams }: { searchParams:
               <ol className="mt-3 space-y-1.5">
                 {board.players.map((player) => (
                   <li key={player.puuid}>
-                    <PlayerRow player={player} />
+                    <PlayerRow player={player} filters={filters} />
                   </li>
                 ))}
               </ol>

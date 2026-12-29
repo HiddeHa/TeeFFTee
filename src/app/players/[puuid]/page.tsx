@@ -158,9 +158,21 @@ function MatchRow({ match }: { match: PlayerMatch }) {
   );
 }
 
-export default async function PlayerPage({ params }: { params: Params }) {
+export default async function PlayerPage({ params, searchParams }: {
+  params: Params;
+  searchParams: Promise<{ region?: string; page?: string; q?: string }>;
+}) {
   const { puuid } = await params;
-  const page = await getPlayerPage(puuid);
+  const [page, filters] = await Promise.all([getPlayerPage(puuid), searchParams]);
+  const region = filters.region ?? (page.kind === "ok" ? page.player.region : undefined);
+  const backLink = (
+    <Link
+      href={{ pathname: "/leaderboards", query: { region, page: filters.page, q: filters.q } }}
+      className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline"
+    >
+      ← Back to leaderboards
+    </Link>
+  );
 
   if (page.kind === "missing") notFound();
 
@@ -169,15 +181,9 @@ export default async function PlayerPage({ params }: { params: Params }) {
 
   return (
     <div className="mx-auto max-w-4xl px-4 sm:px-6">
-      <nav className="pt-6 text-xs text-muted">
-        <Link href="/leaderboards" className="hover:text-accent">
-          Leaderboards
-        </Link>
-        <span className="px-2">/</span>
-        <span className="text-fg/70">{shortPuuid(puuid)}</span>
-      </nav>
+      <nav className="pt-3">{backLink}</nav>
 
-      <header className="mt-4">
+      <header className="mt-2">
         <p className="text-xs font-semibold uppercase tracking-wider text-accent">Player</p>
         <h1
           className={classNames(
@@ -187,9 +193,10 @@ export default async function PlayerPage({ params }: { params: Params }) {
         >
           {named}
         </h1>
-        <p className="mt-1 text-[11px] text-muted">
-          <span className="text-fg/70">PUUID</span> {puuid}
-        </p>
+        <details className="mt-1 text-xs text-muted">
+          <summary className="cursor-pointer">PUUID</summary>
+          <code className="break-all">{puuid}</code>
+        </details>
 
         {page.kind === "ok" ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
@@ -218,10 +225,10 @@ export default async function PlayerPage({ params }: { params: Params }) {
           <section className="mt-6">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               <Stat label="Games" value={String(page.summary.games)} />
-              <Stat label="Avg place" value={formatPlace(page.summary.avgPlace)} />
-              <Stat label="Top 4" value={formatPercent(page.summary.top4Rate, 0)} />
+              <Stat label="Avg place" value={page.summary.games ? formatPlace(page.summary.avgPlace) : "—"} />
+              <Stat label="Top 4" value={page.summary.games ? formatPercent(page.summary.top4Rate, 0) : "—"} />
               <Stat label="Wins" value={String(page.summary.wins)} />
-              <Stat label="Best" value={`#${page.summary.bestPlace}`} />
+              <Stat label="Best" value={page.summary.games ? `#${page.summary.bestPlace}` : "—"} />
             </div>
             <p className="mt-2 text-[11px] text-muted">
               Over every crawled match this PUUID appears in, not just the ones listed.
@@ -229,17 +236,13 @@ export default async function PlayerPage({ params }: { params: Params }) {
             </p>
           </section>
 
-          <section className="mt-10">
+          <section className="mt-6">
             <h2 className="text-xl font-semibold">Recent matches</h2>
-            <p className="mt-1 text-xs text-muted">
-              Newest first. Placement is what the match payload recorded; the board is the one
-              that player finished on, with star levels and items from the same payload. Items
-              are icons only — an id the set catalogue does not know keeps a dashed tile and
-              names itself on hover rather than in a guessed label. The traits below a board are
-              the ones that were actually active when the game ended, strongest activation first,
-              with the unit count that earned them; a trait that never reached a breakpoint is
-              not listed, because it is not something the board achieved.
-            </p>
+            {page.matches.length > 0 ? (
+              <p className="mt-1 text-xs text-muted">
+                Newest first · Final boards with items and active traits. Dashed tiles indicate unknown items.
+              </p>
+            ) : null}
 
             {page.matches.length === 0 ? (
               <div className="mt-3">
