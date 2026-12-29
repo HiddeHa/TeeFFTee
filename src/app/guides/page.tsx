@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { Glyph, Tag, type GlyphName } from "@/components/glyph";
+import { Glyph } from "@/components/glyph";
+import { FreePlayPlan } from "@/components/free-play-plan";
 import { guides } from "@/content/guides";
 import type { GuideCategory } from "@/content/types";
 
@@ -12,90 +13,50 @@ export const metadata: Metadata = {
   alternates: { canonical: "/guides" },
 };
 
-const CATEGORY_META: Record<
-  GuideCategory,
-  { icon: GlyphName; tone: "accent" | "good" | "bad" | "muted" }
-> = {
-  Leveling: { icon: "arrow", tone: "accent" },
-  Items: { icon: "swords", tone: "muted" },
-  Comps: { icon: "layers", tone: "good" },
-  Economy: { icon: "coin", tone: "accent" },
-  Basics: { icon: "book", tone: "muted" },
-};
-
-const CATEGORIES: GuideCategory[] = ["Leveling", "Items", "Comps", "Economy", "Basics"];
+const categories: GuideCategory[] = ["Comps", "Items", "Leveling", "Economy", "Basics"];
+const groups = categories.map((category) => ({
+  category,
+  entries: guides.filter((guide) => guide.category === category),
+})).filter(({ entries }) => entries.length);
 
 export default function GuidesPage() {
-  const counts = new Map<GuideCategory, number>();
-  for (const guide of guides) {
-    counts.set(guide.category, (counts.get(guide.category) ?? 0) + 1);
-  }
-
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6">
-      <header className="py-7 sm:py-9">
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-accent">Guides</p>
-            <h1 className="mt-1.5 text-2xl font-semibold sm:text-3xl">
-              Decisions for Set 19 patch 19.1c.
-            </h1>
-          </div>
-          <p className="flex items-center gap-1.5 text-xs text-muted">
-            <Glyph name="book" size={13} className="text-accent" />
-            {guides.length} guides · measured vs judgement
-          </p>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {CATEGORIES.map((category) => {
-            const meta = CATEGORY_META[category];
-            return (
-              <Tag key={category} icon={meta.icon} tone={meta.tone}>
-                {category} · {counts.get(category) ?? 0}
-              </Tag>
-            );
-          })}
-        </div>
+    <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+      <header className="py-6">
+        <p className="text-xs font-semibold uppercase tracking-wider text-accent">Set 19 · Patch 19.1c</p>
+        <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">TFT guides</h1>
       </header>
-
-      <ul className="grid grid-cols-1 gap-2.5 pb-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {guides.map((guide) => {
-          const meta = CATEGORY_META[guide.category];
-          return (
-            <li key={guide.slug} className="min-w-0">
-              <Link
-                href={`/guides/${guide.slug}`}
-                className="card group flex h-full flex-col p-3 transition-colors hover:border-accent/40 hover:bg-raised"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <Tag icon={meta.icon} tone={meta.tone}>
-                    {guide.category}
-                  </Tag>
-                  <span className="flex shrink-0 items-center gap-1 text-[10px] text-muted">
-                    <Glyph name="clock" size={10} /> {guide.readingMinutes} min
-                    <Glyph name="arrow" size={10} className="text-accent" />
+      <FreePlayPlan />
+      <nav aria-label="Guide categories" className="mt-5 flex flex-wrap gap-2">
+        {groups.map(({ category, entries }) => (
+          <a key={category} href={`#${category}`} className="btn btn-ghost">
+            {category} · {entries.length}
+          </a>
+        ))}
+      </nav>
+      {groups.map(({ category, entries }) => (
+        <section key={category} id={category} className="mt-7 scroll-mt-24">
+          <h2 className="text-lg font-semibold">{category}</h2>
+          <ul className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {entries.map((guide) => (
+              <li key={guide.slug} className="min-w-0">
+                <Link href={`/guides/${guide.slug}`} className="card group block h-full p-4 hover:border-accent/40 hover:bg-raised">
+                  <span className="flex items-center gap-1 text-xs text-muted">
+                    <Glyph name="clock" size={12} /> {guide.readingMinutes} min · Patch {guide.patch}
+                    <Glyph name="arrow" size={13} className="ml-auto text-accent" />
                   </span>
-                </div>
-                <h2 className="mt-2 text-[14px] font-semibold leading-snug group-hover:text-accent">
-                  {guide.title}
-                </h2>
-                <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted">
-                  {guide.dek}
-                </p>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-
-      <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
-        <Glyph name="flame" size={12} className="text-accent" />
-        <Link href="/meta" className="text-accent hover:underline">
-          Meta
-        </Link>
-        <span>· patch boards</span>
-        <span>· guides = how to decide</span>
-      </p>
+                  <h3 className="mt-2 font-semibold leading-snug group-hover:text-accent">{guide.title}</h3>
+                  <p className="mt-1 text-sm text-muted">{guide.answers}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <div className="mt-8 flex flex-wrap gap-2">
+        <Link href="/meta" className="btn btn-ghost">Compare comps</Link>
+        <Link href="/coaching" className="btn btn-ghost">Optional 1:1 coaching</Link>
+      </div>
     </div>
   );
 }
