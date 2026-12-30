@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { site } from "@/content/site";
+import { META_STATS_PATCH } from "@/lib/data";
 
 import { AuthControl } from "./auth-control";
 import { CoachingCTA } from "./coaching-cta";
@@ -21,7 +22,7 @@ export function SiteHeader() {
             <span className="flex flex-col leading-none">
               <span className="text-sm font-semibold tracking-tight">{site.name}</span>
               <span className="mt-1 text-[11px] text-muted">
-                Set {site.setNumber} · patch {site.currentPatch}
+                Set {site.setNumber} · patch {META_STATS_PATCH}
               </span>
             </span>
           </Link>
