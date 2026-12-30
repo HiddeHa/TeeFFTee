@@ -43,9 +43,11 @@ export default function PrivacyPage() {
       <LegalSection n={1} title="In short">
         <p>
           You do not need an account to read anything on the site. Signing in with Freebuff is
-          optional and unlocks no extra page; it only gives the site your Freebuff account id.
+          optional and unlocks no extra page: it gives the site your Freebuff account id and,
+          when your Freebuff account shares them, your name and email address (see section 2).
           Visits are counted in aggregate without cookies. The site publishes aggregate game
-          statistics, not information about individual players.
+          statistics alongside player pages for the ladder accounts it follows; the other
+          players in those lobbies are never named (see section 5).
         </p>
       </LegalSection>
 
