@@ -148,7 +148,7 @@ function CompCard({
   rank,
 }: {
   comp: CompListItem;
-  brief: MetaBrief;
+  brief: MetaBrief | undefined;
   rank: number;
 }) {
   const stats = comp.visibleStats;
@@ -178,18 +178,16 @@ function CompCard({
           <TierSources comp={comp} />
           <p className="mt-0.5 flex items-center gap-1 text-[11px] text-fg/80">
             <Glyph name="target" size={11} className="text-accent" />
-            <span className="truncate" title={brief.winCondition}>
-              {brief.winCondition}
+            <span className="truncate" title={brief?.winCondition ?? comp.summary}>
+              {brief?.winCondition ?? comp.summary}
             </span>
           </p>
         </div>
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <GoalTag goal={brief.goal} />
-        <Tag icon="clock" title="Early game plan">
-          {brief.earlyPlan}
-        </Tag>
+        {brief && <GoalTag goal={brief.goal} />}
+        {brief && <Tag icon="clock" title="Early game plan">{brief.earlyPlan}</Tag>}
         <span className="ml-auto text-[10px] text-muted">{comp.playstyle}</span>
       </div>
 
@@ -199,17 +197,19 @@ function CompCard({
         ))}
       </div>
 
-      <div className="mt-2 flex items-center gap-1.5">
-        <span className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-muted">
-          <Glyph name="bolt" size={11} />
-          <span className="hidden sm:inline">Start</span>
-        </span>
-        <span className="flex items-center gap-0.5">
-          {brief.earlyUnits.map((id) => (
-            <EarlyUnit key={id} id={id} />
-          ))}
-        </span>
-      </div>
+      {brief && (
+        <div className="mt-2 flex items-center gap-1.5">
+          <span className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-muted">
+            <Glyph name="bolt" size={11} />
+            <span className="hidden sm:inline">Start</span>
+          </span>
+          <span className="flex items-center gap-0.5">
+            {brief.earlyUnits.map((id) => (
+              <EarlyUnit key={id} id={id} />
+            ))}
+          </span>
+        </div>
+      )}
 
       <ul className="mt-2 space-y-0.5">
         {keyItems.map((entry) => (
@@ -321,7 +321,6 @@ function BandSection({
         <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 bg-surface p-2.5 sm:grid-cols-2 xl:grid-cols-3">
           {comps.map((comp) => {
             const brief = metaBriefs[comp.slug];
-            if (!brief) return null;
             return (
               <CompCard
                 key={comp.slug}
@@ -338,13 +337,12 @@ function BandSection({
 }
 
 export default async function CompsPage({ searchParams }: { searchParams: MetaQuery }) {
-  const comps = await listComps();
-  const briefed = comps.filter((comp) => metaBriefs[comp.slug]).sort((a, b) =>
+  const comps = (await listComps()).sort((a, b) =>
     TIER_ORDER.indexOf(compTier(a)) - TIER_ORDER.indexOf(compTier(b)) || compareComps(a, b)
   );
   const readDate = formatDate(metaRead.asOf);
-  const ranks = new Map(briefed.map((comp, index) => [comp.slug, index + 1]));
-  const { comps: filtered, controls } = filterComps(briefed, await searchParams, "board");
+  const ranks = new Map(comps.map((comp, index) => [comp.slug, index + 1]));
+  const { comps: filtered, controls } = filterComps(comps, await searchParams, "board");
   const byTier = (tier: Tier) => filtered.filter((comp) => compTier(comp) === tier);
 
   return (
@@ -355,7 +353,7 @@ export default async function CompsPage({ searchParams }: { searchParams: MetaQu
             <Glyph name="flame" size={13} />
             Set {site.setNumber} · patch {META_STATS_PATCH}
           </p>
-          <DataAsOf comps={briefed} />
+          <DataAsOf comps={comps} />
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-semibold sm:text-4xl">Meta</h1>
@@ -375,7 +373,7 @@ export default async function CompsPage({ searchParams }: { searchParams: MetaQu
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           <span className="inline-flex items-center gap-1">
             <Glyph name="book" size={12} />
-            {briefed.length} comps
+            {comps.length} comps
           </span>
           <span className="inline-flex items-center gap-1">
             <Glyph name="clock" size={12} />
