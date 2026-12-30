@@ -25,7 +25,8 @@
     "screenshot": "tsx scripts/screenshot.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "momentum:measure": "tsx scripts/measure-momentum.ts"
+    "momentum:measure": "tsx scripts/measure-momentum.ts",
+    "test": "npm run test:unit"
   },
   "dependencies": {
     "@freebuff/auth": "^0.1.0",
