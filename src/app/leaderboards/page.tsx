@@ -216,8 +216,8 @@ export default async function LeaderboardsPage({ searchParams }: { searchParams:
         <>
           {board.kind === "ok" && board.snapshot?.partial ? (
             <div className="mt-4 rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-xs text-bad">
-              Partial snapshot — showing what is loaded.{" "}
-              {board.snapshot.lastError ? board.snapshot.lastError : "A ladder fetch did not complete."}
+              This list is incomplete because we can’t fetch new data from Riot right now.
+              You can still search the players listed here.
             </div>
           ) : null}
 
