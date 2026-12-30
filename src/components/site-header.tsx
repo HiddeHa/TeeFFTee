@@ -1,16 +1,29 @@
 import Link from "next/link";
 
+import { comps } from "@/content/comps";
+import { guides } from "@/content/guides";
+import { set19Units } from "@/content/set-19";
 import { site } from "@/content/site";
+import { unitPageHref } from "@/lib/set19-anchors";
+import { SiteSearch } from "./site-search";
 
 import { AuthControl } from "./auth-control";
 import { CoachingCTA } from "./coaching-cta";
 import { SiteNav } from "./site-nav";
 
+// Send only link labels and destinations to the browser, not the content files.
+const searchLinks = [
+  ...comps.filter(c => c.published && c.setNumber === site.setNumber)
+    .map(c => ({ label: c.name, href: `/meta/${c.slug}`, kind: "Comp" })),
+  ...guides.map(g => ({ label: g.title, href: `/guides/${g.slug}`, kind: "Guide" })),
+  ...set19Units.map(u => ({ label: u.name, href: unitPageHref(u.name), kind: "Champion" })),
+];
+
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-ink/95 backdrop-blur">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="flex items-center justify-between gap-3 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-3">
           <Link href="/" className="flex items-center gap-2.5">
             <span
               aria-hidden
@@ -26,12 +39,13 @@ export function SiteHeader() {
             </span>
           </Link>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 md:order-last">
             {/* A client island: reading the session server-side would make every
                 page dynamic, because this header is in the root layout. */}
             <AuthControl />
             <CoachingCTA variant="header" placement="header" />
           </div>
+          <SiteSearch links={searchLinks} />
         </div>
 
         <SiteNav />
