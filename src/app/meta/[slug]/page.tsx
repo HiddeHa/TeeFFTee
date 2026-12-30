@@ -103,7 +103,7 @@ export default async function CompPage({ params }: { params: Params }) {
   // sample to quote. The baseline is the stats strip's own numbers, so the delta
   // is against exactly what the page shows above it.
   const augmentReport = await loadCompAugments(comp.slug, stats, {
-    patch: stats?.patch ?? comp.patch,
+    patch: stats?.patch ?? META_STATS_PATCH,
     rank: stats?.rankBucket ?? "master+",
     region: stats && stats.region !== "all" ? stats.region : undefined,
   });
@@ -133,7 +133,7 @@ export default async function CompPage({ params }: { params: Params }) {
               className="chip"
               title="The tier letters come from the 12 December 2026 read of TFT Academy and Mobalytics; the patch is the one this board is played on"
             >
-              Patch {comp.patch}
+              Patch {META_STATS_PATCH}
             </span>
             <span className="chip">{comp.playstyle}</span>
             <span className="chip">{comp.difficulty}</span>
@@ -503,8 +503,8 @@ export default async function CompPage({ params }: { params: Params }) {
 
       <p className="mt-12 text-xs text-muted">
         Last reviewed {formatDate(comp.updatedAt)} ·{" "}
-        <Link href={`/patch/${comp.patch}`} className="text-accent hover:underline">
-          {comp.patch} patch read
+        <Link href={`/patch/${META_STATS_PATCH}`} className="text-accent hover:underline">
+          {META_STATS_PATCH} patch read
         </Link>{" "}
         ·{" "}
         <Link href="/about" className="text-accent hover:underline">

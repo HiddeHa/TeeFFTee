@@ -4,6 +4,7 @@ import { CompViewTabs, type CompView } from "@/components/comp-view-tabs";
 import { FilterRow } from "@/components/filter-row";
 import { guides } from "@/content/guides";
 import { metaBriefs } from "@/content/meta-read-set-19";
+import { site } from "@/content/site";
 import type { Tier } from "@/content/types";
 import { TIER_ORDER, type CompListItem } from "@/lib/data";
 
@@ -23,12 +24,21 @@ export function editorialTier(comp: CompListItem): Tier {
   return review[comp.slug]?.tier ?? metaBriefs[comp.slug]?.rating ?? comp.tier;
 }
 
-export function TierSources({ comp }: { comp: CompListItem }) {
+/**
+ * Where an editorial tier comes from, shown beside it. Audited comps carry the
+ * current-patch review with its evidence; the rest keep the patch their last
+ * source read was taken on, so a 19.1 read is never printed as a 19.2 one.
+ */
+export function editorialSourceLabel(comp: CompListItem): string {
   const audit = review[comp.slug];
+  return audit ? `${site.currentPatch} review (${audit.evidence})` : `${comp.patch} read`;
+}
+
+export function TierSources({ comp }: { comp: CompListItem }) {
   return (
     <span className="block whitespace-normal text-xs font-medium text-accent">
       {comp.visibleStats ? `Sample ${compTier(comp)} · ` : null}
-      Editorial {editorialTier(comp)} · {audit ? `19.2 review (${audit.evidence})` : comp.patch}
+      Editorial {editorialTier(comp)} · {editorialSourceLabel(comp)}
     </span>
   );
 }
