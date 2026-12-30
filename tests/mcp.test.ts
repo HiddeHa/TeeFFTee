@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import test from "node:test";
+import test, { after } from "node:test";
+
+import { getDb, useHttpDriver } from "../src/db/client";
 
 import { handleMcpRequest, handleRpc, type JsonRpcResponse } from "../mcp/server";
 import type { ToolResult } from "../mcp/data";
@@ -8,9 +10,8 @@ import type { ToolResult } from "../mcp/data";
 /**
  * TFT Coach tests.
  *
- * Protocol tests run everywhere. DB-backed tool tests read the same Neon sample
- * the site uses: DATABASE_URL is loaded from .env when it is not already set,
- * and the Neon HTTP driver is used so the test process opens no TCP socket.
+ * Protocol tests run everywhere. DB-backed tool tests use the site's driver
+ * selection (TCP on Node by default) and close the TCP pool after the suite.
  * Without DATABASE_URL (CI has no database) those tests skip cleanly.
  */
 function loadDatabaseUrl(): boolean {
@@ -29,7 +30,13 @@ function loadDatabaseUrl(): boolean {
 }
 
 const hasDatabase = loadDatabaseUrl();
-if (hasDatabase) process.env.DATABASE_DRIVER = "http";
+if (hasDatabase && !useHttpDriver()) {
+  after(async () => {
+    // getDb's shared query type omits the postgres.js client.
+    const db = getDb() as ReturnType<typeof getDb> & { $client: import("postgres").Sql };
+    await db.$client.end();
+  });
+}
 
 const dbSkip = hasDatabase ? false : "DATABASE_URL is not set; DB-backed MCP tests skipped";
 
