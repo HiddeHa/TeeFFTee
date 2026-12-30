@@ -18,6 +18,7 @@ import {
   type RevealStatus,
 } from "@/content/set-19";
 import { site } from "@/content/site";
+import { META_STATS_PATCH } from "@/lib/data";
 import { loadDataHealth, type DataHealth } from "@/lib/data-health";
 import { classNames, formatDate, formatPercent } from "@/lib/format";
 import { isSet19Live } from "@/lib/set-launch";
@@ -76,7 +77,7 @@ function LiveDataState({ health }: { health: DataHealth | null }) {
 
 export default async function Set19Page() {
   const isLive = isSet19Live();
-  const patch = site.setNumber === set19.number ? site.currentPatch : set19.patch;
+  const patch = site.setNumber === set19.number ? META_STATS_PATCH : set19.patch;
   const health = isLive ? await loadDataHealth(set19.number, patch) : null;
   return (
     <div className="mx-auto max-w-3xl px-4 sm:px-6">
