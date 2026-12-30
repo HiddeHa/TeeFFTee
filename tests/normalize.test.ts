@@ -34,9 +34,9 @@ test("an unreadable version is null, never a guess", () => {
 });
 
 test("patchForSet falls back to the newest declared patch of that set", () => {
-  // src/content/patches.ts declares 18.6 for set 18 and 19.1 for set 19.
+  // Set 19 also has archived 19.1 notes; the fallback must pick 19.2.
   assert.equal(patchForSet(18), "18.6");
-  assert.equal(patchForSet(19), "19.1");
+  assert.equal(patchForSet(19), "19.2");
   // A set with no written patch is null, so the match stays visibly unknown
   // rather than being attributed to the current patch.
   assert.equal(patchForSet(999), null);

@@ -40,8 +40,8 @@ import { loadUnitCatalogue, type UnitIndex } from "./units";
 export const TIER_ORDER: Tier[] = ["S", "A", "B", "C"];
 
 const DEFAULT_RANK: RankBucket = "master+";
-// Worker major.minor window, including 19.2b. The published patch notes lag behind.
-export const META_STATS_PATCH = "19.2";
+// The worker groups mid-patch updates such as 19.2b under major.minor.
+export const META_STATS_PATCH = site.currentPatch;
 
 export type CompFilters = {
   patch?: string;

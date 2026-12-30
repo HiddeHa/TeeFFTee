@@ -23,6 +23,46 @@ const momentum186 = momentum186Json as unknown as PatchMomentum;
  */
 export const patches: Patch[] = [
   {
+    patch: "19.2",
+    setNumber: 19,
+    title: "A shorter leap for Aurora and a second hit to Jax",
+    releasedAt: "2026-12-15",
+    summary:
+      "Riot’s first balance patch for Prismatic Tour rewards six Arcanists and limits Aurora’s reach. The December 18 update (19.2b) cuts Jax’s damage and Annie’s shield on two-cost reroll boards.",
+    changes: [
+      {
+        kind: "buff",
+        subject: "Six Arcanists",
+        detail: "The whole team gets 35% AP instead of 30%. The Arcanist bonus rises from 75% to 80%.",
+      },
+      {
+        kind: "buff",
+        subject: "Nashor’s Tooth",
+        detail: "Attack speed rises from 10% to 15%.",
+      },
+      {
+        kind: "nerf",
+        subject: "Aurora",
+        detail: "Her ability can now leap at most four hexes, down from ten.",
+      },
+      {
+        kind: "nerf",
+        subject: "Jax and Annie",
+        detail: "At three stars, Jax’s EDM laser dropped from 115 to 100 AP in 19.2. On December 18, Riot also reduced his empowered attack from 480 to 450 AP and Annie’s shield from 525 to 475 AP at three stars.",
+      },
+    ],
+    metaRead: {
+      headline: "Scout Aurora’s starting hex before moving your carry",
+      paragraphs: [
+        "An Aurora in the back row can no longer leap across the entire board. Count four hexes from her position before swapping corners. If she starts up front, your back line may still be in range.",
+        "Our 19.2 stats group games from before and after December 18. They cannot tell you how much the second Jax nerf changed his results on its own.",
+      ],
+    },
+    momentum: null,
+    sourceUrl:
+      "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-2/",
+  },
+  {
     patch: "19.1",
     setNumber: 19,
     title: "Prismatic Tour opens",

@@ -6,7 +6,7 @@ import { CoachingCTA } from "@/components/coaching-cta";
 import { DataNote } from "@/components/data-note";
 import { patches } from "@/content/patches";
 import type { PatchChange } from "@/content/types";
-import { getPatch } from "@/lib/data";
+import { getPatch, META_STATS_PATCH } from "@/lib/data";
 import { formatDate, formatGames, formatPercent } from "@/lib/format";
 import { getPatchMovers } from "@/lib/movers";
 
@@ -74,7 +74,7 @@ export default async function PatchPage({ params }: { params: Params }) {
 
       <header className="mt-4">
         <p className="text-xs font-semibold uppercase tracking-wider text-accent">
-          Set {patch.setNumber} · released {formatDate(patch.releasedAt)}
+          {patch.patch !== META_STATS_PATCH && "Archive · "}Set {patch.setNumber} · Notes published {formatDate(patch.releasedAt)}
         </p>
         <h1 className="mt-3 text-3xl font-semibold">
           Patch {patch.patch}: {patch.title}

@@ -28,8 +28,8 @@ export const site = {
   /** Current set. The site now reads Set 19 from the reveal roster. */
   setNumber: 19,
   setCodename: "Prismatic Tour",
-  currentPatch: "19.1",
-  currentPatchDate: "2026-12-01",
+  currentPatch: "19.2",
+  currentPatchDate: "2026-12-15",
 
   /** Regions the crawler seeds. Shown as filters, so keep in sync with the data. */
   regions: ["EUW", "KR"] as Region[],
