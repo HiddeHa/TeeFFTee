@@ -51,7 +51,7 @@ let harness: Harness;
 
 /** The page reads `?region=&q=`; build the URL the same way a visitor would. */
 async function search(page: Page, params: Record<string, string>): Promise<void> {
-  const url = new URL("/leaderboards", harness.origin);
+  const url = new URL("/players", harness.origin);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   await page.goto(url.toString());
 }

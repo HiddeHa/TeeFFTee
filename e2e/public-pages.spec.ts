@@ -149,7 +149,7 @@ test("an unknown comp is a 404", async ({ page }) => {
  */
 
 test("the leaderboard search carries a full Riot ID through the URL", async ({ page }) => {
-  await page.goto("/leaderboards");
+  await page.goto("/players");
 
   const search = page.getByRole("search");
   await search.getByRole("searchbox", { name: "Search players" }).fill("MKOI Safo20#BAD");

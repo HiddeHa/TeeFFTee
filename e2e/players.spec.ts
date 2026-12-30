@@ -12,7 +12,10 @@ import { expect, test } from "@playwright/test";
  */
 test.describe("player page", () => {
   test("the leaderboard says so when no crawl database is attached", async ({ page }) => {
-    const response = await page.goto("/leaderboards");
+    const response = await page.goto("/players");
+    await expect(page).toHaveURL(/\/players$/);
+    await expect(page).toHaveTitle(/^Players\b/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/players$/);
 
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/1,000 in Europe/i);
@@ -21,11 +24,13 @@ test.describe("player page", () => {
     await expect(page.locator("ol li")).toHaveCount(0);
   });
 
-  test("the old tracked-player index redirects to the leaderboard", async ({ page }) => {
-    const response = await page.goto("/players");
+  test("old leaderboard links permanently redirect with filters intact", async ({ request }) => {
+    const filters = "?region=KR&page=2&q=Name%23TAG";
+    const response = await request.get(`/leaderboards${filters}`, { maxRedirects: 0 });
 
-    expect(response?.status()).toBe(200);
-    expect(new URL(page.url()).pathname).toBe("/leaderboards");
+    expect(response.status()).toBe(308);
+    const target = new URL(response.headers().location ?? "", response.url());
+    expect(target.pathname + target.search).toBe(`/players${filters}`);
   });
 
   test("says plainly that no crawl database is attached", async ({ page }) => {
@@ -33,6 +38,8 @@ test.describe("player page", () => {
 
     expect(response?.status()).toBe(200);
     await expect(page.getByText(/No crawl data is attached here/)).toBeVisible();
+    await expect(page.getByRole("link", { name: /Back to Players/ })).toHaveAttribute("href", "/players");
+    await page.getByText("PUUID", { exact: true }).click();
     await expect(page.getByText("puuid-that-was-never-crawled", { exact: false })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Recent matches" })).toHaveCount(0);
   });

@@ -31,9 +31,8 @@ const groups: { title: string; links: NavItem[] }[] = [
   {
     title: "Competition",
     links: [
-      { href: "/leaderboards", label: "Leaderboards", primary: true },
+      { href: "/players", label: "Players", primary: true },
       { href: "/esports", label: "Esports", primary: true },
-      { href: "/players", label: "Players" },
     ],
   },
   {

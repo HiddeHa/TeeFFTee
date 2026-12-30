@@ -217,7 +217,7 @@ async function waitForApp(origin: string): Promise<void> {
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
     try {
-      const response = await fetch(`${origin}/leaderboards`);
+      const response = await fetch(`${origin}/players`);
       if (response.ok) return;
     } catch {
       // Not listening yet.

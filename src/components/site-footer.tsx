@@ -6,7 +6,7 @@ const PRODUCT_LINKS = [
   { href: "/meta", label: "Meta" },
   { href: "/guides", label: "Guides" },
   { href: "/teambuilder", label: "Teambuilder" },
-  { href: "/leaderboards", label: "Leaderboards" },
+  { href: "/players", label: "Players" },
   { href: "/esports", label: "Esports" },
   { href: `/patch/${site.currentPatch}`, label: "Patch notes" },
   { href: "/set-19", label: "Set 19" },
