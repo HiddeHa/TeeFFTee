@@ -83,6 +83,20 @@
       "lastChecked": "2026-12-15"
     },
     {
+      "id": "ladder-snapshot-1",
+      "title": "Ladder Snapshot 1",
+      "category": "snapshot",
+      "start": "2026-12-22T20:00:00Z",
+      "end": "2026-12-22T20:30:00Z",
+      "location": "Online · EMEA",
+      "notes": "First Ladder Snapshot (9 PM CET). Top 30 players on each server earn Ranked Ladder Points toward Regional Finals. Riot's Prismatic Tour article lists 22 December as the first of eight snapshots.",
+      "source": "https://competetft.com/en-US/ladder-points/117507653345276775",
+      "sourceLabel": "CompeteTFT (Riot Games)",
+      "competeId": "117507653345276775",
+      "milestoneType": "LADDER_POINT_SNAPSHOT",
+      "lastChecked": "2026-12-30"
+    },
+    {
       "id": "novera-new-year-open",
       "title": "Novera New Year Open",
       "category": "community",
