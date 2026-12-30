@@ -55,6 +55,10 @@ export async function enqueueMatches(
  * Claim up to `limit` due rows for this worker. `pending` rows are due
  * immediately; `fetching` rows are due again once their claim is older than the
  * timeout, which is how a crashed worker's work gets picked back up.
+ *
+ * Newest first: discovery adds far more ids than a cycle can fetch, so FIFO
+ * drained a multi-day backlog and the site only received old matches. Taking
+ * the newest queued ids keeps each cycle on the current patch.
  */
 export async function claimBatch(limit: number): Promise<QueueRow[]> {
   const sql = db();
@@ -72,7 +76,7 @@ export async function claimBatch(limit: number): Promise<QueueRow[]> {
            status = 'fetching'
            AND claimed_at < now() - make_interval(mins => ${config.claimTimeoutMinutes})
          )
-      ORDER BY enqueued_at
+      ORDER BY enqueued_at DESC
       LIMIT ${limit}
       FOR UPDATE SKIP LOCKED
     )
