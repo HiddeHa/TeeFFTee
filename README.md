@@ -1,7 +1,7 @@
 # TeeFFTee
 
 A TFT meta/stats site with a coaching funnel: high-elo comp stats, a curated meta
-layer, and the analysis seam that will hold the crawler.
+layer, and a Docker crawler that feeds match statistics into Prisma Postgres.
 
 - **Source:** [github.com/HiddeHa/TeeFFTee](https://github.com/HiddeHa/TeeFFTee) (public)
 - **Live:** [production](https://site-1900fe11ad604367a670f605b0e64000.freebuff.page) · [preview](https://site-0d9595db583b49bc89a7346f70ea7437.freebuff.page)
@@ -12,7 +12,7 @@ layer, and the analysis seam that will hold the crawler.
 |---|---|
 | [docs/blueprint.md](docs/blueprint.md) | Product definition, positioning, scope, data strategy, pipeline architecture, data model, comp-assignment algorithm, stack, coaching funnel, Riot compliance, metrics, risks |
 | [docs/roadmap.md](docs/roadmap.md) | Week-by-week plan to the Set 19 launch on Dec 1, launch runbook, cut list, post-launch milestones |
-| [docs/plan.md](docs/plan.md) | Manager's board: verified state, critical path, owner inputs, workstream lanes, subagent protocol, next steps in order |
+| [docs/plan.md](docs/plan.md) | Archived manager's board (10 November 2026); use the shared board for current work |
 | [docs/decisions.md](docs/decisions.md) | Locked decisions (D1–D15), the production sequence, and what each call changes |
 | [docs/redesign-plan.md](docs/redesign-plan.md) | Competitive teardown of tftacademy / tactics.tools / tftactics.gg, the target IA, and phases R1–R4 |
 | [docs/guide-standard.md](docs/guide-standard.md) | What a comp guide must answer, the six-answer template, and the measured-versus-judgement rule |
@@ -21,15 +21,26 @@ layer, and the analysis seam that will hold the crawler.
 
 ```bash
 npm install
-npm run dev     # http://localhost:3000
+npm run dev -- --port 3147   # http://localhost:3147
+npm run test:unit
 npm run build   # production build (typechecks as part of it)
 npm run typecheck
 ```
 
-No environment variables are required to run the site. Copy `.env.example` to
-`.env` to set the public URL, booking link, a database or a Riot API key: both
-`next` and the crawler read that file (see [worker/load-env.ts](worker/load-env.ts)),
-and real environment variables take precedence over it.
+The site can serve committed content without configuration. For live features,
+configure these variables in the relevant runtime. Never expose database or Riot
+credentials in public variables.
+
+| Feature | Environment variables |
+|---|---|
+| Public links | `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_BOOKING_URL` |
+| Prisma Postgres (site and worker) | `DATABASE_URL`; optional driver override `DATABASE_DRIVER` |
+| Optional Freebuff login | `FREEBUFF_CLIENT_ID`, `APP_ORIGIN`; optional `FREEBUFF_ISSUER` |
+| Optional analytics | `UMAMI_WEBSITE_ID`, `UMAMI_SCRIPT_URL` |
+| Riot crawler and ladder only | `RIOT_API_KEY`, `RIOT_KEY_TYPE`, `RIOT_REGIONS` |
+
+See [worker/config.ts](worker/config.ts) for tuning and [worker/load-env.ts](worker/load-env.ts)
+for local loading. Compose only forwards variables declared for each service.
 
 ## Tests
 
@@ -67,11 +78,16 @@ without it.
 | `/ainalyses` | Pattern mining over the crawled boards: units, the unit pairs and three-unit cores played together, items, popular and best-finishing item × unit pairings, traits — read from a snapshot `crawl -- patterns` materialises |
 | `/lab` | Comp discovery: recurring unit sets on the current patch with board counts, placement against the baseline, common items and traits, plus the share of boards the published comps could not classify |
 | `/leaderboards` | Top 1,000 Master+ ladder per region (EUW / KR), snapshot time shown, searchable by Riot ID or PUUID, 100 rows per page |
+| `/players` | Redirects to `/leaderboards`; profile URLs stay under `/players` |
+| `/esports`, `/esports/feed/[feed]` | Tournament calendar and event feeds |
+| `/mcp`, `/api/mcp` | TFT Coach setup and MCP endpoint |
+| `/api/health` | Database and sample health; optional freshness check (see Monitoring) |
+| `/api/image` | Image proxy for game assets |
 | `/players/[puuid]` | One tracked account: Riot ID, ladder snapshot, its crawled placements |
 | `/teambuilder` | Hex-board planner over the set's champions and items; the board lives in the URL. The unlockables Riot has named carry their quest, and the five Prismatic traits are marked quest-only rather than emblem-forcible |
 | `/tier-lists` | Personal tier lists for units, items and augments, saved in the browser only |
 | `/guides`, `/guides/[slug]` | Long-form guides, each labelled measured versus judgement |
-| `/set-19` | The next set, overview: Riot-confirmed facts, coverage, dates and what is still unpublished; Units, Traits and Unlockables are sub-pages behind its tab bar, which also links to the teambuilder |
+| `/set-19` | Set overview: Riot-confirmed facts, coverage, dates and what is still unpublished; Units, Traits and Unlockables are sub-pages behind its tab bar, which also links to the teambuilder |
 | `/set-19/units` | Set 19 roster: all 94 champions by shop cost, the two Akalis and the four 7-cost unlocks |
 | `/set-19/units/[champion]` | One Set 19 champion: cost, traits, any published unlock condition, and where each fact came from |
 | `/set-19/traits` | Set 19 traits: the 27 regular, 20 unique and 5 Prismatic traits with breakpoints and champions |
@@ -113,13 +129,10 @@ npm run db:migrate    # apply to DATABASE_URL
 npm run db:studio     # browse
 ```
 
-#### Keeping the database under the size limit
+### Reviewing old data
 
-A crawled match costs **about 64 KB** with indexes — 29 KB of traits, 24 KB of
-units, 8 KB of raw payload, 3 KB of participants. A 1 GB Neon database therefore
-holds about 15,000 matches, which is roughly one set. The raw rows of a set the
-site no longer reads are what fill it; the derived tables (`comp_stats`,
-`board_patterns`) are under 1 MB together and are kept.
+The hosted database is **Prisma Postgres**. Check storage against the current
+plan before pruning. For a completed set, start with a dry run:
 
 ```bash
 npm run db:prune -- --set 18              # dry run: counts and sizes, deletes nothing
@@ -128,23 +141,7 @@ npm run db:prune -- --set 18 --apply --vacuum   # then hand the space back
 ```
 
 The script refuses to prune the set `site.setNumber` points at, and the dry run
-is the default. Two further reductions need a normalizer change, not a cleanup:
-skip `participant_traits` rows with `tier_current = 0` (34% of that table, and no
-query reads them), and store unit and trait ids as small integers rather than
-text (the trait primary-key index alone is 267 MB).
-
-At the 1 GB project limit a `DELETE` cannot run at all: it writes a log record
-for every row, and Neon counts that against the same limit. The failure is
-"could not extend file because project size limit ... has been exceeded". Empty
-the raw tables instead, and keep the derived ones:
-
-```sql
-truncate table matches cascade;                 -- cascades to participants
-truncate table participant_augments, participant_traits, participant_units;
-```
-
-That removes every set's raw rows, not one set's, and the queue rows that point
-at them are cancelled so the crawler does not fetch them again.
+is the default. Pruning is not a prerequisite for restarting the crawler.
 
 ### Where the numbers come from
 
@@ -185,14 +182,7 @@ made-up champion: a placeholder id or a renamed unit becomes visible instead of
 plausible. That is also what a board looks like against a set whose assets have
 never been loaded — it says so, slot by slot, instead of guessing.
 
-The three example comps are real Set 18 boards: every id resolves against `units`,
-every item is an item the set actually ships, and each board activates at least
-three trait breakpoints (counted by hand against `traits.breakpoints`). They are
-still examples — the names say so, and the notes and numbers are illustration —
-but the champions, costs and icons on them come from the catalogue.
-
-Set 19 is the exception, because Community Dragon has no asset tree for it until
-launch. The teambuilder reads each champion's portrait from a committed
+For Set 19 portraits the teambuilder can fall back to a committed
 name → asset map, [src/content/set-19-portraits.ts](src/content/set-19-portraits.ts),
 served from tactics.tools' copy of the 19.0 files through the same `/api/image`
 proxy. The map is a fallback, not a second catalogue: real `units` rows win the
@@ -224,10 +214,12 @@ Postgres, so a crashed run resumes where it stopped instead of starting over.
 | `npm run crawl -- run` | Continuous loop: discover + fetch, re-seed periodically, aggregate on a timer |
 | `npm run crawl -- stats` | Queue health and table counts |
 
-Needs `DATABASE_URL` and `RIOT_API_KEY`, both read from `.env` when the file
-exists. Key knobs are in [worker/config.ts](worker/config.ts); `.env.example`
-documents them. The very first live run is
-`npm run crawl -- once && npm run crawl -- aggregate`.
+For a **new database**, configure `DATABASE_URL`, run `npm run db:migrate`,
+then `npm run crawl -- load-assets --set 19` and `npm run crawl -- sync-comps`.
+With a valid `RIOT_API_KEY` and matching `RIOT_KEY_TYPE`, run `npm run crawl -- once`,
+then `npm run crawl -- aggregate` and `npm run crawl -- patterns`.
+For an existing deployment, follow [hosted recovery](#running-it-against-the-hosted-database)
+instead of starting another fetcher.
 
 ### Compression: boards → comps → stats
 
@@ -359,8 +351,6 @@ breakpoints and augment rarity:
 npm run crawl -- load-assets                      # newest set in the payload
 npm run crawl -- load-assets --set 18             # an explicit set
 npm run crawl -- load-assets --set 18 --mutator TFTSet18_PAIRS
-CDRAGON_URL=https://raw.communitydragon.org/15.21/cdragon/tft/en_us.json \
-  npm run crawl -- load-assets --set 18           # pin a patch to reproduce
 ```
 
 | Flag | Meaning |
@@ -422,21 +412,10 @@ trait/item rework, and the crawl will resolve against it from then on.
 
 ### Rehearsing without an API key
 
-Dev keys expire every 24 hours, so there is a local stub of the three endpoints
-the crawler uses:
-
-```bash
-npm run crawl:stub        # stub Riot API on 127.0.0.1:4010
-
-RIOT_API_BASE_URL=http://127.0.0.1:4010 RIOT_API_KEY=stub \
-  DATABASE_URL=... npm run crawl -- once
-
-npm run crawl -- stats
-```
-
-The stub returns the same twelve match ids for every player on purpose, so a run
-proves the queue dedupes. `STUB_429_EVERY=3` makes every third request answer
-429 to exercise the retry path.
+Start `npm run crawl:stub`. In a second terminal, point `RIOT_API_BASE_URL` at
+that local stub, use a dummy `RIOT_API_KEY` and an isolated test `DATABASE_URL`.
+Run `npm run crawl -- once` followed by `npm run crawl -- stats`.
+`STUB_429_EVERY` controls simulated rate limiting.
 
 ### Running it continuously
 
@@ -445,7 +424,7 @@ re-aggregate on a timer so the site's numbers follow the data without a redeploy
 It ships as a container with its own Postgres:
 
 ```bash
-RIOT_API_KEY=RGAPI-... docker compose -f compose.crawl.yml up -d --build
+docker compose -f compose.crawl.yml up -d --build
 docker compose -f compose.crawl.yml logs -f crawler
 docker compose -f compose.crawl.yml stop     # SIGTERM, exits 0 in about a second
 ```
@@ -457,29 +436,33 @@ docker compose -f compose.crawl.yml stop     # SIGTERM, exits 0 in about a secon
 | Stop | SIGTERM sets a flag checked between players and between matches; the run loop exits 0 and never interrupts a write |
 | Hung shutdown | a 20 s watchdog exits anyway, logging the stage it was in — a stuck socket must not become a SIGKILL |
 | Hard kill | SIGKILL is safe: writes are per-match transactions and stale claims are reclaimed after `CRAWL_CLAIM_TIMEOUT_MINUTES` |
-| Expired key | a 401 fails that cycle but not the loop; it retries next cycle and logs the reason. Dev keys expire every 24 h — regenerate and `docker compose restart crawler` |
-| Set rollover | the set comes from `tft_set_number` in each match, so no code or config change is needed on the 19th |
+| Expired key | a 401 fails that cycle but not the loop; it retries next cycle and logs the reason. Dev keys expire every 24 h — rotate the key and recreate affected containers, not just restart them. |
 
 ### Running it against the hosted database
 
-The loop above owns its own Postgres, which is the rehearsal shape. The deployed
-site reads Neon, so the crawler that keeps it fresh uses
-[compose.crawl.neon.yml](compose.crawl.neon.yml): the same image, no local
-database, and `DATABASE_URL` / `RIOT_API_KEY` interpolated from the gitignored
-`.env`.
+The hosted crawler writes to the same **Prisma Postgres** database the site reads.
+The filename and comments in [compose.crawl.neon.yml](compose.crawl.neon.yml)
+are historical. Unlike `compose.crawl.yml`, it runs no local database.
+
+1. On the existing Docker host, use the original Compose project directory.
+   Confirm `docker compose -f compose.crawl.neon.yml ps` lists `teefftee-crawler-1`.
+   If not, check the project before proceeding to avoid starting a second loop.
+2. Confirm the target `DATABASE_URL`, `RIOT_REGIONS` and `RIOT_KEY_TYPE`.
+   After Riot 401/403, have the owner supply a valid `RIOT_API_KEY` securely.
+   Recreate both services to reload configuration; `restart` keeps the old key.
+   Startup applies pending migrations.
 
 ```bash
-docker compose -f compose.crawl.neon.yml up -d --build
-docker compose -f compose.crawl.neon.yml logs -f crawler
-docker compose -f compose.crawl.neon.yml restart crawler   # after rotating the key
+docker compose -f compose.crawl.neon.yml up -d --build --force-recreate crawler ladder
+docker compose -f compose.crawl.neon.yml logs --tail 50 crawler ladder
+docker compose -f compose.crawl.neon.yml exec crawler npm run crawl -- stats
 ```
 
-`restart: unless-stopped` is the permanence: the loop comes back with the Docker
-daemon, and the daemon starting at login is the only host-side requirement. An
-expired development key does not stop it — the cycle logs the 401 and retries.
-After pasting a new key into `.env`, re-run `docker compose -f compose.crawl.neon.yml
-up -d` (not `restart`): the key is passed as a container environment variable, so the
-container must be recreated with the new value.
+3. Repeat `stats` after a cycle. Check new match writes, successful aggregation
+   and a refreshed ladder snapshot. If authentication still fails, return to
+   the owner. For Riot 429, respect the retry interval instead of restarting.
+   Check `/api/health?maxAgeMinutes=120` against the same database; a running
+   container or a plain health 200 alone does not prove fresh data.
 
 ### Leaderboard ladder snapshots
 
@@ -523,17 +506,10 @@ docker compose -f compose.crawl.neon.yml up -d --build ladder   # start / update
 **Expired or rejected key.** A developer key expires every 24 hours. When Riot
 answers 401/403 the job logs `RIOT API KEY REJECTED` and records the error on
 the snapshot; the page keeps the last loaded list and marks it partial, and the
-one-shot `ladder` command exits non-zero. Replace `RIOT_API_KEY` in `.env`, then
-recreate the ladder container so it picks up the new value:
+one-shot `ladder` command exits non-zero. Follow [hosted recovery](#running-it-against-the-hosted-database)
+for both services sharing the key.
 
-```bash
-docker compose -f compose.crawl.neon.yml up -d --build ladder
-```
-
-`docker compose ... restart ladder` is not enough: the key is passed as a
-container environment variable, so the container must be recreated.
-
-### Rolling retention (staying inside 1 GB)
+### Rolling retention
 
 The crawl loop deletes raw matches older than `CRAWL_RETENTION_HOURS` (default **8**)
 at the end of every cycle, measured by `matches.fetched_at`. It removes
@@ -549,12 +525,9 @@ npm run crawl -- prune --hours 8       # explicit window
 npm run crawl -- prune --vacuum        # also VACUUM (FULL, ANALYZE) the raw tables
 ```
 
-Because `aggregate` reads every match still in the database, the site shows stats from
-the last 8 hours of crawled matches. The loop refreshes `comp_stats` and patterns every
-`CRAWL_AGGREGATE_MINUTES` (10 minutes in production), and pages revalidate every 5
-minutes, so a fresh window reaches the site within about 5–15 minutes. A manual
-`--vacuum` is the way to return the freed pages to the database immediately; the plain
-loop prune needs no vacuum because Neon reuses the freed pages.
+Retention is not a freshness guarantee. The loop checks `CRAWL_AGGREGATE_MINUTES`
+at cycle boundaries (hosted Compose default: 15 minutes). If ingestion or aggregation
+stalls, older snapshots can remain visible.
 
 Nothing can be classified for a new set until it has comps. Aggregation says so
 explicitly rather than reporting 0% pick rate:
@@ -581,8 +554,11 @@ comps, run `sync-comps`, and the next aggregation pass fills `comp_stats`.
 
 ## Deploying
 
-Hosted on **Freebuff Sites** — one project, two environments, Cloudflare Workers
-the OpenNext adapter packaged from `next build`:
+**Freebuff Sites** hosts the Next.js app (OpenNext on Cloudflare Workers),
+not the Docker crawler. Production and preview are separate environments.
+If Freebuff Sites returns **HTTP 429**, wait for the hosting limit to reset
+and follow `Retry-After` when present. This is separate from Riot API limits;
+check the local site at http://localhost:3147 while waiting.
 
 | Environment | URL |
 |---|---|
@@ -595,7 +571,7 @@ environment. Publishing the production environment is deliberate and never a
 side effect of deploying code.
 
 ```bash
-DATABASE_URL= npm run build   # the build the deploy ships; CI runs this too
+npm run build   # build without DATABASE_URL for a snapshot-only build
 ```
 
 Two things to know before publishing. **The deploy builds the working tree, not
@@ -652,24 +628,13 @@ component, so the id is read from the runtime environment; with the variable uns
 Coaching CTAs report `cta_book_coaching` with a `placement` property, so the funnel
 is measurable per slot ([tracked-link.tsx](src/components/tracked-link.tsx)).
 
-## Status
+## Data status — 30 December 2026
 
-Built and verified: every route in the table above, the schema and legal pages, the
-crawl pipeline (seed → discover → fetch → normalise), comp assignment with Wilson
-bounds, the tier list and comp pages reading `comp_stats` with a content fallback,
-the materialised AInalyses study (`crawl -- patterns`), the tracked leaderboard and
-player profiles, and the continuous containerised loop.
-
-Deployed: production and preview both serve the current build from Freebuff Sites
-(above).
-
-Not yet done: there is no Riot **production** key yet (development keys expire every
-24 h), and the development key in `.env` has expired. Set 19 launched on
-2 December 2026, but the raw corpus is empty — Set 18's rows were removed on
-11 December 2026 to free the database — so every stats page shows "collecting
-data" and the tier letters remain the pre-launch read. A new key plus
-`npm run crawl -- once && npm run crawl -- aggregate` starts the Set 19 sample.
-Sign in with Freebuff is wired but nothing is gated behind an account yet.
+The [crawler measurement](docs/matchinstroom-2026-12-30.md) found 60 matches on
+patch 19.1 at both 09:30 and 09:33 UTC, with 3,147 queued. Earlier logs showed
+Riot 401 responses. This is a dated sample, not proof of current key validity
+or live ingestion. See [hosted recovery](#running-it-against-the-hosted-database)
+and [Monitoring](#monitoring) to check progress.
 
 ## License
 
