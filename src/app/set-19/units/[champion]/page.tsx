@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { EntityStats } from "@/components/entity-stats";
+import { set19UnitId } from "@/content/set-19-catalogue";
+import { analyseBoards } from "@/lib/analysis";
 import { AssetImage } from "@/components/asset-image";
 import { Glyph, Tag } from "@/components/glyph";
 import { Set19StatusTag } from "@/components/set19-status-tag";
@@ -80,7 +83,7 @@ function ChampionDataState({
       }{" "}
       of {health.aggregation.boards.toLocaleString("en-GB")} Master+ boards on patch{" "}
       {health.patch} ({formatPercent(health.aggregation.share, 1)}) are not yet claimed by a
-      published comp. Champion statistics are not published until the sample supports them —{" "}
+      published comp. For details on the sample, see{" "}
       <Link href="/meta/stats" className="text-accent hover:underline">
         data health
       </Link>
@@ -119,7 +122,12 @@ export default async function Set19UnitPage({ params }: { params: Params }) {
   const sameCost = set19Units.filter((entry) => entry.cost === unit.cost && entry.name !== unit.name);
   const isLive = isSet19Live();
   const patch = site.setNumber === set19.number ? META_STATS_PATCH : set19.patch;
-  const health = isLive ? await loadDataHealth(set19.number, patch) : null;
+  const analysis = isLive ? await analyseBoards(set19.number) : null;
+  const result = analysis?.kind === "ok"
+    ? analysis.unitStats.find((row) => row.id === set19UnitId(unit.name))
+      ?? analysis.unitStats.find((row) => row.name === unit.name)
+    : undefined;
+  const health = isLive && !result ? await loadDataHealth(set19.number, patch) : null;
 
   return (
     <div className="mx-auto max-w-3xl px-4 sm:px-6">
@@ -177,6 +185,9 @@ export default async function Set19UnitPage({ params }: { params: Params }) {
       <div className="mt-6">
         <Set19Tabs active="units" />
       </div>
+
+      <EntityStats kind="unit" result={result} pairs={result?.bestItems}
+        computedAt={analysis?.kind === "ok" ? analysis.summary.computedAt : undefined} />
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <section className="card p-4">
@@ -255,7 +266,7 @@ export default async function Set19UnitPage({ params }: { params: Params }) {
             <Glyph name="arrow" size={10} /> Sources
           </Link>
         </p>
-        <ChampionDataState isLive={isLive} health={health} />
+        {!result && <ChampionDataState isLive={isLive} health={health} />}
       </section>
 
       {sameCost.length > 0 ? (

@@ -212,6 +212,7 @@ export type BoardAnalysis =
       unitTrios: UnitTrioPattern[];
       items: ItemPattern[];
       itemStats: ItemStat[];
+      unitStats: (ItemUnitStat & { bestItems: (ResolvedItem & Pick<ItemStat, "games" | "avgPlace" | "top4Rate">)[] })[];
       popularPairings: PopularPairingPattern[];
       pairings: PairingPattern[];
       traits: TraitPattern[];
@@ -515,7 +516,20 @@ export async function analyseBoards(setNumber: number): Promise<BoardAnalysis> {
     // Best units to hold each item: item×unit rows ranked by average placement,
     // with the pair's own slot sample kept beside it. Descriptive (a unit on
     // winning boards finishes well with most items), so the page says so.
-    const unitRowsForItem = new Map<string, typeof entityRows>();
+    type EntityRow = (typeof entityRows)[number];
+    const bestThree = (rows: EntityRow[] = []) =>
+      rows.filter((row) => row.games > 0)
+        .sort((a, b) => a.avgPlacement - b.avgPlacement || b.games - a.games || a.key.localeCompare(b.key))
+        .slice(0, 3);
+    const metrics = (row: EntityRow) => ({
+      games: row.games,
+      avgPlace: round2(row.avgPlacement),
+      top4Rate: round2(row.top4Rate),
+      winRate: round2(row.winRate),
+      pickRate: round2(row.pickRate),
+    });
+    const itemRowsForUnit = new Map<string, EntityRow[]>();
+    const unitRowsForItem = new Map<string, EntityRow[]>();
     for (const row of entityRows) {
       if (row.kind !== "item-unit") continue;
       const itemId = row.itemId ?? row.key.split(SEP)[1];
@@ -523,28 +537,31 @@ export async function analyseBoards(setNumber: number): Promise<BoardAnalysis> {
       const bucket = unitRowsForItem.get(itemId) ?? [];
       bucket.push(row);
       unitRowsForItem.set(itemId, bucket);
+      if (row.unitId) {
+        const items = itemRowsForUnit.get(row.unitId) ?? [];
+        items.push(row);
+        itemRowsForUnit.set(row.unitId, items);
+      }
     }
+
+    // Rank all pairings, not just those in an item's top three holders.
+    const unitStats = entityRows.filter((row) => row.kind === "unit").map((row) => ({
+      ...resolveUnit(row.key),
+      ...metrics(row),
+      bestItems: bestThree(itemRowsForUnit.get(row.key)).map((pair) => ({
+        ...resolveItem(pair.itemId ?? pair.key.split(SEP)[1] ?? pair.key),
+        ...metrics(pair),
+      })),
+    }));
 
     const itemStats: ItemStat[] = entityRows
       .filter((row) => row.kind === "item")
       .map((row) => {
         const itemId = row.itemId ?? row.key;
-        const bestUnits: ItemUnitStat[] = [...(unitRowsForItem.get(itemId) ?? [])]
-          .sort(
-            (a, b) =>
-              a.avgPlacement - b.avgPlacement ||
-              b.games - a.games ||
-              (a.unitId ?? "").localeCompare(b.unitId ?? ""),
-          )
-          .slice(0, 3)
-          .map((holder) => ({
-            ...resolveUnit(holder.unitId ?? holder.key.split(SEP)[0] ?? ""),
-            games: holder.games,
-            avgPlace: round2(holder.avgPlacement),
-            top4Rate: round2(holder.top4Rate),
-            winRate: round2(holder.winRate),
-            pickRate: round2(holder.pickRate),
-          }));
+        const bestUnits = bestThree(unitRowsForItem.get(itemId)).map((holder) => ({
+          ...resolveUnit(holder.unitId ?? holder.key.split(SEP)[0] ?? ""),
+          ...metrics(holder),
+        }));
 
         return {
           ...resolveItem(itemId),
@@ -612,6 +629,7 @@ export async function analyseBoards(setNumber: number): Promise<BoardAnalysis> {
       unitPairs,
       unitTrios,
       items,
+      unitStats,
       itemStats,
       popularPairings,
       pairings,
