@@ -264,7 +264,7 @@ export function CompStatsTable({
 
                   {/* Crawl sample */}
                   <td className="whitespace-nowrap border-l border-line/70 px-2 py-1.5">
-                    {stats?.patch ?? comp.patch}
+                    {stats?.patch ?? "—"}
                   </td>
                   <td className="px-2 py-1.5 whitespace-nowrap">
                     {stats ? (stats.region === "all" ? "All regions" : stats.region) : NO_SAMPLE}

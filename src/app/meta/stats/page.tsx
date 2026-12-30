@@ -11,6 +11,7 @@ import { site } from "@/content/site";
 import { META_STATS_PATCH, listComps } from "@/lib/data";
 import { formatGames, formatPercent } from "@/lib/format";
 import {
+  CRAWL_WINDOW_HOURS,
   aggregationAgeMinutes,
   isStaleAge,
   loadDataHealth,
@@ -147,6 +148,9 @@ export default async function CompStatsPage({ searchParams }: { searchParams: Me
           <h2 className="flex items-center gap-1.5 text-sm font-semibold"><Glyph name="chart" size={14} /> Data health</h2>
           <span className="chip">patch {META_STATS_PATCH}</span>
         </div>
+        <p className="mt-2 text-xs text-muted">
+          {health ? `${formatGames(health.matchesInWindow)} matches played` : "Match count unavailable"} in the last {CRAWL_WINDOW_HOURS} hours on this patch. Comp stats use the full retained patch sample at aggregation time.
+        </p>
         <DataHealthBlock health={health} />
       </section>
 

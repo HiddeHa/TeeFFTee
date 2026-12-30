@@ -8,6 +8,8 @@ import { Set19StatusTag } from "@/components/set19-status-tag";
 import { Set19Tabs } from "@/components/set-19-tabs";
 import { SET_19_AS_OF, set19, set19Units } from "@/content/set-19";
 import { portraitFor } from "@/content/set-19-portraits";
+import { site } from "@/content/site";
+import { META_STATS_PATCH } from "@/lib/data";
 import { loadDataHealth, type DataHealth } from "@/lib/data-health";
 import { formatDate, formatPercent } from "@/lib/format";
 import { isSet19Live } from "@/lib/set-launch";
@@ -116,7 +118,8 @@ export default async function Set19UnitPage({ params }: { params: Params }) {
   const { quest, card } = unlockForUnit(unit.name) ?? {};
   const sameCost = set19Units.filter((entry) => entry.cost === unit.cost && entry.name !== unit.name);
   const isLive = isSet19Live();
-  const health = isLive ? await loadDataHealth(set19.number, set19.patch) : null;
+  const patch = site.setNumber === set19.number ? META_STATS_PATCH : set19.patch;
+  const health = isLive ? await loadDataHealth(set19.number, patch) : null;
 
   return (
     <div className="mx-auto max-w-3xl px-4 sm:px-6">

@@ -18,7 +18,7 @@ import { site } from "@/content/site";
 import { loadCompAugments } from "@/lib/augment-stats";
 import { loadAugmentCatalogue } from "@/lib/augments";
 import { encodeCompBoard } from "@/lib/board-codec";
-import { getComp, getRelatedComps } from "@/lib/data";
+import { META_STATS_PATCH, getComp, getRelatedComps } from "@/lib/data";
 import { formatDate, formatGames, formatPercent, formatPlace } from "@/lib/format";
 
 // Stats are materialised by the crawler; revalidate so a fresh aggregation shows
@@ -184,7 +184,7 @@ export default async function CompPage({ params }: { params: Params }) {
           </>
         ) : (
           <p className="rounded-lg border border-dashed border-line bg-surface/60 px-3 py-2 text-xs text-muted">
-            <Glyph name="dots" size={12} className="mr-1" /> No sample yet · patch {site.currentPatch}
+            <Glyph name="dots" size={12} className="mr-1" /> No sample yet · patch {META_STATS_PATCH}
           </p>
         )}
       </section>

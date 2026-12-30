@@ -21,6 +21,12 @@ import { rowsOf } from "./db-rows";
 
 export const DATA_STALE_MINUTES = 120;
 
+// Discovery looks at game time, not fetch time or aggregation time (worker/config.ts).
+const configuredHours = Number(process.env.CRAWL_DISCOVERY_WINDOW_HOURS);
+export const CRAWL_WINDOW_HOURS = Number.isSafeInteger(configuredHours) && configuredHours > 0
+  ? configuredHours : 72;
+export const inCrawlWindow = sql`m.game_datetime BETWEEN now() - make_interval(hours => ${CRAWL_WINDOW_HOURS}) AND now()`;
+
 export type AggregationHealth = {
   /** When `aggregate` last wrote these rows, ISO. */
   at: string;
@@ -37,6 +43,7 @@ export type DataHealth = {
   patch: string;
   /** Crawled matches for this set and patch, every board in them. */
   matches: number;
+  matchesInWindow: number;
   /** Master+ boards in the same scope — the aggregate's denominator. */
   boards: number;
   /** Null when the scope has never been aggregated (or has no comps). */
@@ -86,7 +93,7 @@ export async function loadAggregation(
         max(s.computed_at) AS computed_at
       FROM comp_stats s
       JOIN comps c ON c.comp_id = s.comp_id
-      WHERE c.set_number = ${setNumber}
+      WHERE c.set_number = ${setNumber} AND c.published
         AND s.patch = ${patch}
         AND s.rank_bucket = 'master+'
       GROUP BY s.patch, s.region
@@ -129,6 +136,9 @@ export async function loadDataHealth(
       SELECT
         (SELECT count(*)::int FROM matches m
          WHERE m.set_number = ${setNumber} AND m.patch = ${patch}) AS matches,
+        (SELECT count(*)::int FROM matches m
+         WHERE m.set_number = ${setNumber} AND m.patch = ${patch}
+           AND ${inCrawlWindow}) AS "matchesInWindow",
         (SELECT count(*)::int
          FROM participants p
          JOIN matches m ON m.match_id = p.match_id
@@ -142,16 +152,13 @@ export async function loadDataHealth(
            )) AS boards
     `);
 
-    const row = rowsOf<{ matches: number; boards: number }>(result)[0] ?? {
-      matches: 0,
-      boards: 0,
-    };
+    const row = rowsOf<Pick<DataHealth, "matches" | "matchesInWindow" | "boards">>(result)[0];
+    if (!row) return null;
 
     return {
       setNumber,
       patch,
-      matches: row.matches,
-      boards: row.boards,
+      ...row,
       aggregation: await loadAggregation(setNumber, patch),
     };
   } catch (error) {

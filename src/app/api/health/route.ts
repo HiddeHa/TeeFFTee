@@ -1,10 +1,12 @@
 import { sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
-import type { RankBucket } from "@/content/types";
+import { site } from "@/content/site";
+import { META_STATS_PATCH } from "@/lib/data";
+import { aggregationAgeMinutes, CRAWL_WINDOW_HOURS, inCrawlWindow } from "@/lib/data-health";
 import { getDb, useHttpDriver } from "@/db/client";
 import { rowsOf } from "@/lib/db-rows";
-import { comparePatch } from "@/lib/stats-source";
+
 
 /**
  * GET /api/health — the deployment smoke signal.
@@ -104,57 +106,6 @@ function describeError(error: unknown): { message: string; code?: string } {
 }
 
 /**
- * `comp_stats` holds one row per (patch, region, rank bucket), and the same board
- * is counted once in **every** bucket. Summing all rows therefore reports each
- * board twice (once for `master+`, once for `all`) — which is how this endpoint
- * used to claim 7,252 classified games from a 4,553-board corpus.
- *
- * A board count has to be summed inside one bucket, in one patch, across regions
- * — exactly the scope the tier list renders. These are the buckets in preference
- * order, mirroring `DEFAULT_RANK` in src/lib/data.ts.
- */
-const RANK_PREFERENCE: RankBucket[] = ["master+", "diamond+", "all"];
-
-/**
- * The crawl window, mirroring `CRAWL_DISCOVERY_WINDOW_HOURS` (worker/config.ts).
- * `matchesInWindow` is the sample a fresh crawl would be looking at: a corpus can
- * be large and entirely stale, so the archive size alone hides a stopped crawler.
- */
-const CRAWL_WINDOW_HOURS = 72;
-
-type ScopeRow = { patch: string; rankBucket: string; games: number };
-
-/**
- * The scope the tier list shows: newest patch with stats, one rank bucket.
- * Falls back to any bucket present if the preferred ones are absent, so a
- * database crawled only at `all` still reports a number instead of zero.
- */
-function tierListScope(rows: ScopeRow[]): (ScopeRow & { rankBucket: RankBucket }) | null {
-  const first = rows[0];
-  if (!first) return null;
-
-  const newestPatch = rows.reduce(
-    (latest, row) => (comparePatch(row.patch, latest) > 0 ? row.patch : latest),
-    first.patch,
-  );
-
-  const inPatch = rows.filter((row) => row.patch === newestPatch);
-  // Prefer a bucket that actually has games; an empty preferred bucket is a
-  // fact about the crawl, not a reason to report zero.
-  const populated = inPatch.filter((row) => row.games > 0);
-  const pool = populated.length > 0 ? populated : inPatch;
-
-  for (const bucket of RANK_PREFERENCE) {
-    const match = pool.find((row) => row.rankBucket === bucket);
-    if (match) return { ...match, rankBucket: bucket };
-  }
-
-  const fallback = pool[0];
-  if (!fallback) return null;
-  return { ...fallback, rankBucket: fallback.rankBucket as RankBucket };
-}
-
-/**
  * `?maxAgeMinutes=` — the freshness a monitor demands, in minutes. Anything that
  * is not a non-negative integer is ignored rather than guessed at: a typo must
  * not silently weaken the alert into "always fresh".
@@ -222,33 +173,25 @@ export async function GET(request: NextRequest) {
   try {
     const db = getDb();
 
-    // One round trip and one connection: the counts are independent, so asking
-    // for them separately multiplied the Worker's outbound connections and made
-    // this endpoint slow (and occasionally unavailable) under load. The scopes
-    // are grouped, not summed across buckets: the choice of bucket happens in
-    // `tierListScope`, where the scope can also be reported.
+    // One round trip. Never substitute an older patch or double-count rank buckets.
     const result = await db.execute(sql`
-      WITH scope AS (
-        SELECT
-          patch,
-          rank_bucket,
-          coalesce(sum(games), 0)::int AS games
-        FROM comp_stats
-        GROUP BY patch, rank_bucket
-        ORDER BY patch, rank_bucket
+      WITH current_matches AS (
+        SELECT match_id, game_datetime, fetched_at FROM matches
+        WHERE set_number = ${site.setNumber} AND patch = ${META_STATS_PATCH}
+      ), published AS (
+        SELECT comp_id FROM comps WHERE set_number = ${site.setNumber} AND published
       )
       SELECT
-        (SELECT count(*)::int FROM matches) AS "matches",
-        (SELECT max(fetched_at) FROM matches) AS "crawledAt",
-        (SELECT count(*)::int FROM matches
-          WHERE game_datetime >= now() - make_interval(hours => ${CRAWL_WINDOW_HOURS})) AS "matchesInWindow",
-        (SELECT count(*)::int FROM participants) AS "boards",
-        (SELECT count(*)::int FROM comps WHERE published = true) AS "publishedComps",
-        (SELECT count(*)::int FROM comp_stats) AS "statRows",
-        (SELECT max(computed_at) FROM comp_stats) AS "statsComputedAt",
-        (SELECT patch FROM patches ORDER BY set_number DESC, patch DESC LIMIT 1) AS "latestPatchRow",
-        (SELECT json_agg(json_build_object('patch', patch, 'rankBucket', rank_bucket, 'games', games))::text
-          FROM scope) AS "scopesText"
+        (SELECT count(*)::int FROM current_matches) AS "matches",
+        (SELECT max(fetched_at) FROM current_matches) AS "crawledAt",
+        (SELECT count(*)::int FROM current_matches m WHERE ${inCrawlWindow}) AS "matchesInWindow",
+        (SELECT count(*)::int FROM participants JOIN current_matches USING (match_id)) AS "boards",
+        (SELECT count(*)::int FROM published) AS "publishedComps",
+        count(*)::int AS "statRows",
+        max(s.computed_at) AS "statsComputedAt",
+        coalesce(sum(s.games), 0)::int AS "classifiedGames"
+      FROM comp_stats s JOIN published USING (comp_id)
+      WHERE s.patch = ${META_STATS_PATCH} AND s.rank_bucket = 'master+'
     `);
 
     type HealthRow = {
@@ -259,45 +202,29 @@ export async function GET(request: NextRequest) {
       publishedComps: number;
       statRows: number;
       statsComputedAt: unknown;
-      latestPatchRow: string | null;
-      scopesText: string | null;
+      classifiedGames: number;
     };
     const row = rowsOf<HealthRow>(result)[0];
-    let scopeRows: ScopeRow[] = [];
-    if (row?.scopesText) {
-      try {
-        scopeRows = JSON.parse(row.scopesText) as ScopeRow[];
-      } catch {
-        scopeRows = [];
-      }
-    }
 
     const latencyMs = Math.round(performance.now() - startedAt);
     const computedAt = toIso(row?.statsComputedAt ?? null);
     const lastCrawlAt = toIso(row?.crawledAt ?? null);
-    const scope = tierListScope(scopeRows);
+    const now = new Date(checkedAt);
 
     const corpus: NonNullable<HealthPayload["corpus"]> = {
       matches: row?.matches ?? 0,
       boards: row?.boards ?? 0,
       publishedComps: row?.publishedComps ?? 0,
       statRows: row?.statRows ?? 0,
-      classifiedGames: scope?.games ?? 0,
-      classifiedScope: scope ? { patch: scope.patch, rankBucket: scope.rankBucket } : null,
-      // The patch the numbers belong to is the patch they were counted in. A
-      // catalogue row is only a fallback: `patches` is filled by the asset
-      // loader, which may lag or be empty.
-      latestPatch: scope?.patch ?? row?.latestPatchRow ?? null,
+      classifiedGames: row?.classifiedGames ?? 0,
+      classifiedScope: row?.statRows ? { patch: META_STATS_PATCH, rankBucket: "master+" } : null,
+      latestPatch: META_STATS_PATCH,
       lastCrawlAt,
-      crawlAgeMinutes: lastCrawlAt
-        ? Math.max(0, Math.round((Date.now() - new Date(lastCrawlAt).getTime()) / 60_000))
-        : null,
+      crawlAgeMinutes: aggregationAgeMinutes(lastCrawlAt, now),
       matchesInWindow: row?.matchesInWindow ?? 0,
       windowHours: CRAWL_WINDOW_HOURS,
       statsComputedAt: computedAt,
-      statsAgeMinutes: computedAt
-        ? Math.max(0, Math.round((Date.now() - new Date(computedAt).getTime()) / 60_000))
-        : null,
+      statsAgeMinutes: aggregationAgeMinutes(computedAt, now),
     };
 
     // Reachable but no sample is its own failure mode: every comp would render
