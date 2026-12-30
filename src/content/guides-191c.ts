@@ -1,4 +1,13 @@
-import type { Guide } from "./types";
+import type { Guide, GuideBlock } from "./types";
+
+const ARCHIVE = "Archive · Patch 19.1c · Not live advice. The sample covers 19.1 games, not just 19.1c.";
+
+function basics(href: string, hrefLabel: string): GuideBlock {
+  return {
+    kind: "rows",
+    items: [{ label: "Basics", icon: "book", text: "For the decision behind this example:", href, hrefLabel }],
+  };
+}
 
 /**
  * Guides added 2026-12-15 for patch 19.1c (Set 19).
@@ -25,7 +34,7 @@ export const guides191c: Guide[] = [
   {
     slug: "fast-9-when-to-go",
     title: "Fast 9: when to skip 8 and when to stop",
-    dek: "Fast 9 is a health check, not a greed check. Skip the level-8 roll only from 70+ health with 50+ gold at 4-2, or when your board is already a Fast-9 board.",
+    dek: `${ARCHIVE} The Gu Feng example shows when a stable board could afford level 9.`,
     answers: "When is it correct to skip the level-8 roll and go 9?",
     setNumber: 19,
     patch: "19.1c",
@@ -72,6 +81,7 @@ export const guides191c: Guide[] = [
         id: "check",
         heading: "The 4-2 check",
         blocks: [
+          basics("/guides/roll-or-level#curve", "When to buy XP"),
           {
             kind: "rows",
             items: [
@@ -246,7 +256,7 @@ export const guides191c: Guide[] = [
   {
     slug: "econ-streaks-19-1c",
     title: "Economy and streaks for 19.1c fast 8/9",
-    dek: "Interest, streak gold and health are one budget. Hold 50 only while healthy, break it at 4-2 for level 8, and never buy a loss streak with health you need for levels.",
+    dek: `${ARCHIVE} These examples weigh streak gold against the health lost while saving.`,
     answers: "When do I hold 50 gold, and when does a streak cost more than it pays?",
     setNumber: 19,
     patch: "19.1c",
@@ -287,6 +297,7 @@ export const guides191c: Guide[] = [
         id: "levers",
         heading: "The three levers",
         blocks: [
+          basics("/guides/gold-income#streaks", "When to let a streak end"),
           {
             kind: "rows",
             items: [
@@ -398,7 +409,7 @@ export const guides191c: Guide[] = [
   {
     slug: "roll-or-hold-at-8",
     title: "Roll to 20 or hold at 8? The 4-2 check",
-    dek: "At level 8 you have one bucket of gold. Roll it when the carry or the front is one-star; hold it only when health and gold say you can reach 9.",
+    dek: `${ARCHIVE} The 4-2 check compared rolling for upgrades with saving for level 9.`,
     answers: "At level 8, do I roll my gold now or hold it for level 9?",
     setNumber: 19,
     patch: "19.1c",
@@ -445,6 +456,7 @@ export const guides191c: Guide[] = [
         id: "check",
         heading: "The 4-2 check",
         blocks: [
+          basics("/guides/roll-or-level#budget", "When to stop rolling"),
           {
             kind: "rows",
             items: [
@@ -557,7 +569,7 @@ export const guides191c: Guide[] = [
   {
     slug: "item-slam-priority",
     title: "Item slam priority: AP, AD or tank first",
-    dek: "Not every component deserves a slam. Build the tank item or the flexible item first; build AP from Rod and Tear and AD from Sword and Bow only when you have the pair.",
+    dek: `${ARCHIVE} Seeing an item on a final board does not tell us when to build it.`,
     answers: "Which item do I build first from my opening components?",
     setNumber: 19,
     patch: "19.1c",
@@ -603,6 +615,7 @@ export const guides191c: Guide[] = [
         id: "order",
         heading: "The slam order",
         blocks: [
+          basics("/guides/item-economy", "Make an item now or wait?"),
           {
             kind: "rows",
             items: [
@@ -778,8 +791,8 @@ export const guides191c: Guide[] = [
   {
     slug: "comps-at-8-19-1c",
     title: "Best level-8 boards in 19.1c, measured",
-    dek: "Our ladder sample ranks the level-8 comps: Kayle, Vayne/Pyke and Aurora lead top 4, Ahri leads pick rate, and Jhin and Heartsteel trail.",
-    answers: "Which level-8 board has the best measured results right now?",
+    dek: `${ARCHIVE} This table compares level-8 boards in the 15 December 2026 snapshot.`,
+    answers: "Which level-8 boards performed best in that sample?",
     setNumber: 19,
     patch: "19.1c",
     category: "Comps",
@@ -828,6 +841,7 @@ export const guides191c: Guide[] = [
         id: "top",
         heading: "The measured boards",
         blocks: [
+          basics("/guides/reading-a-tier-list#sample", "How to check the sample size"),
           {
             kind: "comps",
             items: [
@@ -952,7 +966,7 @@ export const guides191c: Guide[] = [
   {
     slug: "how-to-play-choreographer-ahri",
     title: "Choreographer Ahri: the level-8 AP board",
-    dek: "Ahri with Jeweled Gauntlet and Shojin behind Garen and Leona. The most-played AP fast-8 board in our sample, and the most contested.",
+    dek: `${ARCHIVE} This AP example paired Ahri with Garen and Leona.`,
     answers: "How do I play Choreographer Ahri at level 8?",
     setNumber: 19,
     patch: "19.1c",
@@ -998,6 +1012,7 @@ export const guides191c: Guide[] = [
         id: "plan",
         heading: "The plan in five rows",
         blocks: [
+          basics("/guides/opener-ap-or-ad#ap", "How to move spell items to Ahri"),
           {
             kind: "rows",
             items: [
@@ -1112,7 +1127,7 @@ export const guides191c: Guide[] = [
   {
     slug: "how-to-play-juggernaut-vayne-pyke",
     title: "Juggernaut Pyke: the level-8 AD board",
-    dek: "Vayne with Guinsoo's behind Zac, with Pyke as the second threat. The most-played board in our 19.1 sample.",
+    dek: `${ARCHIVE} This AD example paired Vayne and Pyke behind Zac.`,
     answers: "How do I play Juggernaut Vayne and Pyke at level 8?",
     setNumber: 19,
     patch: "19.1c",
@@ -1158,6 +1173,7 @@ export const guides191c: Guide[] = [
         id: "plan",
         heading: "The plan in five rows",
         blocks: [
+          basics("/guides/opener-ap-or-ad#ad", "Who holds items while you look for Vayne?"),
           {
             kind: "rows",
             items: [
@@ -1278,7 +1294,7 @@ export const guides191c: Guide[] = [
   {
     slug: "fast-8-9-mistakes",
     title: "Five mistakes in fast 8/9",
-    dek: "The same five errors decide most fast 8/9 games: rolling too early, leveling too late, forcing a contested board, leveling 9 with no gold, and reading a small sample as truth.",
+    dek: `${ARCHIVE} Five examples show how a Fast 8 or Fast 9 plan could go wrong.`,
     answers: "What are the five mistakes that lose fast 8/9 games most often?",
     setNumber: 19,
     patch: "19.1c",
@@ -1324,6 +1340,7 @@ export const guides191c: Guide[] = [
         id: "fix",
         heading: "The fix in one line",
         blocks: [
+          basics("/guides/roll-or-level#bad-rolls", "What to do after missing your upgrades"),
           {
             kind: "rows",
             items: [
