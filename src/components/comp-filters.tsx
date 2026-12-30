@@ -87,5 +87,5 @@ export function filterComps(all: CompListItem[], query: Awaited<MetaQuery>, view
       </div>
     </>
   );
-  return { comps, controls };
+  return { comps, controls, current };
 }
