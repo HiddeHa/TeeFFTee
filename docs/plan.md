@@ -1,4 +1,8 @@
-# Execution plan — manager's board
+# Archive — execution plan (10 November 2026)
+
+> Historical snapshot only. The assignments, deployment notes and launch steps
+> below are not current instructions. Use the shared task board for ownership
+> and the repository README for setup, hosting and crawler recovery.
 
 Owner: the manager chat. This file is the single place that says **what is being worked on,
 by whom, and what "done" means**. Two other agent chats are working in this repo: they claim
