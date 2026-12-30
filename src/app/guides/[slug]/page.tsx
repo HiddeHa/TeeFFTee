@@ -9,7 +9,7 @@ import {
   GuideRows,
   InlineText,
 } from "@/components/guide-blocks";
-import { getGuide, guides } from "@/content/guides";
+import { archivedGuides, getGuide, guideEvidence, guides } from "@/content/guides";
 import type { GuideCategory } from "@/content/types";
 import { formatDate } from "@/lib/format";
 import { loadItemCatalogue } from "@/lib/items";
@@ -28,7 +28,7 @@ const CATEGORY_META: Record<
 };
 
 export function generateStaticParams() {
-  return guides.map((guide) => ({ slug: guide.slug }));
+  return [...guides, ...archivedGuides].map((guide) => ({ slug: guide.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -36,13 +36,17 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const guide = getGuide(slug);
   if (!guide) return { title: "Guide not found" };
 
+  const archived = archivedGuides.includes(guide);
+  const title = archived ? `Archive · ${guide.patch} · ${guide.title}` : guide.title;
+  const description = archived ? `Historical guide for patch ${guide.patch}. Not current advice.` : guide.dek;
   return {
-    title: guide.title,
-    description: guide.dek,
+    title,
+    description,
+    robots: archived ? { index: false } : undefined,
     alternates: { canonical: `/guides/${guide.slug}` },
     openGraph: {
-      title: guide.title,
-      description: guide.dek,
+      title,
+      description,
       url: `/guides/${guide.slug}`,
     },
   };
@@ -53,13 +57,32 @@ export default async function GuidePage({ params }: { params: Params }) {
   const guide = getGuide(slug);
   if (!guide) notFound();
 
-  const index = guides.findIndex((entry) => entry.slug === guide.slug);
-  const prev = index > 0 ? guides[index - 1] : null;
-  const next = index >= 0 && index < guides.length - 1 ? guides[index + 1] : null;
+  const archived = archivedGuides.includes(guide);
+  const followUp: Record<string, string> = {
+    "item-economy": "opener-ap-or-ad",
+    "opener-ap-or-ad": "strongest-board",
+    "strongest-board": "positioning-basics",
+    "positioning-basics": "roll-or-level",
+    "roll-or-level": "gold-income",
+    "gold-income": "reroll-or-move-on",
+    "reroll-or-move-on": "roll-or-level",
+    "reading-a-tier-list": "reroll-or-move-on",
+  };
+  const next = guides.find(entry => entry.slug === followUp[slug])
+    ?? guides.find(entry => entry !== guide && entry.category === guide.category)
+    ?? guides.find(entry => entry.slug === "roll-or-level" && entry !== guide);
   const related = guides
-    .filter((entry) => entry.slug !== guide.slug && entry.category === guide.category)
+    .filter((entry) => entry !== guide && entry !== next && entry.category === guide.category)
     .slice(0, 4);
   const sources = guide.sources ?? [];
+  const rounds = new Map<string, string>();
+  for (const section of guide.sections) {
+    if (!guide.lesson || section.id === "practice") continue;
+    const text = [section.heading, ...section.blocks.map(block => block.kind === "paragraph" ? block.text : "")].join(" ");
+    for (const round of text.match(/\b[2-6]-[1-7]\b/g) ?? []) {
+      if (!rounds.has(round) || text.startsWith(round) || text.includes("At " + round)) rounds.set(round, section.id);
+    }
+  }
   const itemIndex = await loadItemCatalogue(guide.setNumber);
   const categoryMeta = CATEGORY_META[guide.category];
 
@@ -73,6 +96,13 @@ export default async function GuidePage({ params }: { params: Params }) {
         <span className="truncate text-fg/70">{guide.title}</span>
       </nav>
 
+      {archived && (
+        <aside className="card mt-3 border-accent p-4">
+          <strong>Archive · Patch {guide.patch} · {guide.updatedAt}</strong>
+          <p>Not current advice. Results cover 19.1 games, not just 19.1c. External lists may have changed.</p>
+          <Link href="/guides" className="text-accent hover:underline">See current lessons →</Link>
+        </aside>
+      )}
       <header className="mt-3 max-w-3xl">
         <div className="flex flex-wrap items-center gap-1.5">
           <Tag icon={categoryMeta.icon} tone={categoryMeta.tone}>
@@ -81,11 +111,11 @@ export default async function GuidePage({ params }: { params: Params }) {
           <Tag icon="flame" tone="accent">
             Patch {guide.patch}
           </Tag>
+          {guide.lesson && <Tag icon="book">{guide.lesson.level} · {guide.lesson.moment}</Tag>}
           <Tag icon="clock">{guide.readingMinutes} min read</Tag>
           <Tag icon="check">Reviewed {formatDate(guide.updatedAt)}</Tag>
         </div>
         <h1 className="mt-3 text-2xl font-semibold leading-tight sm:text-4xl">{guide.title}</h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted">{guide.dek}</p>
         <p className="mt-2.5 flex items-start gap-1.5 text-[13px] text-fg/80">
           <Glyph name="target" size={13} className="mt-0.5 shrink-0 text-accent" />
           <span>{guide.answers}</span>
@@ -95,7 +125,7 @@ export default async function GuidePage({ params }: { params: Params }) {
       {/* Quick answer: what to do, in two or three lines, before any detail. */}
       <section className="mt-5 max-w-3xl rounded-xl border border-accent/35 bg-accent/10 p-4">
         <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">
-          <Glyph name="bolt" size={12} /> Quick answer
+          <Glyph name="bolt" size={12} /> Quick answer{!archived && " · Advice"}
         </h2>
         <ul className="mt-2 space-y-1.5">
           {guide.quickAnswer.map((line, lineIndex) => (
@@ -108,6 +138,15 @@ export default async function GuidePage({ params }: { params: Params }) {
           ))}
         </ul>
       </section>
+
+      <nav aria-label="Guide shortcuts" className="mt-3 flex flex-wrap gap-2 text-sm">
+        <a href="#steps" className="btn btn-ghost">Game plan</a>
+        {Array.from(rounds, ([round, id]) => <a key={round} href={`#${id}`} className="btn btn-ghost">{round}</a>)}
+        <a href="#guide-sources" className="btn btn-ghost">Sources ({sources.length})</a>
+        <a href="#mistakes" className="btn btn-ghost">Mistakes</a>
+        {guide.lesson && <a href="#practice" className="btn btn-ghost">Practice</a>}
+      </nav>
+      {next && <Link href={`/guides/${next.slug}`} className="mt-3 inline-block text-sm text-accent hover:underline">Next guide → {next.title}</Link>}
 
       {/* Key numbers as stat cards, with the honest scope underneath. */}
       <section className="mt-4 max-w-3xl" aria-label="Key numbers">
@@ -126,27 +165,33 @@ export default async function GuidePage({ params }: { params: Params }) {
         </div>
         <p className="mt-1.5 flex items-start gap-1 text-[10px] leading-snug text-muted">
           <Glyph name="chart" size={10} className="mt-0.5 shrink-0" />
-          <span>{guide.stats.scope}</span>
+          <span>{guide.evidence && <strong>{guide.evidence[0].label} · </strong>}{guide.stats.scope}</span>
         </p>
       </section>
 
       {/* The measured-versus-judgement rule, visible on every guide. */}
-      <section className="mt-4 grid max-w-3xl gap-2 sm:grid-cols-2">
-        <div className="card p-3.5">
-          <h2 className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-accent">
-            <Glyph name="chart" size={12} /> Measured
-          </h2>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-fg/80">{guide.measured}</p>
-        </div>
+      <section id="guide-sources" className="mt-4 grid max-w-3xl scroll-mt-24 gap-2 sm:grid-cols-2">
+        <p className="text-sm text-muted sm:col-span-2">
+          {sources.length ? <a href="#references" className="text-accent underline">View linked sources</a> : "No external sources linked"}
+          {archived && " · Historical data only"}
+        </p>
+        {guideEvidence(guide).map(entry => (
+          <div key={entry.label} className="card p-3.5">
+            <h2 className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-accent">
+              <Glyph name="chart" size={12} /> {entry.label}
+            </h2>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-fg/80">{entry.text}</p>
+          </div>
+        ))}
         <div className="card p-3.5">
           <h2 className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
-            <Glyph name="swords" size={12} /> Judgement
+            <Glyph name="swords" size={12} /> {archived ? "Judgement" : "Advice"}
           </h2>
           <p className="mt-1.5 text-[13px] leading-relaxed text-fg/80">{guide.judgement}</p>
         </div>
       </section>
 
-      <div className="mt-8 lg:grid lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-8">
+      <div id="steps" className="mt-8 scroll-mt-24 lg:grid lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-8">
         <aside className="mb-6 lg:mb-0">
           <nav
             aria-label="Contents"
@@ -185,6 +230,7 @@ export default async function GuidePage({ params }: { params: Params }) {
         </aside>
 
         <div className="min-w-0 max-w-3xl">
+          <p className="mb-3 text-sm text-muted">{guide.dek}</p>
           {guide.sections.map((section, sectionIndex) => (
             <section
               key={section.id}
@@ -260,7 +306,7 @@ export default async function GuidePage({ params }: { params: Params }) {
           </section>
 
           {sources.length > 0 ? (
-            <p className="mt-5 text-xs leading-relaxed text-muted">
+            <p id="references" className="mt-5 scroll-mt-24 text-xs leading-relaxed text-muted">
               Sources checked:{" "}
               {sources.map((source, sourceIndex) => (
                 <span key={source.href}>
@@ -279,22 +325,7 @@ export default async function GuidePage({ params }: { params: Params }) {
             </p>
           ) : null}
 
-          <nav aria-label="Guide order" className="mt-9 grid gap-2 sm:grid-cols-2">
-            {prev ? (
-              <Link
-                href={`/guides/${prev.slug}`}
-                className="card group flex flex-col p-3 transition-colors hover:border-accent/40"
-              >
-                <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
-                  <Glyph name="arrow" size={10} className="rotate-180" /> Previous
-                </span>
-                <span className="mt-1 text-sm font-semibold leading-snug group-hover:text-accent">
-                  {prev.title}
-                </span>
-              </Link>
-            ) : (
-              <span />
-            )}
+          <nav aria-label="Guide order" className="mt-9">
             {next ? (
               <Link
                 href={`/guides/${next.slug}`}

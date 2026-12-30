@@ -11,12 +11,12 @@ const steps = [
   {
     title: "First item",
     tip: "No clear damage pair? Build a tank item first and keep your carry options open.",
-    slug: "item-slam-priority",
+    slug: "item-economy",
   },
   {
     title: "4-2 · Roll or level?",
-    tip: "Roll at 8 if your carry is still one-star. Consider saving for 9 with 70+ HP and 50+ gold.",
-    slug: "fast-9-when-to-go",
+    tip: "If your tank falls before the second cast, upgrade your front. Save for 9 only after the board holds.",
+    slug: "roll-or-level",
   },
 ];
 

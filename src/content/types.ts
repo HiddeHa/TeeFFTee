@@ -388,6 +388,10 @@ export type GuideStat = {
 };
 
 /** The stat cards and the scope label printed under them. */
+export type LessonEvidence =
+  | { label: "Patch fact · Riot" | "External shop odds" | "External ratings" | "Item recipes" | "Practice example" | "Worked example"; text: string }
+  | { label: "Measured by TeeFFTee"; boards: number; text: string };
+
 export type GuideStats = {
   scope: string;
   items: GuideStat[];
@@ -424,7 +428,9 @@ export type Guide = {
   /** Key numbers shown as stat cards, with their scope and source. */
   stats: GuideStats;
   /** What the numbers on this page are, and where they come from. */
-  measured: string;
+  evidence?: [LessonEvidence, ...LessonEvidence[]];
+  /** Original measurement copy for archived guides. */
+  measured?: string;
   /** What is the author's read rather than a measurement. */
   judgement: string;
   /** The line the guide says it is wrong on. Never omitted. */
