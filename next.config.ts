@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   async redirects() {
     return [
+      { source: "/guides/ap-flex-fast-8-9", destination: "/guides/opener-ap-or-ad#ap", permanent: true },
+      { source: "/guides/ad-flex-fast-8-9", destination: "/guides/opener-ap-or-ad#ad", permanent: true },
       // No homepage for now: the root lands on the meta page. The old homepage
       // component stays at src/app/page.tsx so it can be restored without rewrite.
       { source: "/", destination: "/meta", permanent: false },

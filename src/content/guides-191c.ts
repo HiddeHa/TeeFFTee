@@ -670,7 +670,7 @@ export const guides191c: Guide[] = [
                   "TFT_Item_ArchangelsStaff",
                 ],
                 text: "Rod or Tear: Jeweled Gauntlet, Shojin, Morellonomicon, Archangel's. Follow the AP flex guide.",
-                href: "/guides/ap-flex-fast-8-9",
+                href: "/guides/opener-ap-or-ad#ap",
                 hrefLabel: "AP guide",
               },
               {
@@ -684,7 +684,7 @@ export const guides191c: Guide[] = [
                   "TFT_Item_RunaansHurricane",
                 ],
                 text: "Sword or Bow: Infinity Edge, Last Whisper, Guinsoo's, Kraken's Fury. Follow the AD flex guide.",
-                href: "/guides/ad-flex-fast-8-9",
+                href: "/guides/opener-ap-or-ad#ad",
                 hrefLabel: "AD guide",
               },
               {

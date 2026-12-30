@@ -9,7 +9,7 @@ import type { GuideCategory } from "@/content/types";
 export const metadata: Metadata = {
   title: "Guides",
   description:
-    "TFT Set 19 patch 19.1c guides: AP and AD flex fast 8/9, fast-9 timing, economy, item slam order, the best measured level-8 boards, comp plans and the mistakes that cost games.",
+    "TFT Set 19 guides: choose your first item, decide between AP and AD, and learn when to stop rolling. Check each guide for its patch.",
   alternates: { canonical: "/guides" },
 };
 
@@ -23,7 +23,7 @@ export default function GuidesPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
       <header className="py-6">
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">Set 19 · Patch 19.1c</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-accent">Set 19 · Patch listed per guide</p>
         <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">TFT guides</h1>
       </header>
       <FreePlayPlan />
