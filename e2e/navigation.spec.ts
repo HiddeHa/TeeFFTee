@@ -4,6 +4,30 @@ for (const width of [360, 1440]) {
   test.describe(`Public navigation at ${width}px`, () => {
     test.use({ viewport: { width, height: 800 } });
 
+    test("site search links to all three categories and supports keyboard navigation", async ({ page }) => {
+      await page.goto("/about");
+      const search = page.getByRole("search", { name: "Site" });
+      const input = search.getByRole("searchbox");
+      await input.fill("   ");
+      await expect(search.getByRole("link")).toHaveCount(0);
+      await input.fill("zzzzzzzz");
+      await expect(search.getByText(/No results/)).toBeVisible();
+      await input.fill("hyperpop reroll");
+      await expect(search.locator('a[href="/meta/hyperpop-reroll"]')).toBeVisible();
+      await input.fill("item economy");
+      await expect(search.locator('a[href="/guides/item-economy"]')).toBeVisible();
+      await input.press("ArrowDown");
+      await page.keyboard.press("Escape");
+      await expect(input).toBeFocused();
+      await expect(search.getByRole("link")).toHaveCount(0);
+      await input.fill("ELISE");
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await input.press("ArrowDown");
+      await expect(search.locator('a[href="/set-19/units/elise"]')).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL("/set-19/units/elise");
+    });
+
     test("Escape closes the menu and restores keyboard focus", async ({ page }) => {
       await page.goto("/login");
       const nav = page.getByRole("navigation", { name: "Main", exact: true });
