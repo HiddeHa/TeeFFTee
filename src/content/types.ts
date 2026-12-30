@@ -402,6 +402,12 @@ export type GuideStats = {
  * `counterCase` is the one situation in which the guide is wrong.
  */
 export type Guide = {
+  /** Basisles: filter op niveau, toon spelmoment en toetsbaar leerdoel. Ontbreekt bij oudere patchgidsen. */
+  lesson?: {
+    level: "Beginner" | "Gevorderd" | "Ervaren";
+    moment: string;
+    objective: string;
+  };
   slug: string;
   title: string;
   /** One line for the index card. */
