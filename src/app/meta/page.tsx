@@ -337,6 +337,8 @@ function BandSection({
   );
 }
 
+const PAGE_SIZE = 6;
+
 export default async function CompsPage({ searchParams }: { searchParams: MetaQuery }) {
   const comps = await listComps();
   const briefed = comps.filter((comp) => metaBriefs[comp.slug]).sort((a, b) =>
@@ -344,8 +346,13 @@ export default async function CompsPage({ searchParams }: { searchParams: MetaQu
   );
   const readDate = formatDate(metaRead.asOf);
   const ranks = new Map(briefed.map((comp, index) => [comp.slug, index + 1]));
-  const { comps: filtered, controls } = filterComps(briefed, await searchParams, "board");
-  const byTier = (tier: Tier) => filtered.filter((comp) => compTier(comp) === tier);
+  const query = await searchParams;
+  const { comps: filtered, controls, current } = filterComps(briefed, query, "board");
+  const pages = Math.ceil(filtered.length / PAGE_SIZE);
+  const requested = typeof query.page === "string" ? Number(query.page) : 1;
+  const page = Number.isInteger(requested) && requested > 0 && requested <= pages ? requested : 1;
+  const start = (page - 1) * PAGE_SIZE;
+  const visible = filtered.slice(start, start + PAGE_SIZE);
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -391,10 +398,36 @@ export default async function CompsPage({ searchParams }: { searchParams: MetaQu
       {controls}
 
       {TIER_ORDER.map((tier) => {
-        const entries = byTier(tier);
+        const entries = visible.filter((comp) => compTier(comp) === tier);
         if (entries.length === 0) return null;
-                return <BandSection key={tier} tier={tier} comps={entries} ranks={ranks} />;
+        return <BandSection key={tier} tier={tier} comps={entries} ranks={ranks} />;
       })}
+
+      {pages > 1 ? (
+        <nav aria-label="Comp pages" className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <span className="text-xs text-muted">Showing {start + 1}–{start + visible.length} of {filtered.length}</span>
+          {Array.from({ length: pages }, (_, index) => {
+            const number = index + 1;
+            const params = new URLSearchParams();
+            if (current.tier) params.set("tier", current.tier);
+            if (current.style) params.set("style", current.style);
+            if (number > 1) params.set("page", String(number));
+            return (
+              <Link
+                key={number}
+                href={params.size ? `/meta?${params}` : "/meta"}
+                prefetch={false}
+                aria-label={`Page ${number}`}
+                aria-current={page === number ? "page" : undefined}
+                data-active={page === number}
+                className="chip min-h-11 min-w-11 justify-center"
+              >
+                {number}
+              </Link>
+            );
+          })}
+        </nav>
+      ) : null}
 
       <details className="group mt-4 rounded-xl border border-line bg-surface px-3 py-2.5">
         <summary className="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted marker:content-none hover:text-fg">
