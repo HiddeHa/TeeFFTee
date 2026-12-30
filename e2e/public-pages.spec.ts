@@ -135,10 +135,20 @@ test("health answers with its documented shape", async ({ request }) => {
   expect(response.headers()["cache-control"]).toBe("no-store");
 });
 
-test("an unknown comp is a 404", async ({ page }) => {
-  const response = await page.goto("/meta/this-comp-does-not-exist");
-  expect(response?.status()).toBe(404);
-});
+for (const path of ["/meta/this-comp-does-not-exist", "/patch/0.0", "/this-route-does-not-exist"]) {
+  test(`generic 404 with recovery links for ${path}`, async ({ page }) => {
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(404);
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await expect(main.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
+    await expect(main.getByRole("link", { name: "Current meta" })).toHaveAttribute("href", "/meta");
+    await expect(main.getByRole("link", { name: "Patch notes" })).toHaveAttribute(
+      "href",
+      /^\/patch\/\d+\.\d+$/,
+    );
+  });
+}
 
 /**
  * The three tests below guard behaviour that has no data dependency, so they run
