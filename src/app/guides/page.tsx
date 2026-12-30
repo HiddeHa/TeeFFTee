@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { Glyph } from "@/components/glyph";
 import { FreePlayPlan } from "@/components/free-play-plan";
 import { archivedGuides, guides } from "@/content/guides";
 import type { GuideCategory } from "@/content/types";
+import { GuideFinder } from "./guide-finder";
 
 export const metadata: Metadata = {
   title: "Guides",
@@ -19,6 +19,20 @@ const groups = categories.map((category) => ({
   entries: guides.filter((guide) => guide.category === category),
 })).filter(({ entries }) => entries.length);
 
+// The search reads the same current guides the categories show; the archive keeps
+// its own list below, so a query never mixes patches.
+const cards = groups.flatMap(({ category, entries }) => entries.map((guide) => ({
+  group: category,
+  slug: guide.slug,
+  title: guide.title,
+  answers: guide.answers,
+  category: guide.category,
+  patch: guide.patch,
+  lesson: guide.lesson,
+  readingMinutes: guide.readingMinutes,
+  keywords: guide.quickAnswer.join(" "),
+})));
+
 export default function GuidesPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
@@ -27,32 +41,7 @@ export default function GuidesPage() {
         <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">TFT guides</h1>
       </header>
       <FreePlayPlan />
-      <nav aria-label="Guide categories" className="mt-5 flex flex-wrap gap-2">
-        {groups.map(({ category, entries }) => (
-          <a key={category} href={`#${category}`} className="btn btn-ghost">
-            {category} · {entries.length}
-          </a>
-        ))}
-      </nav>
-      {groups.map(({ category, entries }) => (
-        <section key={category} id={category} className="mt-7 scroll-mt-24">
-          <h2 className="text-lg font-semibold">{category}</h2>
-          <ul className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {entries.map((guide) => (
-              <li key={guide.slug} className="min-w-0">
-                <Link href={`/guides/${guide.slug}`} className="card group block h-full p-4 hover:border-accent/40 hover:bg-raised">
-                  <span className="flex items-center gap-1 text-xs text-muted">
-                    <Glyph name="clock" size={12} /> {guide.readingMinutes} min · Patch {guide.patch}
-                    <Glyph name="arrow" size={13} className="ml-auto text-accent" />
-                  </span>
-                  <h3 className="mt-2 font-semibold leading-snug group-hover:text-accent">{guide.title}</h3>
-                  <p className="mt-1 text-sm text-muted">{guide.answers}</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      <GuideFinder cards={cards} />
       <details className="card mt-8 p-4">
         <summary className="cursor-pointer font-semibold">Previous patches · Archive ({archivedGuides.length})</summary>
         <p className="mt-2 text-sm text-muted">Historical advice and samples, not current recommendations.</p>
