@@ -46,22 +46,17 @@ export default async function LoginPage() {
       <header className="mt-4">
         <h1 className="text-3xl font-semibold sm:text-4xl">Sign in</h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-          {site.name} uses Sign in with Freebuff, so there is no password to choose or store
-          here. Freebuff verifies who you are and this site only learns a stable account id —
-          plus your name and email if your account shares them.
+          Signing in is optional. You can use every feature without an account, including{" "}
+          <Link href="/tier-lists" className="text-accent underline">My tier lists</Link>.
+          Lists stay in this browser profile. Signing in does not sync them, and signing out
+          does not hide or delete them. Clearing site data removes them.
         </p>
       </header>
 
       {!configured ? (
         <div className="mt-6">
           <DataNote>
-            Sign in is not configured in this environment: <code className="text-fg/70">
-              FREEBUFF_CLIENT_ID
-            </code>{" "}
-            and <code className="text-fg/70">APP_ORIGIN</code> are both required. Sites injects
-            them on deploy; for local work, put the development values into{" "}
-            <code className="text-fg/70">.env</code>. The rest of the site is unaffected — every
-            page renders without an account.
+            Freebuff sign-in is unavailable here. You can continue without signing in.
           </DataNote>
         </div>
       ) : user ? (
@@ -90,9 +85,9 @@ export default async function LoginPage() {
       ) : (
         <section className="card mt-6 p-5">
           <p className="text-sm leading-relaxed text-muted">
-            Signing in gives this site your Freebuff identity. No page is restricted behind an
-            account yet — the point is that anything per-account later keys on the id Freebuff
-            returns, never on an email or an id the browser claims.
+            Signing in shows your Freebuff identity on {site.name}. Freebuff shares your
+            account ID and, if available, your name and email. We use cookies to keep you
+            signed in.
           </p>
           <div className="mt-4">
             {/* `returnTo` is a local path; the SDK rejects another origin. */}

@@ -183,6 +183,10 @@ export default async function TierListsPage() {
           <Tag icon="star">augments</Tag>
           <Tag icon="pin">saved in this browser</Tag>
         </p>
+        <p className="mt-3 text-sm text-muted">
+          No account needed. Lists never sync to Freebuff. Anyone using this browser profile
+          can see them, even after you sign out.
+        </p>
         {itemCatalogue.provisional || augmentCatalogue.provisional ? (
           <div className="mt-4 max-w-2xl">
             <DataNote>

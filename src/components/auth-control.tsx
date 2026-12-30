@@ -1,6 +1,7 @@
 "use client";
 
-import { SignInWithFreebuff, SignOutButton, useFreebuffUser } from "@freebuff/auth/react";
+import { SignOutButton, useFreebuffUser } from "@freebuff/auth/react";
+import Link from "next/link";
 
 /**
  * Who is signed in, in the site header.
@@ -30,12 +31,12 @@ export function AuthControl() {
 
   if (!user) {
     return (
-      <SignInWithFreebuff
-        returnTo="/login"
+      <Link
+        href="/login"
         className="hidden text-xs font-medium text-muted transition-colors hover:text-accent sm:block"
       >
-        Sign in
-      </SignInWithFreebuff>
+        Sign in (optional)
+      </Link>
     );
   }
 
