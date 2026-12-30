@@ -2,7 +2,7 @@
   "version": 1,
   "region": "EMEA",
   "timezone": "Europe/Amsterdam",
-  "lastChecked": "2026-12-15",
+  "lastChecked": "2026-12-30",
   "sources": [
     {
       "name": "Riot Games — Compete in the Prismatic Tour!",
@@ -28,17 +28,17 @@
   "communityNotes": [
     {
       "label": "Novera",
-      "text": "Novera has not announced any TFT events after the Season 1 Final on 28 November 2026. Its tournament page and EU TFT calendar show no upcoming events as of 15 December 2026; new cups are announced on Discord first.",
-      "source": "https://novera.gg/tft/tournaments",
-      "sourceLabel": "Novera",
-      "lastChecked": "2026-12-15"
+      "text": "Novera's EU TFT calendar lists 11 new cups from 2 January to 20 March 2027 (Novera New Year Open €150, Winter Cup series, Double Trouble and Opens), all 19:00 CET on EUW with free entry. They are in the calendar above.",
+      "source": "https://novera.gg/tft/calendar",
+      "sourceLabel": "Novera — EU TFT calendar",
+      "lastChecked": "2026-12-30"
     },
     {
       "label": "Liquipedia",
-      "text": "Liquipedia's upcoming TFT list shows no EMEA tournament after 15 December 2026; the only upcoming event listed there is the TFT Vegas Open (11–13 December, Americas).",
+      "text": "Liquipedia returns 403 to our checker, so its tournament list could not be read on 30 December 2026. It stays a manual source; the Riot and Novera data above come from those sites directly.",
       "source": "https://liquipedia.net/tft/Portal:Tournaments",
       "sourceLabel": "Liquipedia",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     }
   ],
   "events": [
@@ -89,25 +89,25 @@
       "start": "2026-12-22T20:00:00Z",
       "end": "2026-12-22T20:30:00Z",
       "location": "Online · EMEA",
-      "notes": "First Ladder Snapshot (9 PM CET). Top 30 players on each server earn Ranked Ladder Points toward Regional Finals.",
+      "notes": "First Ladder Snapshot (9 PM CET). Top 30 players on each server earn Ranked Ladder Points toward Regional Finals. Riot's Prismatic Tour article lists 22 December as the first of eight snapshots.",
       "source": "https://competetft.com/en-US/ladder-points/117507653345276775",
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507653345276775",
       "milestoneType": "LADDER_POINT_SNAPSHOT",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
-      "id": "uniliga-tft-split2-registration-close",
-      "title": "Uniliga TFT Winter 26-27 — Split 2 registration closes",
-      "category": "deadline",
-      "start": "2027-01-06T21:59:00Z",
-      "end": "2027-01-06T22:29:00Z",
-      "location": "Online · Germany",
-      "registration": "register by 6 Jan, 22:59 CET",
-      "notes": "Registration deadline for Split 2 of Uniliga's TFT winter season (100-player league, online).",
-      "source": "https://play.toornament.com/en_GB/tournaments/2562699189642436607/registration/",
-      "sourceLabel": "Toornament (Uniliga)",
-      "lastChecked": "2026-12-15"
+      "id": "novera-new-year-open",
+      "title": "Novera New Year Open",
+      "category": "community",
+      "start": "2027-01-02T18:00:00Z",
+      "end": "2027-01-02T22:00:00Z",
+      "location": "Online · EUW",
+      "registration": "free entry, sign up on Novera",
+      "notes": "€150 prize pool, free entry, every rank. 2 games for everyone, then cuts to 32, 16 and 8, top 8 play a Checkmate final (reach 14 points, then win a game). Registration open; 39 players signed up on 30 December.",
+      "source": "https://novera.gg/tft/calendar",
+      "sourceLabel": "Novera — EU TFT calendar",
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "trials-1-registration-close",
@@ -122,7 +122,7 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507807342664474",
       "milestoneType": "REGISTRATION_CLOSE",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "ladder-snapshot-2",
@@ -136,7 +136,7 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507653345276775",
       "milestoneType": "LADDER_POINT_SNAPSHOT",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "trials-1-snapshot",
@@ -150,7 +150,33 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507807342664474",
       "milestoneType": "CUP_SNAPSHOT",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
+    },
+    {
+      "id": "uniliga-tft-split2-registration-close",
+      "title": "Uniliga TFT Winter 26-27 — Split 2 registration closes",
+      "category": "deadline",
+      "start": "2027-01-06T21:59:00Z",
+      "end": "2027-01-06T22:29:00Z",
+      "location": "Online · Germany",
+      "registration": "register by 6 Jan, 22:59 CET",
+      "notes": "Registration deadline for Split 2 of Uniliga's TFT winter season (100-player league, online).",
+      "source": "https://play.toornament.com/en_GB/tournaments/2562699189642436607/registration/",
+      "sourceLabel": "Toornament (Uniliga)",
+      "lastChecked": "2026-12-30"
+    },
+    {
+      "id": "novera-double-trouble-2",
+      "title": "Novera Double Trouble #2",
+      "category": "community",
+      "start": "2027-01-08T18:00:00Z",
+      "end": "2027-01-08T22:00:00Z",
+      "location": "Online · EUW",
+      "registration": "free entry, sign up on Novera",
+      "notes": "€125 prize pool, free entry.",
+      "source": "https://novera.gg/tft/calendar",
+      "sourceLabel": "Novera — EU TFT calendar",
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "trials-1-emea",
@@ -165,7 +191,7 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507807342664474",
       "checkType": "TACTICIANS_TRIALS",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "uniliga-tft-split2-qualifier",
@@ -178,7 +204,7 @@
       "notes": "Split 2 qualifier from 14:00 CET: 6 games; check-in on the Uniliga TFT Discord from about 11:00–13:00 CET.",
       "source": "https://play.toornament.com/en_GB/tournaments/2562699189642436607",
       "sourceLabel": "Toornament (Uniliga)",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "ladder-snapshot-3",
@@ -192,7 +218,20 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507653345276775",
       "milestoneType": "LADDER_POINT_SNAPSHOT",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
+    },
+    {
+      "id": "novera-winter-cup-1",
+      "title": "Novera Winter Cup #1",
+      "category": "community",
+      "start": "2027-01-15T18:00:00Z",
+      "end": "2027-01-15T22:00:00Z",
+      "location": "Online · EUW",
+      "registration": "free entry, sign up on Novera",
+      "notes": "€40 prize pool, free entry.",
+      "source": "https://novera.gg/tft/calendar",
+      "sourceLabel": "Novera — EU TFT calendar",
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "uniliga-tft-split2-playoffs",
@@ -204,7 +243,7 @@
       "notes": "Split 2 playoffs from 14:00 CET (6 games). The best 4 across both splits qualify for the Grand Final.",
       "source": "https://play.toornament.com/en_GB/tournaments/2562699189642436607",
       "sourceLabel": "Toornament (Uniliga)",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "true-damage-cup-emea",
@@ -218,7 +257,33 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117519410690419804",
       "checkType": "PRO_CIRCUIT",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
+    },
+    {
+      "id": "novera-winter-cup-2",
+      "title": "Novera Winter Cup #2",
+      "category": "community",
+      "start": "2027-01-22T18:00:00Z",
+      "end": "2027-01-22T22:00:00Z",
+      "location": "Online · EUW",
+      "registration": "free entry, sign up on Novera",
+      "notes": "€40 prize pool, free entry.",
+      "source": "https://novera.gg/tft/calendar",
+      "sourceLabel": "Novera — EU TFT calendar",
+      "lastChecked": "2026-12-30"
+    },
+    {
+      "id": "novera-double-trouble-3",
+      "title": "Novera Double Trouble #3",
+      "category": "community",
+      "start": "2027-01-23T18:00:00Z",
+      "end": "2027-01-23T22:00:00Z",
+      "location": "Online · EUW",
+      "registration": "free entry, sign up on Novera",
+      "notes": "€40 prize pool, free entry.",
+      "source": "https://novera.gg/tft/calendar",
+      "sourceLabel": "Novera — EU TFT calendar",
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "trials-2-registration-close",
@@ -233,7 +298,7 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507928507088100",
       "milestoneType": "REGISTRATION_CLOSE",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "ladder-snapshot-4",
@@ -247,7 +312,7 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507653345276775",
       "milestoneType": "LADDER_POINT_SNAPSHOT",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "trials-2-snapshot",
@@ -261,7 +326,7 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507928507088100",
       "milestoneType": "CUP_SNAPSHOT",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "trials-2-emea",
@@ -276,7 +341,7 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507928507088100",
       "checkType": "TACTICIANS_TRIALS",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "uniliga-tft-grand-final",
@@ -288,7 +353,7 @@
       "notes": "Grand Final from 14:00 CET; format chosen by the finalists. Top 4 from the two splits' playoffs qualify.",
       "source": "https://play.toornament.com/en_GB/tournaments/2562699189642436607",
       "sourceLabel": "Toornament (Uniliga)",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "ladder-snapshot-5",
@@ -302,7 +367,20 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507653345276775",
       "milestoneType": "LADDER_POINT_SNAPSHOT",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
+    },
+    {
+      "id": "novera-winter-cup-3",
+      "title": "Novera Winter Cup #3",
+      "category": "community",
+      "start": "2027-02-05T18:00:00Z",
+      "end": "2027-02-05T22:00:00Z",
+      "location": "Online · EUW",
+      "registration": "free entry, sign up on Novera",
+      "notes": "€40 prize pool, free entry.",
+      "source": "https://novera.gg/tft/calendar",
+      "sourceLabel": "Novera — EU TFT calendar",
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "ladder-snapshot-6",
@@ -316,7 +394,20 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507653345276775",
       "milestoneType": "LADDER_POINT_SNAPSHOT",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
+    },
+    {
+      "id": "novera-february-open",
+      "title": "Novera February Open",
+      "category": "community",
+      "start": "2027-02-11T18:00:00Z",
+      "end": "2027-02-11T22:00:00Z",
+      "location": "Online · EUW",
+      "registration": "free entry, sign up on Novera",
+      "notes": "€100 prize pool, free entry.",
+      "source": "https://novera.gg/tft/calendar",
+      "sourceLabel": "Novera — EU TFT calendar",
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "ionic-spark-cup-emea",
@@ -330,7 +421,20 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117519438900718833",
       "checkType": "PRO_CIRCUIT",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
+    },
+    {
+      "id": "novera-winter-cup-finals",
+      "title": "Novera Winter Cup Finals",
+      "category": "community",
+      "start": "2027-02-20T18:00:00Z",
+      "end": "2027-02-20T22:00:00Z",
+      "location": "Online · EUW",
+      "registration": "free entry, sign up on Novera",
+      "notes": "€100 prize pool, free entry.",
+      "source": "https://novera.gg/tft/calendar",
+      "sourceLabel": "Novera — EU TFT calendar",
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "trials-3-registration-close",
@@ -345,7 +449,7 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507958020177167",
       "milestoneType": "REGISTRATION_CLOSE",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "ladder-snapshot-7",
@@ -359,7 +463,7 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507653345276775",
       "milestoneType": "LADDER_POINT_SNAPSHOT",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "trials-3-snapshot",
@@ -373,7 +477,7 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507958020177167",
       "milestoneType": "CUP_SNAPSHOT",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "trials-3-emea",
@@ -388,7 +492,7 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507958020177167",
       "checkType": "TACTICIANS_TRIALS",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "ladder-snapshot-8",
@@ -402,7 +506,20 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507653345276775",
       "milestoneType": "LADDER_POINT_SNAPSHOT",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
+    },
+    {
+      "id": "novera-march-open",
+      "title": "Novera March Open",
+      "category": "community",
+      "start": "2027-03-06T18:00:00Z",
+      "end": "2027-03-06T22:00:00Z",
+      "location": "Online · EUW",
+      "registration": "free entry, sign up on Novera",
+      "notes": "€100 prize pool, free entry.",
+      "source": "https://novera.gg/tft/calendar",
+      "sourceLabel": "Novera — EU TFT calendar",
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "regional-finals-emea",
@@ -416,7 +533,33 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117507653345276775",
       "checkType": "REGIONAL_FINALS",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
+    },
+    {
+      "id": "novera-4v4-open-3",
+      "title": "Novera 4v4 Open #3",
+      "category": "community",
+      "start": "2027-03-13T18:00:00Z",
+      "end": "2027-03-13T22:00:00Z",
+      "location": "Online · EUW",
+      "registration": "free entry, sign up on Novera",
+      "notes": "€125 prize pool, free entry.",
+      "source": "https://novera.gg/tft/calendar",
+      "sourceLabel": "Novera — EU TFT calendar",
+      "lastChecked": "2026-12-30"
+    },
+    {
+      "id": "novera-double-trouble-4",
+      "title": "Novera Double Trouble #4",
+      "category": "community",
+      "start": "2027-03-20T18:00:00Z",
+      "end": "2027-03-20T22:00:00Z",
+      "location": "Online · EUW",
+      "registration": "free entry, sign up on Novera",
+      "notes": "€60 prize pool, free entry.",
+      "source": "https://novera.gg/tft/calendar",
+      "sourceLabel": "Novera — EU TFT calendar",
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "superbrawl-registration-close",
@@ -431,7 +574,7 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117519622225691642",
       "milestoneType": "REGISTRATION_CLOSE",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "superbrawl-snapshot",
@@ -445,7 +588,7 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117519622225691642",
       "milestoneType": "CUP_SNAPSHOT",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "superbrawl-emea",
@@ -460,7 +603,7 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117519622225691642",
       "checkType": "TACTICIANS_TRIALS",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     },
     {
       "id": "tacticians-crown-2027",
@@ -474,7 +617,7 @@
       "sourceLabel": "CompeteTFT (Riot Games)",
       "competeId": "117506825056933058",
       "checkType": "TACTICIANS_CROWN",
-      "lastChecked": "2026-12-15"
+      "lastChecked": "2026-12-30"
     }
   ]
 }

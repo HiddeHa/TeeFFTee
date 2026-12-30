@@ -118,6 +118,11 @@ function diffOfficial(calendar, liveItems) {
   const matchedLiveKeys = new Set();
 
   for (const event of eventsWithCheck) {
+    // Events that already ended are history: the live schedule only lists
+    // upcoming rows, so a missing row for a past event is not drift.
+    const eventEndDate = event.allDay ? event.end : event.end.slice(0, 10);
+    if (eventEndDate < cutoff) continue;
+
     if (event.milestoneType) {
       const matches = live.filter(
         (item) =>
