@@ -46,10 +46,10 @@ export function CompBoard({ board }: { board: BoardUnit[] }) {
               />
 
               <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                   <span
                     className={classNames(
-                      "leading-tight",
+                      "leading-tight wrap-anywhere",
                       unresolved
                         ? "font-mono text-[11px] text-muted"
                         : "text-sm font-semibold",
