@@ -10,7 +10,9 @@ const turbopackRoot = (() => {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const m = /^gitdir:s*(.+)$/m.exec(fs.readFileSync(path.join(here, ".git"), "utf8"));
     if (!m) return undefined;
-    const gitDir = path.resolve(here, m[1].trim());
+    const rel = m[1]?.trim();
+    if (!rel) return undefined;
+    const gitDir = path.resolve(here, rel);
     const common = fs.readFileSync(path.join(gitDir, "commondir"), "utf8").trim();
     const root = path.dirname(path.resolve(gitDir, common));
     return fs.existsSync(path.join(root, "node_modules", "next", "package.json")) ? root : undefined;
