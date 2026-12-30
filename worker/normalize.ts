@@ -78,8 +78,17 @@ export function patchFromGameVersion(version: string | null | undefined): string
  * from a string we cannot read. Returns null for a set with no written patch, so
  * those games stay visibly `unknown`.
  */
-export function patchForSet(setNumber: number): string | null {
-  const candidates = patches.filter((entry) => entry.setNumber === setNumber);
+export function patchForSet(
+  setNumber: number,
+  playedAt?: Date | null,
+  windows: ReadonlyArray<{ setNumber: number; patch: string; releasedAt: string }> = patches,
+): string | null {
+  const declared = windows.filter((entry) => entry.setNumber === setNumber);
+  // Backlogged games can predate the latest patch. Use UTC release days when
+  // multiple windows exist; retain the single-patch fallback for older sets.
+  const candidates = playedAt && declared.length > 1
+    ? declared.filter((entry) => Date.parse(entry.releasedAt) <= playedAt.getTime())
+    : declared;
   if (candidates.length === 0) return null;
   const latest = [...candidates].sort((a, b) =>
     b.patch.localeCompare(a.patch, undefined, { numeric: true }),
@@ -192,7 +201,10 @@ export function normalizeMatch(
   // Never invent a patch: an unknown patch is visible in the stats pipeline
   // rather than silently being attributed to the current one.
   const patch =
-    config.patchOverride || patchFromGameVersion(gameVersion) || patchForSet(setNumber) || "unknown";
+    config.patchOverride ||
+    patchFromGameVersion(gameVersion) ||
+    patchForSet(setNumber, gameDatetime) ||
+    "unknown";
 
   return {
     matchId: payload.metadata?.match_id ?? matchId,
