@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { Glyph, Tag } from "@/components/glyph";
 import {
+  DEFAULT_PATCH,
   MEASURED_WORDING,
   PUBLIC_MCP_URL,
   SAMPLE_PROMPT,
@@ -89,7 +90,7 @@ url = "${PUBLIC_MCP_URL}"`;
           </Tag>
           <Tag icon="check">Read-only</Tag>
           <Tag icon="info">No login · no key</Tag>
-          <Tag icon="flame">Set {SET_NUMBER} · 19.1</Tag>
+          <Tag icon="flame">Set {SET_NUMBER} · {DEFAULT_PATCH}</Tag>
         </div>
         <h1 className="mt-3 text-2xl font-semibold leading-tight sm:text-4xl">
           TFT Coach, a public MCP server for measured TFT stats.
@@ -109,7 +110,7 @@ url = "${PUBLIC_MCP_URL}"`;
         <CodeBlock>{PUBLIC_MCP_URL}</CodeBlock>
         <p className="mt-2.5 text-xs leading-relaxed text-muted">
           Streamable HTTP, POST only (stateless). The server reads the same Neon
-          Postgres sample as the site: Set {SET_NUMBER}, patch 19.1, Master+ · EUW + KR.
+          Postgres sample as the site: Set {SET_NUMBER}, patch {DEFAULT_PATCH}, Master+ · EUW + KR.
           It never writes, and it needs no account or API key.
         </p>
         <p className="mt-2 text-xs leading-relaxed text-muted">
