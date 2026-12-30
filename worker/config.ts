@@ -78,7 +78,12 @@ export const config = {
   seedTiers: tiersFromEnv(process.env.CRAWL_SEED_TIERS),
   /** Guards against the master ladder (thousands of players) on a small key. */
   seedMaxPlayers: intEnv("CRAWL_SEED_MAX_PLAYERS", 2_000),
-  discoveryWindowHours: intEnv("CRAWL_DISCOVERY_WINDOW_HOURS", 72),
+  /**
+   * How far back a player's first discovery looks. 24 h keeps the queue near
+   * the current patch; a wider window only adds backlog the fetch limit cannot
+   * reach.
+   */
+  discoveryWindowHours: intEnv("CRAWL_DISCOVERY_WINDOW_HOURS", 24),
   /** Discovery cursor is set slightly in the past so no match falls between runs. */
   discoveryOverlapMinutes: intEnv("CRAWL_DISCOVERY_OVERLAP_MINUTES", 10),
   matchIdsPerRequest: Math.min(100, intEnv("CRAWL_MATCH_IDS_PER_REQUEST", 100)),
