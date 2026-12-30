@@ -9,7 +9,7 @@ import {
   GuideRows,
   InlineText,
 } from "@/components/guide-blocks";
-import { getGuide, guides } from "@/content/guides";
+import { archivedGuides, getGuide, guideEvidence, guides } from "@/content/guides";
 import type { GuideCategory } from "@/content/types";
 import { formatDate } from "@/lib/format";
 import { loadItemCatalogue } from "@/lib/items";
@@ -28,7 +28,7 @@ const CATEGORY_META: Record<
 };
 
 export function generateStaticParams() {
-  return guides.map((guide) => ({ slug: guide.slug }));
+  return [...guides, ...archivedGuides].map((guide) => ({ slug: guide.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -36,13 +36,17 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const guide = getGuide(slug);
   if (!guide) return { title: "Guide not found" };
 
+  const archived = archivedGuides.includes(guide);
+  const title = archived ? `Archive · ${guide.patch} · ${guide.title}` : guide.title;
+  const description = archived ? `Historical guide for patch ${guide.patch}. Not current advice.` : guide.dek;
   return {
-    title: guide.title,
-    description: guide.dek,
+    title,
+    description,
+    robots: archived ? { index: false } : undefined,
     alternates: { canonical: `/guides/${guide.slug}` },
     openGraph: {
-      title: guide.title,
-      description: guide.dek,
+      title,
+      description,
       url: `/guides/${guide.slug}`,
     },
   };
@@ -53,10 +57,12 @@ export default async function GuidePage({ params }: { params: Params }) {
   const guide = getGuide(slug);
   if (!guide) notFound();
 
-  const index = guides.findIndex((entry) => entry.slug === guide.slug);
-  const prev = index > 0 ? guides[index - 1] : null;
-  const next = index >= 0 && index < guides.length - 1 ? guides[index + 1] : null;
-  const related = guides
+  const archived = archivedGuides.includes(guide);
+  const collection = archived ? archivedGuides : guides;
+  const index = collection.indexOf(guide);
+  const prev = collection[index - 1];
+  const next = collection[index + 1];
+  const related = collection
     .filter((entry) => entry.slug !== guide.slug && entry.category === guide.category)
     .slice(0, 4);
   const sources = guide.sources ?? [];
@@ -73,6 +79,13 @@ export default async function GuidePage({ params }: { params: Params }) {
         <span className="truncate text-fg/70">{guide.title}</span>
       </nav>
 
+      {archived && (
+        <aside className="card mt-3 border-accent p-4">
+          <strong>Archive · Patch {guide.patch} · {guide.updatedAt}</strong>
+          <p>Not current advice. Results cover 19.1 games, not just 19.1c. External lists may have changed.</p>
+          <Link href="/guides" className="text-accent hover:underline">See current lessons →</Link>
+        </aside>
+      )}
       <header className="mt-3 max-w-3xl">
         <div className="flex flex-wrap items-center gap-1.5">
           <Tag icon={categoryMeta.icon} tone={categoryMeta.tone}>
@@ -95,7 +108,7 @@ export default async function GuidePage({ params }: { params: Params }) {
       {/* Quick answer: what to do, in two or three lines, before any detail. */}
       <section className="mt-5 max-w-3xl rounded-xl border border-accent/35 bg-accent/10 p-4">
         <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">
-          <Glyph name="bolt" size={12} /> Quick answer
+          <Glyph name="bolt" size={12} /> Quick answer{!archived && " · Advice"}
         </h2>
         <ul className="mt-2 space-y-1.5">
           {guide.quickAnswer.map((line, lineIndex) => (
@@ -126,21 +139,23 @@ export default async function GuidePage({ params }: { params: Params }) {
         </div>
         <p className="mt-1.5 flex items-start gap-1 text-[10px] leading-snug text-muted">
           <Glyph name="chart" size={10} className="mt-0.5 shrink-0" />
-          <span>{guide.stats.scope}</span>
+          <span>{guide.evidence && <strong>{guide.evidence[0].label} · </strong>}{guide.stats.scope}</span>
         </p>
       </section>
 
       {/* The measured-versus-judgement rule, visible on every guide. */}
       <section className="mt-4 grid max-w-3xl gap-2 sm:grid-cols-2">
-        <div className="card p-3.5">
-          <h2 className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-accent">
-            <Glyph name="chart" size={12} /> Measured
-          </h2>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-fg/80">{guide.measured}</p>
-        </div>
+        {guideEvidence(guide).map(entry => (
+          <div key={entry.label} className="card p-3.5">
+            <h2 className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-accent">
+              <Glyph name="chart" size={12} /> {entry.label}
+            </h2>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-fg/80">{entry.text}</p>
+          </div>
+        ))}
         <div className="card p-3.5">
           <h2 className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
-            <Glyph name="swords" size={12} /> Judgement
+            <Glyph name="swords" size={12} /> {archived ? "Judgement" : "Advice"}
           </h2>
           <p className="mt-1.5 text-[13px] leading-relaxed text-fg/80">{guide.judgement}</p>
         </div>
