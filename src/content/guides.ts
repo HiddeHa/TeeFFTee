@@ -17,7 +17,7 @@ function lesson(guide: Omit<Guide, "setNumber" | "patch" | "updatedAt" | "readin
 }): Guide {
   const { exercise, ...content } = guide;
   return {
-    ...content, setNumber: 19, patch: "19.2", updatedAt: "2026-12-30", readingMinutes: 2,
+    sources: [riot], ...content, setNumber: 19, patch: "19.2", updatedAt: "2026-12-30", readingMinutes: 2,
     sections: [...content.sections, step("practice", "Try it next game", exercise)],
   };
 }
@@ -85,6 +85,8 @@ const baseGuides = [
     measured: "TFT Analytics dates these odds to 19.1. Copies held by rivals leave fewer in the shared pool. Riot weakened Jax again on December 18; this is not a tier recommendation.",
     judgement: "Copy counts below are examples. Health, nearby upgrades and competition decide how long to keep trying.",
     sections: [
+      step("entry", "Stage 2: try Jax without committing", "Field Jax beside Nasus so the tank takes first contact. Keep an upgraded backliner for damage. A Jax pair plus Bloodthirster is a reason to scout at 3-2, not a reason to spend all your gold."),
+      step("evidence", "Why not force Bodyguard Jax?", "On 29 December TFT Academy rated JAXDD A while tft.build rated Bodyguard Jax S. The variants may differ and the latter window includes games before the 18 December nerf. Our 19.1 Master+ sample (EUW + KR, n=43,240 final boards, 15 December) records neither missed shops nor the effect of this change."),
       step("shop", "First, check the price", "At 3-2 both players reach level 6. A two-cost search favours staying here. If your main target costs three instead, save for level 7 while stable. A higher chance of the right price still does not guarantee the right name."),
       step("slow", "A: six copies, no rival, winning", "Keep Bloodthirster on Jax. Buy Jax and finish your Nasus pair for a stronger front. Slow roll means spending only surplus gold: with 56 and a 50 reserve, allow two refreshes and one two-cost purchase. Stop earlier if buying a pair uses the budget."),
       step("stop", "End the chase", "Once Jax reaches three stars, stop refreshing for him. Save XP money for an extra defender unless another key upgrade is one copy away. At 4-2 scout again: if still at six with two new rivals and losing heavily, switch to plan B."),
@@ -93,7 +95,7 @@ const baseGuides = [
     mistakes: ["Buying XP before checking the target price.", "Spending the last purchase gold on a refresh."],
     counterCase: "With eight copies and one loss left, the reserve no longer protects you. Spend now for the last copy or any immediate upgrade, even with a rival.",
     exercise: "Before rolling, count your copies and rivals. Say which purchase ends the search. At 4-2 record why you stayed or left.",
-    sources: [odds, riot], compSlugs: ["bodyguard-jax", "juggernaut-ashe"],
+    sources: [odds, riot, { label: "TFT Academy · JAXDD (29 Dec snapshot)", href: "https://tftacademy.com/" }, { label: "tft.build · Bodyguard Jax (16–29 Dec)", href: "https://tft.build/comps/" }], compSlugs: ["bodyguard-jax", "juggernaut-ashe"],
   }),
   lesson({
     slug: "roll-or-level", category: "Leveling", title: "Refresh the shop or buy XP?",
@@ -109,12 +111,33 @@ const baseGuides = [
       step("curve", "Buy a slot", "You can afford level 8 and already own an upgraded defender. Level and field it. If you would spend everything to add a weak unit, compare your pairs first."),
       step("decision", "Roll for two stars", "At level 7 with two three-cost pairs and no useful eighth unit, refresh for either upgrade. Buy the tank first if both appear and you cannot afford both."),
       step("budget", "Pause after the upgrade", "Once the tank upgrades, play a fight. If the carry gets the second spell and only one enemy survives, rebuild gold. A reroll plan is different: it deliberately stays at the target price’s best shop level for three stars."),
+      step("at-eight", "Already at 8? Set a stop before rolling", "At 4-2 with 32 gold and a four-cost tank pair, keep 20 in reserve if you can afford another loss. Allow four refreshes and four gold for the purchase. Stop on the upgrade or the fourth miss. If another upgraded tank appears first, field it instead of chasing the original name."),
+      step("nine", "At 5-1, price the ninth unit", "After two close fights or wins, name the unit you will field. Buy level 9 if you can also afford that unit. If the fight still ends before your second cast, stay at 8 and fix the front. After the game, check whether you spent past your stop or bought an empty slot."),
       step("bad-rolls", "Missed both pairs?", "At the budget limit, field your strongest available defender and move it into the enemy’s attack path. Do not refresh away the gold to buy a hit."),
     ],
     mistakes: ["Leveling with nobody to add.", "Rolling for a single name when two pairs solve the loss."],
     counterCase: "If the next loss eliminates you, buy any upgrade you can play now instead of waiting a round to test one change.",
     exercise: "Before pressing XP, name the extra unit. Before refreshing, name two upgrades. Check how many spells your carry casts after the change.",
     sources: [odds], compSlugs: ["classic-jhin", "choreographer-ahri"],
+  }),
+  lesson({
+    slug: "strongest-board", category: "Basics", title: "Upgrade your tank or add a trait?",
+    lesson: { level: "Beginner", moment: "2-1 → 3-2", objective: "Use one fight to choose a unit and an augment." },
+    answers: "At the same health, when do I take combat power instead of gold?",
+    dek: "Watch the first unit to fall and count how many enemies survive.",
+    quickAnswer: ["If your front falls before your carry casts again, field the two-star tank over a one-star trait filler.", "At 3-2 take immediate defence if the front still collapses. Take economy if you already win and can name your next purchase."],
+    stats: { scope: "Two practice boards, not match statistics", items: [{ label: "Both players", value: "70 HP" }, { label: "Augment choice", value: "3-2" }] },
+    measured: "Riot reduced Annie’s two-star shield from 375 to 350 AP on 18 December. Our end-of-game boards do not show which augment you passed up.",
+    judgement: "I test whether Annie buys another cast rather than assuming an old tier rating still predicts the fight.",
+    sections: [
+      step("front", "2-1: test the upgrade", "Put two-star Annie in front of the enemy attackers. Keep the one-star trait unit on your bench. If the carry now casts twice but several enemies survive, give the next damage item to the carry instead of adding another tank."),
+      step("combat", "3-2: losing with four enemies alive", "At 70 HP your tank dies before the second cast. Pick a defensive augment that applies to your equipped tank now. Check its conditions first. If the tank survives but the enemy heals back up, stop adding defence."),
+      step("economy", "3-2: winning at the same HP", "Your tank survives and you win twice. Take gold to reach level 6 and add the benched trait unit. If the next fight is a wide loss, spend on the tank pair in your shop before saving for another level."),
+    ],
+    mistakes: ["Replacing an upgraded tank just to light up a trait.", "Choosing gold by HP alone."],
+    counterCase: "If the trait shields the whole team and your back row dies first, try the trait unit instead. A tougher tank alone will not protect that row.",
+    exercise: "Before 3-2 note who died first. Pick an augment and check whether that unit survived longer next fight.",
+    sources: [riot], compSlugs: ["juggernaut-ashe"],
   }),
   lesson({
     slug: "gold-income", category: "Economy", title: "Keep interest or buy the upgrade?",
@@ -182,8 +205,10 @@ const baseGuides = [
   }),
 ];
 
-export const guides: Guide[] = [...baseGuides, ...guides191c];
+// Comp recommendations and the sitemap use only the active collection.
+export const guides: Guide[] = baseGuides;
+export const archivedGuides = guides191c;
 
 export function getGuide(slug: string): Guide | undefined {
-  return guides.find((guide) => guide.slug === slug);
+  return guides.find((guide) => guide.slug === slug) ?? archivedGuides.find((guide) => guide.slug === slug);
 }

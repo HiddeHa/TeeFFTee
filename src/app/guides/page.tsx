@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { Glyph } from "@/components/glyph";
 import { FreePlayPlan } from "@/components/free-play-plan";
-import { guides } from "@/content/guides";
+import { archivedGuides, guides } from "@/content/guides";
 import type { GuideCategory } from "@/content/types";
 
 export const metadata: Metadata = {
@@ -53,6 +53,19 @@ export default function GuidesPage() {
           </ul>
         </section>
       ))}
+      <details className="card mt-8 p-4">
+        <summary className="cursor-pointer font-semibold">Previous patches · Archive ({archivedGuides.length})</summary>
+        <p className="mt-2 text-sm text-muted">Historical advice and samples, not current recommendations.</p>
+        <ul className="mt-2 space-y-2 text-sm">
+          {archivedGuides.map((guide) => (
+            <li key={guide.slug}>
+              <Link href={`/guides/${guide.slug}`} className="text-accent hover:underline">
+                Archive · {guide.patch} · {guide.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </details>
       <div className="mt-8 flex flex-wrap gap-2">
         <Link href="/meta" className="btn btn-ghost">Compare comps</Link>
         <Link href="/coaching" className="btn btn-ghost">Optional 1:1 coaching</Link>

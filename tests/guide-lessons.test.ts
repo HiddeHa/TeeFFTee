@@ -2,10 +2,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import config from "../next.config";
 import { comps } from "../src/content/comps";
-import { getGuide, guides } from "../src/content/guides";
+import { archivedGuides, getGuide, guides } from "../src/content/guides";
+
+test("acht historische gidsen blijven bereikbaar buiten actuele aanbevelingen", () => {
+  assert.equal(archivedGuides.length, 8);
+  assert.ok(guides.every(guide => guide.patch !== "19.1c"));
+  for (const guide of archivedGuides) {
+    assert.equal(getGuide(guide.slug), guide);
+    assert.equal(guide.patch, "19.1c");
+    assert.ok(guide.sources?.length && guide.updatedAt && guide.stats.scope.includes("19.1"));
+  }
+});
 
 test("basislessen hebben een oefening en verwijzen naar Set 19", () => {
-  for (const slug of ["item-economy", "opener-ap-or-ad", "reroll-or-move-on", "roll-or-level", "gold-income", "positioning-basics", "reading-a-tier-list"]) {
+  for (const slug of ["strongest-board", "item-economy", "opener-ap-or-ad", "reroll-or-move-on", "roll-or-level", "gold-income", "positioning-basics", "reading-a-tier-list"]) {
     const guide = getGuide(slug);
     assert.ok(guide?.lesson?.objective, slug);
     assert.ok(guide.sections.some(section => section.id === "practice"), slug);

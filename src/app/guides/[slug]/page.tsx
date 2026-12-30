@@ -9,7 +9,7 @@ import {
   GuideRows,
   InlineText,
 } from "@/components/guide-blocks";
-import { getGuide, guides } from "@/content/guides";
+import { archivedGuides, getGuide, guides } from "@/content/guides";
 import type { GuideCategory } from "@/content/types";
 import { formatDate } from "@/lib/format";
 import { loadItemCatalogue } from "@/lib/items";
@@ -28,7 +28,7 @@ const CATEGORY_META: Record<
 };
 
 export function generateStaticParams() {
-  return guides.map((guide) => ({ slug: guide.slug }));
+  return [...guides, ...archivedGuides].map((guide) => ({ slug: guide.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -36,13 +36,17 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const guide = getGuide(slug);
   if (!guide) return { title: "Guide not found" };
 
+  const archived = archivedGuides.includes(guide);
+  const title = archived ? `Archive · ${guide.patch} · ${guide.title}` : guide.title;
+  const description = archived ? `Historical guide for patch ${guide.patch}. Not current advice.` : guide.dek;
   return {
-    title: guide.title,
-    description: guide.dek,
+    title,
+    description,
+    robots: archived ? { index: false } : undefined,
     alternates: { canonical: `/guides/${guide.slug}` },
     openGraph: {
-      title: guide.title,
-      description: guide.dek,
+      title,
+      description,
       url: `/guides/${guide.slug}`,
     },
   };
@@ -53,10 +57,12 @@ export default async function GuidePage({ params }: { params: Params }) {
   const guide = getGuide(slug);
   if (!guide) notFound();
 
-  const index = guides.findIndex((entry) => entry.slug === guide.slug);
-  const prev = index > 0 ? guides[index - 1] : null;
-  const next = index >= 0 && index < guides.length - 1 ? guides[index + 1] : null;
-  const related = guides
+  const archived = archivedGuides.includes(guide);
+  const collection = archived ? archivedGuides : guides;
+  const index = collection.indexOf(guide);
+  const prev = collection[index - 1];
+  const next = collection[index + 1];
+  const related = collection
     .filter((entry) => entry.slug !== guide.slug && entry.category === guide.category)
     .slice(0, 4);
   const sources = guide.sources ?? [];
@@ -73,6 +79,13 @@ export default async function GuidePage({ params }: { params: Params }) {
         <span className="truncate text-fg/70">{guide.title}</span>
       </nav>
 
+      {archived && (
+        <aside className="card mt-3 border-accent p-4">
+          <strong>Archive · Patch {guide.patch} · {guide.updatedAt}</strong>
+          <p>Not current advice. Results cover 19.1 games, not just 19.1c. External lists may have changed.</p>
+          <Link href="/guides" className="text-accent hover:underline">See current lessons →</Link>
+        </aside>
+      )}
       <header className="mt-3 max-w-3xl">
         <div className="flex flex-wrap items-center gap-1.5">
           <Tag icon={categoryMeta.icon} tone={categoryMeta.tone}>
