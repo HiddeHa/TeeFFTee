@@ -20,6 +20,7 @@ import {
   type ToolResult,
 } from "./data";
 import {
+  DEFAULT_PATCH,
   DOCS_PATH,
   MCP_PATH,
   MEASURED_WORDING,
@@ -65,13 +66,13 @@ export const TOOLS: ToolDefinition[] = [
     name: "list_comps",
     title: "List comps",
     description:
-      `List the best Set ${SET_NUMBER} comps measured on the ladder, with name, pick rate, win rate, average placement and games. Optional patch (default ${"19.1"}) and minimum games (default 20). Sorted by average placement. Every row states its games; measured cards use "${MEASURED_WORDING}".`,
+      `List the best Set ${SET_NUMBER} comps measured on the ladder, with name, pick rate, win rate, average placement and games. Optional patch (default ${DEFAULT_PATCH}) and minimum games (default 20). Sorted by average placement. Every row states its games; measured cards use "${MEASURED_WORDING}".`,
     inputSchema: {
       type: "object",
       properties: {
         patch: {
           type: "string",
-          description: "Patch label, for example 19.1. Defaults to the current patch with Set 19 comp data.",
+          description: `Patch label, for example ${DEFAULT_PATCH}. Defaults to the current patch with Set 19 comp data.`,
         },
         minGames: {
           type: "integer",
@@ -159,7 +160,7 @@ export const TOOLS: ToolDefinition[] = [
     name: "how_to_use",
     title: "How to use TFT Coach",
     description:
-      `Short guide to the TFT Coach tools, the answer rules and the current patch (Set ${SET_NUMBER}, patch 19.1, ${RULES_LABEL} rules).`,
+      `Short guide to the TFT Coach tools, the answer rules and the current patch (Set ${SET_NUMBER}, patch ${DEFAULT_PATCH}, ${RULES_LABEL} rules).`,
     inputSchema: {
       type: "object",
       properties: {},
@@ -173,7 +174,7 @@ const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const LATEST_PROTOCOL_VERSION = "2025-06-18";
 
 const SERVER_INSTRUCTIONS = [
-  `TFT Coach is TeeFFTee's read-only Set ${SET_NUMBER} TFT meta server (patch 19.1, ${RULES_LABEL} rules, Master+ · EUW + KR).`,
+  `TFT Coach is TeeFFTee's read-only Set ${SET_NUMBER} TFT meta server (patch ${DEFAULT_PATCH}, ${RULES_LABEL} rules, Master+ · EUW + KR).`,
   "Call the tools for measured ladder numbers instead of relying on memory.",
   "Every answer must state how many games it is based on (each tool result carries the sample).",
   `Measured cards keep the site's wording: "${MEASURED_WORDING}".`,

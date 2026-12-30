@@ -1,14 +1,14 @@
 /**
  * Shared constants for TFT Coach, the public read-only MCP server.
  *
- * Set 19 / patch 19.1 is the live sample. The wording for measured cards is
- * copied verbatim from the site's guide pages, because the crawl labels every
- * game 19.1 even when the ruleset is 19.1c.
+ * Set 19 / patch 19.2 is the live sample. The crawl labels every game 19.2 by
+ * game date (patch 19.2 started 15 Dec, with the 19.2b update on 18 Dec), so the
+ * wording for measured cards names the patch the numbers actually come from.
  */
 export const SET_NUMBER = 19;
-export const DEFAULT_PATCH = "19.1";
-export const RULES_LABEL = "19.1c";
-export const MEASURED_WORDING = "19.1 ladder games, 19.1c rules";
+export const DEFAULT_PATCH = "19.2";
+export const RULES_LABEL = "19.2";
+export const MEASURED_WORDING = `${DEFAULT_PATCH} ladder games, ${RULES_LABEL} rules`;
 export const RANK_BUCKET = "master+";
 export const REGION_LABEL = "EUW + KR";
 

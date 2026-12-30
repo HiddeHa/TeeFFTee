@@ -80,7 +80,7 @@ test("initialize returns tools capability, instructions and the measured wording
   assert.equal(result.serverInfo.title, "TFT Coach");
   assert.ok(result.capabilities.tools);
   assert.match(result.instructions, /how many games/i);
-  assert.match(result.instructions, /19\.1 ladder games, 19\.1c rules/);
+  assert.match(result.instructions, /19\.2 ladder games, 19\.2 rules/);
   assert.match(result.instructions, /Augments/i);
 });
 
@@ -169,13 +169,13 @@ test("how_to_use returns the current patch, guide and augment notice", { skip: d
   const result = await rpcTool("how_to_use", {});
   assert.notEqual(result.isError, true);
   const data = structured(result);
-  assert.equal(data.currentPatch, "19.1");
+  assert.equal(data.currentPatch, "19.2");
   assert.equal(data.augmentsIncluded, false);
-  assert.equal(data.measuredWording, "19.1 ladder games, 19.1c rules");
+  assert.equal(data.measuredWording, "19.2 ladder games, 19.2 rules");
   assert.ok(typeof data.data?.study?.boards === "number" && data.data.study.boards > 0);
   const text = result.content[0]!.text;
-  assert.match(text, /current patch 19\.1/i);
-  assert.match(text, /19\.1 ladder games, 19\.1c rules/);
+  assert.match(text, /current patch 19\.2/i);
+  assert.match(text, /19\.2 ladder games, 19\.2 rules/);
   assert.match(text, /games/i);
   assert.match(text, /I have Ahri 2 and two belts at 4-1, what should I play\?/);
 });
@@ -184,9 +184,9 @@ test("list_comps returns measured comps with games, rates and wording", { skip: 
   const result = await rpcTool("list_comps", { minGames: 20 });
   assert.notEqual(result.isError, true);
   const data = structured(result);
-  assert.equal(data.patch, "19.1");
+  assert.equal(data.patch, "19.2");
   assert.ok(data.comps.length > 0, "at least one comp with 20+ games");
-  assert.equal(data.measuredCard.wording, "19.1 ladder games, 19.1c rules");
+  assert.equal(data.measuredCard.wording, "19.2 ladder games, 19.2 rules");
   for (const comp of data.comps as Record<string, any>[]) {
     assert.equal(typeof comp.name, "string");
     assert.ok(comp.games >= 20, `${comp.name} respects minGames`);
@@ -199,7 +199,7 @@ test("list_comps returns measured comps with games, rates and wording", { skip: 
   assert.ok(data.totalGamesListed >= pyke.games);
   const text = result.content[0]!.text;
   assert.match(text, /games/i);
-  assert.match(text, /19\.1 ladder games, 19\.1c rules/);
+  assert.match(text, /19\.2 ladder games, 19\.2 rules/);
 
   // A higher minimum filters the list; default matches minGames 20.
   const bigger = await rpcTool("list_comps", { minGames: 200 });
@@ -245,14 +245,14 @@ test("get_comp returns units, items, traits, leveling notes and measured cards",
 
   const measured = data.measured as Record<string, any>;
   assert.ok(measured, "measured card exists");
-  assert.equal(measured.wording, "19.1 ladder games, 19.1c rules");
+  assert.equal(measured.wording, "19.2 ladder games, 19.2 rules");
   assert.ok(measured.games > 0);
   assert.ok(measured.avgPlacement >= 1 && measured.avgPlacement <= 8);
   assert.ok(Array.isArray(measured.cards) && measured.cards.length >= 4);
-  assert.match(measured.scope, /19\.1 ladder games, 19\.1c rules/);
+  assert.match(measured.scope, /19\.2 ladder games, 19\.2 rules/);
 
   const text = result.content[0]!.text;
-  assert.match(text, /19\.1 ladder games, 19\.1c rules/);
+  assert.match(text, /19\.2 ladder games, 19\.2 rules/);
   assert.match(text, /games/);
   assert.match(text, /Choreographer/);
   assert.match(text, /Warmog/);
@@ -279,9 +279,9 @@ test("unit_stats returns average placement, games and best items", { skip: dbSki
     assert.ok(item.games >= 15);
     assert.ok(item.avgPlacement >= 1 && item.avgPlacement <= 8);
   }
-  assert.equal(data.measured.wording, "19.1 ladder games, 19.1c rules");
+  assert.equal(data.measured.wording, "19.2 ladder games, 19.2 rules");
   const text = result.content[0]!.text;
-  assert.match(text, /19\.1 ladder games, 19\.1c rules/);
+  assert.match(text, /19\.2 ladder games, 19\.2 rules/);
   assert.match(text, /games/);
 
   const byId = await rpcTool("unit_stats", { name: "SET19_vayne" });
@@ -297,11 +297,11 @@ test("item_stats returns average placement, games and boards", { skip: dbSkip },
   assert.ok(data.games > 0);
   assert.ok(data.boards > 0);
   assert.ok(data.avgPlacement >= 1 && data.avgPlacement <= 8);
-  assert.equal(data.measured.wording, "19.1 ladder games, 19.1c rules");
-  assert.match(data.measured.scope, /19\.1 ladder games, 19\.1c rules/);
+  assert.equal(data.measured.wording, "19.2 ladder games, 19.2 rules");
+  assert.match(data.measured.scope, /19\.2 ladder games, 19\.2 rules/);
   const text = result.content[0]!.text;
   assert.match(text, /games/);
-  assert.match(text, /19\.1 ladder games, 19\.1c rules/);
+  assert.match(text, /19\.2 ladder games, 19\.2 rules/);
 
   // Punctuation-insensitive name lookup and exact id lookup.
   const noApostrophe = await rpcTool("item_stats", { name: "Guinsoos Rageblade" });
@@ -326,10 +326,10 @@ test("trait_stats returns average placement, games and common units", { skip: db
     assert.equal(typeof unit.name, "string");
     assert.ok(unit.boards > 0);
   }
-  assert.equal(data.measured.wording, "19.1 ladder games, 19.1c rules");
+  assert.equal(data.measured.wording, "19.2 ladder games, 19.2 rules");
   const text = result.content[0]!.text;
   assert.match(text, /games/);
-  assert.match(text, /19\.1 ladder games, 19\.1c rules/);
+  assert.match(text, /19\.2 ladder games, 19\.2 rules/);
 
   const kda = await rpcTool("trait_stats", { name: "K/DA" });
   assert.equal(structured(kda).trait.id, "SET19_kda");
