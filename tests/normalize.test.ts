@@ -34,9 +34,15 @@ test("an unreadable version is null, never a guess", () => {
 });
 
 test("patchForSet falls back to the newest declared patch of that set", () => {
-  // src/content/patches.ts declares 18.6 for set 18 and 19.1 for set 19.
   assert.equal(patchForSet(18), "18.6");
-  assert.equal(patchForSet(19), "19.1");
+  // Synthetic windows, independent of the editorial release calendar.
+  const windows = [
+    { setNumber: 19, patch: "19.1", releasedAt: "2026-12-01" },
+    { setNumber: 19, patch: "19.2", releasedAt: "2026-12-15" },
+  ];
+  assert.equal(patchForSet(19, null, windows), "19.2");
+  assert.equal(patchForSet(19, new Date("2026-12-14T23:59:59Z"), windows), "19.1");
+  assert.equal(patchForSet(19, new Date("2026-12-15T00:00:00Z"), windows), "19.2");
   // A set with no written patch is null, so the match stays visibly unknown
   // rather than being attributed to the current patch.
   assert.equal(patchForSet(999), null);

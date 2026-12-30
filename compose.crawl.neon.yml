@@ -2,17 +2,15 @@
 #
 #   docker compose -f compose.crawl.neon.yml up -d --build
 #   docker compose -f compose.crawl.neon.yml logs -f crawler
-#   docker compose -f compose.crawl.neon.yml restart crawler   # after rotating the key
+#   After key rotation, recreate both services (see docs/crawler-hervatten.md).
 #
 # Same image as compose.crawl.yml, with no local Postgres: the corpus lives in
 # Neon and the deployed Worker reads exactly the rows this loop writes.
 #
 # DATABASE_URL and RIOT_API_KEY are interpolated from the project `.env`
 # (gitignored), so this file carries no credentials and deploys unchanged to any
-# always-on Docker host. `.env` already wins over the environment here — unlike
-# the website build, the crawler is a Node process that reads `.env` itself
-# (worker/load-env.ts); the environment below is passed explicitly so a missing
-# file fails at `up` rather than at the first query.
+# always-on Docker host. Shell variables take precedence over `.env` during
+# Compose interpolation. Required values are checked before container startup.
 #
 # `restart: unless-stopped` is what makes it permanent: the daemon brings the
 # loop back after a crash, and the container starts again with the daemon.
