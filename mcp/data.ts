@@ -6,7 +6,7 @@
  *  - Every answer states the number of games it is based on.
  *  - Numbers are only ever read from the database. No sample means `null`, never 0%.
  *  - Unknown names throw a ToolError with a clear message and examples.
- *  - Measured cards keep the site wording: "19.1 ladder games, 19.1c rules".
+ *  - Measured cards keep the shared wording: "19.2 ladder games, 19.2 rules".
  *  - Augments are empty in the data, so version 1 does not expose them.
  */
 import { sql, type SQL } from "drizzle-orm";
@@ -122,6 +122,9 @@ function formatTimestamp(iso: string | null): string {
 }
 
 function measuredDetail(): string {
+  if (RULES_LABEL === DEFAULT_PATCH) {
+    return `Riot labels all these games ${DEFAULT_PATCH}.`;
+  }
   return `Riot labels all these games ${DEFAULT_PATCH}, so this is not a ${RULES_LABEL}-only slice.`;
 }
 
@@ -188,7 +191,7 @@ async function resolvePatch(requested: unknown): Promise<{ patch: string; availa
   }
 
   if (typeof requested !== "string") {
-    throw new ToolError('patch must be a string such as "19.1".');
+    throw new ToolError(`patch must be a string such as "${DEFAULT_PATCH}".`);
   }
 
   const trimmed = requested.trim();
