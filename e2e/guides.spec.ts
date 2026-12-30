@@ -16,7 +16,7 @@ for (const width of [360, 1440]) {
     for (const [query, level, slug, advice] of questions) {
       test(query, async ({ page }, info) => {
         await page.goto("/guides");
-        await page.getByRole("searchbox").fill(query);
+        await page.getByRole("searchbox", { name: "What do you need to decide?" }).fill(query);
         await page.getByRole("combobox", { name: "Level" }).selectOption({ label: level });
         await expect(page.getByRole("status").filter({ hasText: / of \d+ guides/ })).toHaveText(
           query === "AP or AD" ? /^[12] of / : /^1 of /,
@@ -60,7 +60,7 @@ for (const width of [360, 1440]) {
       const old = archive.locator('a[href="/guides/fast-9-when-to-go"]');
       await expect(old).toContainText("Patch 19.1c");
       await old.click();
-      await expect(page.getByText(/Archive · Patch 19.1c/)).toBeInViewport();
+      await expect(page.getByText(/Archive · Patch 19.1c/).first()).toBeInViewport();
       await expect(page.getByText(/Not current advice/)).toBeVisible();
       await page.screenshot({ path: info.outputPath(`archive-${width}.png`) });
       await page.getByRole("link", { name: /See current lessons/ }).click();
