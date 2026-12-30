@@ -2,7 +2,25 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import config from "../next.config";
 import { comps } from "../src/content/comps";
-import { archivedGuides, getGuide, guides } from "../src/content/guides";
+import { archivedGuides, getGuide, guideEvidence, guides } from "../src/content/guides";
+
+test("actieve lessen scheiden bronnen en voorbeelden van eigen metingen met bordaantal", () => {
+  const expected: Record<string, string[]> = {
+    "item-economy": ["Item recipes"],
+    "opener-ap-or-ad": ["Practice example"],
+    "reroll-or-move-on": ["External shop odds", "Patch fact · Riot", "Measured by TeeFFTee · n=43,240 boards"],
+    "roll-or-level": ["Worked example"],
+    "strongest-board": ["Practice example", "Patch fact · Riot"],
+    "gold-income": ["Worked example"],
+    "positioning-basics": ["Patch fact · Riot"],
+    "reading-a-tier-list": ["External ratings", "Patch fact · Riot"],
+  };
+  for (const guide of guides) {
+    assert.ok(guide.judgement.trim(), guide.slug);
+    assert.equal(guide.measured, undefined, guide.slug);
+    assert.deepEqual(guideEvidence(guide).map(entry => entry.label), expected[guide.slug], guide.slug);
+  }
+});
 
 test("acht historische gidsen blijven bereikbaar buiten actuele aanbevelingen", () => {
   assert.equal(archivedGuides.length, 8);

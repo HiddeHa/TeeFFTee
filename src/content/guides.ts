@@ -11,7 +11,8 @@ function step(id: string, heading: string, text: string): GuideSection {
   return { id, heading, blocks: [{ kind: "paragraph", text }] };
 }
 
-function lesson(guide: Omit<Guide, "setNumber" | "patch" | "updatedAt" | "readingMinutes"> & {
+function lesson(guide: Omit<Guide, "setNumber" | "patch" | "updatedAt" | "readingMinutes" | "measured"> & {
+  evidence: NonNullable<Guide["evidence"]>;
   lesson: NonNullable<Guide["lesson"]>;
   exercise: string;
 }): Guide {
@@ -35,7 +36,7 @@ const baseGuides = [
     stats: { scope: "Set 19 recipes · not a ranking", items: [
       { label: "Morellonomicon", value: "Rod + Belt" }, { label: "Red Buff", value: "Bow + Bow" },
     ] },
-    measured: "These are recipes, not win rates. End boards cannot tell us when an item was made.",
+    evidence: [{ label: "Item recipes", text: "TFT Analytics lists these recipes, not win rates. End boards cannot tell us when an item was made." }],
     judgement: "I spend the Rod when the next fight needs healing reduction more than my future caster needs damage.",
     sections: [
       step("rounds", "Watch one fight", "At 2-1 your tank survives, but three opponents refill their health. Waiting for Gloves costs you another fight without healing reduction. Check which of your units actually hits those targets."),
@@ -58,7 +59,7 @@ const baseGuides = [
     dek: "Use your first upgrade to carry items while you look for a stronger replacement.",
     quickAnswer: ["Match a completed item to a unit you can field now. One Bow or Rod is not a commitment.", "At 3-2, check upgrades and rivals. At 4-2, keep your current carry if the replacement makes you weaker."],
     stats: { scope: "Practice checkpoints, not mandatory level timings", items: [{ label: "Choose a holder", value: "2-1" }, { label: "Scout", value: "3-2" }, { label: "Compare boards", value: "4-2" }] },
-    measured: "These are example shops, not observations of which opening wins more often.",
+    evidence: [{ label: "Practice example", text: "These are example shops, not observations of which opening wins more often." }],
     judgement: "I want both a usable item and a unit that can use it before choosing a route.",
     sections: [
       step("read", "No clear direction", "You have a Bow, a Belt and a two-star tank. Play the tank with your strongest back row. Build defence if the tank melts; keep the Bow until you see another component. Do not sell a pair to buy a speculative carry."),
@@ -82,11 +83,15 @@ const baseGuides = [
     stats: { scope: "Set 19 · 19.1 reference per shop slot, not the chance of a specific champion. Check the live shop for changes.", items: [
       { label: "Two-cost at 6", value: "40%", detail: "30% at 7" }, { label: "Three-cost at 7", value: "40%", detail: "25% at 6" },
     ] },
-    measured: "TFT Analytics dates these odds to 19.1. Copies held by rivals leave fewer in the shared pool. Riot weakened Jax again on December 18; this is not a tier recommendation.",
+    evidence: [
+      { label: "External shop odds", text: "TFT Analytics dates these odds to 19.1. Copies held by rivals leave fewer in the shared pool." },
+      { label: "Patch fact · Riot", text: "Riot weakened Jax again on December 18." },
+      { label: "Measured by TeeFFTee", boards: 43240, text: "19.1 · Master+ · EUW + KR · 15 December. These final boards show neither missed shops nor the effect of the later Jax change." },
+    ],
     judgement: "Copy counts below are examples. Health, nearby upgrades and competition decide how long to keep trying.",
     sections: [
       step("entry", "Stage 2: try Jax without committing", "Field Jax beside Nasus so the tank takes first contact. Keep an upgraded backliner for damage. A Jax pair plus Bloodthirster is a reason to scout at 3-2, not a reason to spend all your gold."),
-      step("evidence", "Why not force Bodyguard Jax?", "On 29 December TFT Academy rated JAXDD A while tft.build rated Bodyguard Jax S. The variants may differ and the latter window includes games before the 18 December nerf. Our 19.1 Master+ sample (EUW + KR, n=43,240 final boards, 15 December) records neither missed shops nor the effect of this change."),
+      step("evidence", "External ratings: why not force Bodyguard Jax?", "On 29 December TFT Academy rated JAXDD A while tft.build rated Bodyguard Jax S. The variants may differ and the latter window includes games before the 18 December nerf."),
       step("shop", "First, check the price", "At 3-2 both players reach level 6. A two-cost search favours staying here. If your main target costs three instead, save for level 7 while stable. A higher chance of the right price still does not guarantee the right name."),
       step("slow", "A: six copies, no rival, winning", "Keep Bloodthirster on Jax. Buy Jax and finish your Nasus pair for a stronger front. Slow roll means spending only surplus gold: with 56 and a 50 reserve, allow two refreshes and one two-cost purchase. Stop earlier if buying a pair uses the budget."),
       step("stop", "End the chase", "Once Jax reaches three stars, stop refreshing for him. Save XP money for an extra defender unless another key upgrade is one copy away. At 4-2 scout again: if still at six with two new rivals and losing heavily, switch to plan B."),
@@ -104,7 +109,7 @@ const baseGuides = [
     dek: "Check what the next level actually puts on your board.",
     quickAnswer: ["If an extra defender can play immediately and protect your carry, buy the level. If the slot would stay empty, look for upgrades instead.", "Stop rolling when your tank survives long enough for your carry to cast again. Do not turn a rescue roll into a three-star chase."],
     stats: { scope: "Example budget, not a spending target", items: [{ label: "Wallet", value: "14 gold" }, { label: "Keep for a three-cost", value: "3 gold" }, { label: "At most", value: "5 refreshes" }] },
-    measured: "A normal refresh costs two gold. With 11 available for refreshes, five cost 10 and six cost 12.",
+    evidence: [{ label: "Worked example", text: "A normal refresh costs two gold. With 11 available for refreshes, five cost 10 and six cost 12." }],
     judgement: "I buy the guaranteed defender over a speculative shop if it solves the loss.",
     sections: [
       step("rule", "Find the cause", "At 4-2 you have lost twice with four enemies alive. Your front collapses before the second spell. Look for defence, not another damage item."),
@@ -127,7 +132,10 @@ const baseGuides = [
     dek: "Watch the first unit to fall and count how many enemies survive.",
     quickAnswer: ["If your front falls before your carry casts again, field the two-star tank over a one-star trait filler.", "At 3-2 take immediate defence if the front still collapses. Take economy if you already win and can name your next purchase."],
     stats: { scope: "Two practice boards, not match statistics", items: [{ label: "Both players", value: "70 HP" }, { label: "Augment choice", value: "3-2" }] },
-    measured: "Riot reduced Annie’s two-star shield from 375 to 350 AP on 18 December. Our end-of-game boards do not show which augment you passed up.",
+    evidence: [
+      { label: "Practice example", text: "Both fights are hypothetical. Our end-of-game boards do not show which augment you passed up." },
+      { label: "Patch fact · Riot", text: "Riot reduced Annie’s two-star shield from 375 to 350 AP on 18 December." },
+    ],
     judgement: "I test whether Annie buys another cast rather than assuming an old tier rating still predicts the fight.",
     sections: [
       step("front", "2-1: test the upgrade", "Put two-star Annie in front of the enemy attackers. Keep the one-star trait unit on your bench. If the carry now casts twice but several enemies survive, give the next damage item to the carry instead of adding another tank."),
@@ -146,7 +154,7 @@ const baseGuides = [
     dek: "Compare one gold of interest with the next fight, not the whole game.",
     quickAnswer: ["Buy the third copy if the upgrade goes straight onto a struggling board. Skip a speculative bench unit if it costs interest.", "Give up a streak when protecting it takes repeated refreshes with no clear upgrade."],
     stats: { scope: "Standard interest only, before other income or modifiers", items: [{ label: "20 gold", value: "+2" }, { label: "18 gold", value: "+1" }] },
-    measured: "Standard interest pays one per full ten gold up to five. This example excludes streaks and combat rewards.",
+    evidence: [{ label: "Worked example", text: "Standard interest pays one per full ten gold up to five. This example excludes streaks and combat rewards." }],
     judgement: "I accept one less interest payment to get a tank upgrade that could prevent a heavy loss.",
     sections: [
       step("income", "Separate income from savings", "Your next payout includes more than interest. Hover the gold indicator and isolate the interest line before comparing purchases."),
@@ -167,7 +175,7 @@ const baseGuides = [
     dek: "Trace the first hit on your carry before swapping the whole board.",
     quickAnswer: ["Put a defender in the approach lane and separate your carry from nearby targets of area damage.", "If the first hit bypasses the tank, scout the attacker’s ability before moving again."],
     stats: { scope: "Aurora jump distance in hexes · Riot 19.2, not attack range", items: [{ label: "Before", value: "10" }, { label: "19.2", value: "4" }] },
-    measured: "Riot reduced Aurora’s jump distance from ten hexes to four. This is not a rule for other champions.",
+    evidence: [{ label: "Patch fact · Riot", text: "Riot reduced Aurora’s jump distance from ten hexes to four. This is not a rule for other champions." }],
     judgement: "I test one move at a time so I can tell whether it changed the first target.",
     sections: [
       step("rows", "Start with the path", "Your ranged carry stands back right. An enemy walks down the open right edge. Move a defender toward that edge and keep the carry behind it."),
@@ -189,7 +197,10 @@ const baseGuides = [
     dek: "Check whether the lists even describe the same team and patch window.",
     quickAnswer: ["Do not force Jax from a letter. Check the units, dates and ranks behind each rating.", "If the sample spans a balance change, use the comp as a candidate, not a prediction. Drop it if your items and shops point elsewhere."],
     stats: { scope: "Editorial snapshots on 29 December 2026 · not our match results", items: [{ label: "tft.build · Bodyguard Jax", value: "S" }, { label: "TFT Academy · JAXDD", value: "A" }] },
-    measured: "The tft.build window covered December 16–29, including games before Riot’s December 18 Jax change. We do not have a comparable post-change sample for both variants.",
+    evidence: [
+      { label: "External ratings", text: "The tft.build window covered December 16–29. We do not have a comparable post-change sample for both variants." },
+      { label: "Patch fact · Riot", text: "Riot weakened Jax on December 18, partway through that window." },
+    ],
     judgement: "I would shortlist both, then check the actual carries and items before treating them as the same plan.",
     sections: [
       step("letter", "Read the label", "A letter is a rating, not your probability of finishing top four. Check whether it comes from editors or match results."),
@@ -208,6 +219,15 @@ const baseGuides = [
 // Comp recommendations and the sitemap use only the active collection.
 export const guides: Guide[] = baseGuides;
 export const archivedGuides = guides191c;
+
+export function guideEvidence(guide: Guide) {
+  return guide.evidence?.map(entry => ({
+    label: entry.label === "Measured by TeeFFTee"
+      ? `${entry.label} · n=${entry.boards.toLocaleString("en-US")} boards`
+      : entry.label,
+    text: entry.text,
+  })) ?? [{ label: "Measured", text: guide.measured }];
+}
 
 export function getGuide(slug: string): Guide | undefined {
   return guides.find((guide) => guide.slug === slug) ?? archivedGuides.find((guide) => guide.slug === slug);

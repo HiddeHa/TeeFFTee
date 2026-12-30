@@ -9,7 +9,7 @@ import {
   GuideRows,
   InlineText,
 } from "@/components/guide-blocks";
-import { archivedGuides, getGuide, guides } from "@/content/guides";
+import { archivedGuides, getGuide, guideEvidence, guides } from "@/content/guides";
 import type { GuideCategory } from "@/content/types";
 import { formatDate } from "@/lib/format";
 import { loadItemCatalogue } from "@/lib/items";
@@ -108,7 +108,7 @@ export default async function GuidePage({ params }: { params: Params }) {
       {/* Quick answer: what to do, in two or three lines, before any detail. */}
       <section className="mt-5 max-w-3xl rounded-xl border border-accent/35 bg-accent/10 p-4">
         <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">
-          <Glyph name="bolt" size={12} /> Quick answer
+          <Glyph name="bolt" size={12} /> Quick answer{!archived && " · Advice"}
         </h2>
         <ul className="mt-2 space-y-1.5">
           {guide.quickAnswer.map((line, lineIndex) => (
@@ -139,21 +139,23 @@ export default async function GuidePage({ params }: { params: Params }) {
         </div>
         <p className="mt-1.5 flex items-start gap-1 text-[10px] leading-snug text-muted">
           <Glyph name="chart" size={10} className="mt-0.5 shrink-0" />
-          <span>{guide.stats.scope}</span>
+          <span>{guide.evidence && <strong>{guide.evidence[0].label} · </strong>}{guide.stats.scope}</span>
         </p>
       </section>
 
       {/* The measured-versus-judgement rule, visible on every guide. */}
       <section className="mt-4 grid max-w-3xl gap-2 sm:grid-cols-2">
-        <div className="card p-3.5">
-          <h2 className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-accent">
-            <Glyph name="chart" size={12} /> Measured
-          </h2>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-fg/80">{guide.measured}</p>
-        </div>
+        {guideEvidence(guide).map(entry => (
+          <div key={entry.label} className="card p-3.5">
+            <h2 className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-accent">
+              <Glyph name="chart" size={12} /> {entry.label}
+            </h2>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-fg/80">{entry.text}</p>
+          </div>
+        ))}
         <div className="card p-3.5">
           <h2 className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
-            <Glyph name="swords" size={12} /> Judgement
+            <Glyph name="swords" size={12} /> {archived ? "Judgement" : "Advice"}
           </h2>
           <p className="mt-1.5 text-[13px] leading-relaxed text-fg/80">{guide.judgement}</p>
         </div>
