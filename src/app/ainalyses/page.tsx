@@ -412,7 +412,9 @@ export default async function AInalysesPage({
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
-                            <Name value={item.name} id={item.id} />
+                            <Link href={`/set-19/items/${encodeURIComponent(item.id)}`} prefetch={false} className="text-accent hover:underline">
+                              <Name value={item.name} id={item.id} />
+                            </Link>
                             <span className="text-[10px] text-muted">
                               {item.kind ?? "kind unknown"}
                             </span>
