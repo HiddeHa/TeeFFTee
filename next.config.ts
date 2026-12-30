@@ -8,7 +8,7 @@ import type { NextConfig } from "next";
 const turbopackRoot = (() => {
   try {
     const here = path.dirname(fileURLToPath(import.meta.url));
-    const m = /^gitdir:s*(.+)$/m.exec(fs.readFileSync(path.join(here, ".git"), "utf8"));
+    const m = /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(path.join(here, ".git"), "utf8"));
     if (!m) return undefined;
     const rel = m[1]?.trim();
     if (!rel) return undefined;
