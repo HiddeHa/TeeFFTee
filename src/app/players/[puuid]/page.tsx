@@ -167,10 +167,10 @@ export default async function PlayerPage({ params, searchParams }: {
   const region = filters.region ?? (page.kind === "ok" ? page.player.region : undefined);
   const backLink = (
     <Link
-      href={{ pathname: "/leaderboards", query: { region, page: filters.page, q: filters.q } }}
+      href={{ pathname: "/players", query: { region, page: filters.page, q: filters.q } }}
       className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline"
     >
-      ← Back to leaderboards
+      ← Back to Players
     </Link>
   );
 

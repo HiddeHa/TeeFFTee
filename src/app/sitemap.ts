@@ -24,9 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/esports",
     "/guides",
     "/mcp",
-    // Not /players: that path is a redirect to the board, and a sitemap entry
-    // that 307s tells a crawler nothing about the page that actually exists.
-    "/leaderboards",
+    "/players",
     "/tier-lists",
     "/set-19",
     "/set-19/units",

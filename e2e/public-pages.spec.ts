@@ -159,7 +159,7 @@ for (const path of ["/meta/this-comp-does-not-exist", "/patch/0.0", "/this-route
  */
 
 test("the leaderboard search carries a full Riot ID through the URL", async ({ page }) => {
-  await page.goto("/leaderboards");
+  await page.goto("/players");
 
   const search = page.getByRole("search");
   await search.getByRole("searchbox", { name: "Search players" }).fill("MKOI Safo20#BAD");
