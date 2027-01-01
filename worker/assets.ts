@@ -393,6 +393,25 @@ export function buildCatalogue(
     });
   }
 
+  // The set's item list uses one id family (DA_* on Set 19), while match
+  // payloads and comp boards also carry the global TFT_Item_* ids for the same
+  // items. Keep those payload rows too, otherwise crawled items and comp boards
+  // render their raw TFT_Item_* ids instead of names. Ids are global, so this
+  // is still the set's catalogue, not a second one.
+  for (const item of payload.items ?? []) {
+    if (!item?.apiName || !item.name) continue;
+    if (!/^(TFT_Item_|TFT_Emblem_)/.test(item.apiName)) continue;
+    if (seenItems.has(item.apiName)) continue;
+    seenItems.add(item.apiName);
+    itemRows.push({
+      item_id: item.apiName,
+      set_number: setNumber,
+      name: item.name,
+      kind: itemKind(item),
+      image_url: imageUrl(item.icon),
+    });
+  }
+
   /* --- augments ----------------------------------------------------------- */
   const resolvedAugments: CdragonItem[] = [];
   const seenAugments = new Set<string>();

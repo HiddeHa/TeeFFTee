@@ -85,6 +85,11 @@ export async function loadItemCatalogue(setNumber: number): Promise<ItemIndex | 
       .from(items)
       .orderBy(items.setNumber);
 
+    // An empty table is "the catalogue load has not run", not an outage: fall
+    // back to the committed snapshot, exactly like units.ts does, so boards
+    // never print raw item ids while the table is waiting for a load.
+    if (rows.length === 0) return snapshotIndex(setNumber);
+
     const index: ItemIndex = new Map();
     for (const row of rows) {
       index.set(row.itemId, { name: row.name, kind: row.kind, imageUrl: row.imageUrl });

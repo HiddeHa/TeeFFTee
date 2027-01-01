@@ -25,6 +25,12 @@ services:
     image: teefftee-crawler:latest
     restart: unless-stopped
     stop_grace_period: 45s
+    # Fixed-time scheduler (6 cycles a day by default) instead of the continuous
+    # loop, to stay inside the hosted Postgres monthly operation budget.
+    command:
+      - sh
+      - -c
+      - npx drizzle-kit migrate && exec node --import tsx worker/schedule.ts
     environment:
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL (production Neon) in .env}
       # Development keys expire every 24 hours; a production key is what this is for.
@@ -39,7 +45,11 @@ services:
       # Matches per cycle. On a development key each one is ~1.8 s, so 500 is ~15
       # minutes of fetching; 1,000 made every cycle 40 minutes long, and the
       # aggregate below could only run once per cycle.
-      CRAWL_FETCH_LIMIT: ${CRAWL_FETCH_LIMIT:-500}
+      # 300 matches per cycle drains the discovered backlog in days while the
+      # Riot rate limiter stays at its normal 65% budget. Watch the hosted
+      # Postgres operation budget: this is well above the old 60-match free-plan
+      # estimate, so lower it again if the database plan needs that headroom.
+      CRAWL_FETCH_LIMIT: ${CRAWL_FETCH_LIMIT:-300}
       # No nap between cycles. The rate limiter is the throttle, and sleeping on
       # top of it is quota that never becomes matches: 500 matches plus ~5 min of
       # discovery is a ~20 minute cycle at the same fetch duty cycle as the old
@@ -54,6 +64,8 @@ services:
       # every cycle so the corpus stays inside the 1 GB Neon limit. The derived
       # stats tables are kept and rebuilt from the retained window.
       CRAWL_RETENTION_HOURS: ${CRAWL_RETENTION_HOURS:-8}
+      # Fixed UTC cycle times: 6 cycles a day, about 42 a week.
+      CRAWL_SCHEDULE_TIMES_UTC: ${CRAWL_SCHEDULE_TIMES_UTC:-00:00,04:00,08:00,12:00,16:00,20:00}
       # Dates are compared against local midnight upstream (check:content), so the
       # worker runs in the same zone the CI gate does.
       TZ: UTC
@@ -64,9 +76,9 @@ services:
         max-file: "5"
 
   # Leaderboard snapshot job: separate process so a ladder refresh never
-  # changes or blocks the match crawler's loop settings. Rebuilds every
-  # LADDER_INTERVAL_MINUTES (45 by default) and resolves Riot IDs incrementally
-  # into riot_accounts, reusing names already cached there.
+  # changes or blocks the match crawler's loop settings. Runs once a day so the
+  # ladder does not multiply the write load; resolves a small batch of Riot IDs
+  # per run, reusing names already cached in riot_accounts.
   ladder:
     build:
       context: .
@@ -84,8 +96,8 @@ services:
       RIOT_KEY_TYPE: ${RIOT_KEY_TYPE:-production}
       RIOT_REGIONS: ${RIOT_REGIONS:-EUW,KR}
       LADDER_TOP_N: ${LADDER_TOP_N:-1000}
-      LADDER_INTERVAL_MINUTES: ${LADDER_INTERVAL_MINUTES:-45}
-      LADDER_NAMES_PER_RUN: ${LADDER_NAMES_PER_RUN:-250}
+      LADDER_INTERVAL_MINUTES: ${LADDER_INTERVAL_MINUTES:-1440}
+      LADDER_NAMES_PER_RUN: ${LADDER_NAMES_PER_RUN:-100}
       LADDER_BUDGET_PERCENT: ${LADDER_BUDGET_PERCENT:-25}
       LEADERBOARD_PINNED_RIOT_ID: ${LEADERBOARD_PINNED_RIOT_ID:-}
       TZ: UTC
