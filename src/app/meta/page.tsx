@@ -336,8 +336,6 @@ function BandSection({
   );
 }
 
-const PAGE_SIZE = 6;
-
 export default async function CompsPage({ searchParams }: { searchParams: MetaQuery }) {
   const comps = (await listComps()).sort((a, b) =>
     TIER_ORDER.indexOf(compTier(a)) - TIER_ORDER.indexOf(compTier(b)) || compareComps(a, b)
@@ -345,12 +343,7 @@ export default async function CompsPage({ searchParams }: { searchParams: MetaQu
   const readDate = formatDate(metaRead.asOf);
   const ranks = new Map(comps.map((comp, index) => [comp.slug, index + 1]));
   const query = await searchParams;
-  const { comps: filtered, controls, current } = filterComps(comps, query, "board");
-  const pages = Math.ceil(filtered.length / PAGE_SIZE);
-  const requested = typeof query.page === "string" ? Number(query.page) : 1;
-  const page = Number.isInteger(requested) && requested > 0 && requested <= pages ? requested : 1;
-  const start = (page - 1) * PAGE_SIZE;
-  const visible = filtered.slice(start, start + PAGE_SIZE);
+  const { comps: filtered, controls } = filterComps(comps, query, "board");
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -389,43 +382,24 @@ export default async function CompsPage({ searchParams }: { searchParams: MetaQu
         </p>
       </header>
 
-      <p className="mb-3 flex flex-wrap justify-between gap-2 text-xs text-muted">
-        <span>Tiers use the top-4 confidence floor. No sample? The tier is editorial.</span>
-        <Link href={`/patch/${site.currentPatch}`} className="font-semibold text-accent hover:underline">Patch {site.currentPatch} notes →</Link>
-      </p>
+      <div className="sticky top-[168px] z-20 -mx-4 mb-3 border-y border-line bg-ink/95 px-4 py-1.5 backdrop-blur sm:-mx-6 sm:px-6 md:top-[121px]">
+        <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs text-muted">
+          <span role="status" className="font-semibold text-fg">
+            {filtered.length} comps, patch {META_STATS_PATCH}
+          </span>
+          <span className="flex flex-wrap items-center gap-x-3">
+            <span className="hidden sm:inline">Tiers use the top-4 confidence floor. No sample? The tier is editorial.</span>
+            <Link href={`/patch/${site.currentPatch}`} className="font-semibold text-accent hover:underline">Patch {site.currentPatch} notes →</Link>
+          </span>
+        </p>
+      </div>
       {controls}
 
       {TIER_ORDER.map((tier) => {
-        const entries = visible.filter((comp) => compTier(comp) === tier);
+        const entries = filtered.filter((comp) => compTier(comp) === tier);
         if (entries.length === 0) return null;
-                return <BandSection key={tier} tier={tier} comps={entries} ranks={ranks} />;
+        return <BandSection key={tier} tier={tier} comps={entries} ranks={ranks} />;
       })}
-
-      {pages > 1 ? (
-        <nav aria-label="Comp pages" className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          <span className="text-xs text-muted">Showing {start + 1}–{start + visible.length} of {filtered.length}</span>
-          {Array.from({ length: pages }, (_, index) => {
-            const number = index + 1;
-            const params = new URLSearchParams();
-            if (current.tier) params.set("tier", current.tier);
-            if (current.style) params.set("style", current.style);
-            if (number > 1) params.set("page", String(number));
-            return (
-              <Link
-                key={number}
-                href={params.size ? `/meta?${params}` : "/meta"}
-                prefetch={false}
-                aria-label={`Page ${number}`}
-                aria-current={page === number ? "page" : undefined}
-                data-active={page === number}
-                className="chip min-h-11 min-w-11 justify-center"
-              >
-                {number}
-              </Link>
-            );
-          })}
-        </nav>
-      ) : null}
       <details className="group mt-4 rounded-xl border border-line bg-surface px-3 py-2.5">
         <summary className="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted marker:content-none hover:text-fg">
           <Glyph name="info" size={12} /> Method &amp; sources
