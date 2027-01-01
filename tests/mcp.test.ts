@@ -201,12 +201,14 @@ test("list_comps returns measured comps with games, rates and wording", { skip: 
   assert.match(text, /games/i);
   assert.match(text, /19\.2 ladder games, 19\.2 rules/);
 
-  // A higher minimum filters the list; default matches minGames 20.
-  const bigger = await rpcTool("list_comps", { minGames: 200 });
+  // A higher minimum filters the list; default matches minGames 20. The live
+  // 60-match corpus has comps above 40 games, but none at 200 yet.
+  const bigger = await rpcTool("list_comps", { minGames: 40 });
   const biggerData = structured(bigger);
   assert.ok((biggerData.comps as Record<string, any>[]).length > 0);
+  assert.ok((biggerData.comps as Record<string, any>[]).length < (data.comps as any[]).length);
   for (const comp of biggerData.comps as Record<string, any>[]) {
-    assert.ok(comp.games >= 200);
+    assert.ok(comp.games >= 40);
   }
   const defaults = structured(await rpcTool("list_comps", {}));
   assert.equal(defaults.minGames, 20);
