@@ -24,11 +24,11 @@ export function FilterRow({
   current: Record<string, string | undefined>;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+    <div role="group" aria-label={label} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
         {label}
       </span>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1">
         {options.map((option) => {
           const query = new URLSearchParams();
           for (const [key, value] of Object.entries(current)) {
@@ -44,7 +44,7 @@ export function FilterRow({
               href={qs ? `${basePath}?${qs}` : basePath}
               scroll={false}
               aria-current={option.value === activeValue ? "true" : undefined}
-              className="chip min-h-11 min-w-11 justify-center"
+              className="chip min-h-7 justify-center px-2 py-0.5 text-[11px]"
               data-active={option.value === activeValue}
             >
               {option.label}

@@ -1,12 +1,12 @@
 import Link from "next/link";
 
-import { CompViewTabs, type CompView } from "@/components/comp-view-tabs";
 import { FilterRow } from "@/components/filter-row";
 import { guides } from "@/content/guides";
 import { metaBriefs } from "@/content/meta-read-set-19";
 import { site } from "@/content/site";
 import type { Tier } from "@/content/types";
 import { TIER_ORDER, type CompListItem } from "@/lib/data";
+import { tierComps, type TierInfo } from "@/lib/tiering";
 
 export type MetaQuery = Promise<Record<string, string | string[] | undefined>>;
 
@@ -34,22 +34,24 @@ export function editorialSourceLabel(comp: CompListItem): string {
   return audit ? `${site.currentPatch} review (${audit.evidence})` : `${comp.patch} read`;
 }
 
-export function TierSources({ comp }: { comp: CompListItem }) {
+export function TierSources({ comp, info }: { comp: CompListItem; info: TierInfo }) {
+  const mark =
+    info.status === "provisional"
+      ? " · provisional"
+      : info.status === "low-sample"
+        ? " · low sample"
+        : "";
   return (
     <span className="block whitespace-normal text-xs font-medium text-accent">
-      {comp.visibleStats ? `Sample ${compTier(comp)} · ` : null}
-      Editorial {editorialTier(comp)} · {editorialSourceLabel(comp)}
+      {info.status === "low-sample" ? `Low sample · C` : `Sample ${info.tier}${mark}`} · Editorial{" "}
+      {editorialTier(comp)} · {editorialSourceLabel(comp)}
     </span>
   );
 }
 
-export function compTier(comp: CompListItem): Tier {
-  const stats = comp.visibleStats;
-  if (!stats) return editorialTier(comp);
-  if (stats.top4CiLow >= 0.55) return "S";
-  if (stats.top4CiLow >= 0.5) return "A";
-  if (stats.top4CiLow >= 0.43) return "B";
-  return "C";
+/** Displayed tier for one comp from the cohort map produced by tierComps(). */
+export function compTier(comp: CompListItem, tiers: ReadonlyMap<string, TierInfo>): Tier {
+  return tiers.get(comp.slug)?.tier ?? "C";
 }
 
 export function compareComps(a: CompListItem, b: CompListItem) {
@@ -58,44 +60,83 @@ export function compareComps(a: CompListItem, b: CompListItem) {
     a.name.localeCompare(b.name);
 }
 
-export function CompGuide({ comp }: { comp: CompListItem }) {
+export function CompGuide({ comp, compact = false }: { comp: CompListItem; compact?: boolean }) {
   const guide = guides.find((entry) => entry.compSlugs.includes(comp.slug));
   if (!guide) return null;
   return (
-    <Link href={`/guides/${guide.slug}`} aria-label={`Guide for ${comp.name}: ${guide.title}`}
-      className="inline-flex min-h-10 items-center text-xs font-semibold text-accent hover:underline">
+    <Link
+      href={`/guides/${guide.slug}`}
+      aria-label={`Guide for ${comp.name}: ${guide.title}`}
+      className={
+        compact
+          ? "inline-flex h-6 shrink-0 items-center text-[10px] font-semibold text-accent hover:underline"
+          : "inline-flex min-h-10 items-center text-xs font-semibold text-accent hover:underline"
+      }
+    >
       Guide →
     </Link>
   );
 }
 
-export function filterComps(all: CompListItem[], query: Awaited<MetaQuery>, view: CompView) {
+export function filterComps(all: CompListItem[], query: Awaited<MetaQuery>, view: "board" | "stats") {
   const basePath = view === "board" ? "/meta" : "/meta/stats";
   const styles = [...new Set(all.map((comp) => comp.playstyle))].sort();
   const tier = TIER_ORDER.find((value) => value === query.tier) ?? "";
   const style = styles.find((value) => value === query.style) ?? "";
+  const tiers = tierComps(all);
   const styled = all.filter((comp) => !style || comp.playstyle === style);
-  const comps = styled.filter((comp) => !tier || compTier(comp) === tier || editorialTier(comp) === tier);
-  const counts = TIER_ORDER.map((value) => `${value} ${styled.filter((comp) => editorialTier(comp) === value).length}`);
+  const comps = styled.filter((comp) => !tier || compTier(comp, tiers) === tier);
+  const counts = TIER_ORDER.map(
+    (value) => styled.filter((comp) => compTier(comp, tiers) === value).length,
+  );
+  const tierCounts = {
+    S: counts[0] ?? 0,
+    A: counts[1] ?? 0,
+    B: counts[2] ?? 0,
+    C: counts[3] ?? 0,
+  };
   const current = { tier, style };
-  const options = (values: string[]) => [
+  const tierOptions = [
+    { value: "", label: `All ${styled.length}` },
+    ...TIER_ORDER.map((value, index) => ({ value, label: `${value} ${counts[index]}` })),
+  ];
+  const styleOptions = [
     { value: "", label: "All" },
-    ...values.map((value) => ({ value, label: value })),
+    ...styles.map((value) => ({ value, label: value })),
   ];
   const controls = (
-    <>
-      <CompViewTabs active={view} tier={tier} style={style} />
-      <div className="mt-3 space-y-2 rounded-xl border border-line bg-surface p-3">
-        <p className="text-sm font-semibold text-accent">Editorial · {counts.join(" · ")}</p>
-        <p className="text-xs text-muted">Tier matches either source. Sample tiers keep their own bands. 19.2 review: tft.build / EmblemComp, 29 Dec 2026.</p>
-        <FilterRow label="Tier" paramName="tier" options={options(TIER_ORDER)} activeValue={tier} basePath={basePath} current={current} />
-        <FilterRow label="Style" paramName="style" options={options(styles)} activeValue={style} basePath={basePath} current={current} />
-        <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-muted">
-          <span role="status">{comps.length ? `${comps.length} of ${all.length} comps` : all.length ? "No comps match these filters." : "No comps published yet."}</span>
-          {tier || style ? <Link href={basePath} scroll={false} className="inline-flex min-h-11 items-center font-semibold text-accent">Clear filters</Link> : null}
-        </div>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line/70 py-1.5 text-xs">
+      <FilterRow
+        label="Tier"
+        paramName="tier"
+        options={tierOptions}
+        activeValue={tier}
+        basePath={basePath}
+        current={current}
+      />
+      <FilterRow
+        label="Style"
+        paramName="style"
+        options={styleOptions}
+        activeValue={style}
+        basePath={basePath}
+        current={current}
+      />
+      <div className="ml-auto flex items-center gap-2 text-[11px] text-muted">
+        <span role="status">
+          {comps.length
+            ? `${comps.length} of ${all.length}`
+            : all.length
+              ? "No comps match these filters."
+              : "No comps published yet."}
+        </span>
+        {tier || style ? (
+          <Link href={basePath} scroll={false} className="font-semibold text-accent hover:underline">
+            Clear filters
+          </Link>
+        ) : null}
       </div>
-    </>
+    </div>
   );
-  return { comps, controls, current };
+  return { comps, controls, current, tiers, counts: tierCounts };
 }

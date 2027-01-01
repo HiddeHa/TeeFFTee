@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { CompStatsTable } from "@/components/comp-stats-table";
+import { CompViewTabs } from "@/components/comp-view-tabs";
 import { filterComps, type MetaQuery } from "@/components/comp-filters";
 import { DataAsOf } from "@/components/data-as-of";
 import { DataNote } from "@/components/data-note";
@@ -115,7 +116,7 @@ function DataHealthBlock({ health }: { health: DataHealth | null }) {
 export default async function CompStatsPage({ searchParams }: { searchParams: MetaQuery }) {
   const query = await searchParams;
   const comps = await listComps();
-  const { comps: filtered, controls } = filterComps(comps, query, "stats");
+  const { comps: filtered, controls, current } = filterComps(comps, query, "stats");
   // Trait ids become names here; an id the catalogue cannot resolve keeps its raw
   // form and says so, exactly as it does on a comp page.
   const traits = await loadTraitCatalogue(site.setNumber);
@@ -133,6 +134,9 @@ export default async function CompStatsPage({ searchParams }: { searchParams: Me
             Set {site.setNumber} · patch {META_STATS_PATCH}
           </p>
           <DataAsOf comps={comps} />
+          <div className="ml-auto">
+            <CompViewTabs active="stats" tier={current.tier} style={current.style} />
+          </div>
         </div>
         <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">Stats</h1>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">

@@ -19,21 +19,18 @@ export function CompViewTabs({ active, tier, style }: { active: CompView; tier: 
   if (tier) query.set("tier", tier);
   if (style) query.set("style", style);
   return (
-    <nav aria-label="View" className="flex items-center gap-1 border-b border-line">
+    <nav aria-label="View" className="flex items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5">
       {VIEWS.map((tab) => (
         <Link
           key={tab.key}
           href={query.size ? `${tab.href}?${query}` : tab.href}
           aria-current={active === tab.key ? "page" : undefined}
           className={classNames(
-            "relative px-3 py-2.5 text-sm font-semibold transition-colors",
-            active === tab.key ? "text-fg" : "text-muted hover:text-fg",
+            "rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
+            active === tab.key ? "bg-accent text-[#1a1204]" : "text-muted hover:text-fg",
           )}
         >
           {tab.label}
-          {active === tab.key ? (
-            <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-accent" />
-          ) : null}
         </Link>
       ))}
     </nav>

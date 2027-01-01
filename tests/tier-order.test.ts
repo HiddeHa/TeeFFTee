@@ -3,6 +3,7 @@ import test from "node:test";
 
 import type { CompStats, Tier } from "../src/content/types";
 import { sortByTierThenConfidence, TIER_ORDER, type CompListItem } from "../src/lib/data";
+import { sortByDisplayedTier, type TierInfo } from "../src/lib/tiering";
 
 /**
  * The tier list's ordering. Editorially it is tier first, then the Wilson lower
@@ -57,4 +58,20 @@ test("equal confidence breaks on name, so the order is stable", () => {
   ].sort(sortByTierThenConfidence);
 
   assert.deepEqual(names(sorted), ["Alpha", "Zeta"]);
+});
+
+test("displayed tier ordering puts bands first, then confidence inside a band", () => {
+  const comps = [
+    { slug: "a1", name: "A-one", tier: "C", visibleStats: { top4CiLow: 0.45, avgPlace: 4.1 } },
+    { slug: "s2", name: "S-two", tier: "C", visibleStats: { top4CiLow: 0.48, avgPlace: 4.0 } },
+    { slug: "s1", name: "S-one", tier: "C", visibleStats: { top4CiLow: 0.49, avgPlace: 4.2 } },
+    { slug: "low", name: "Low", tier: "S", visibleStats: null },
+  ] as unknown as CompListItem[];
+  const tiers = new Map<string, TierInfo>([
+    ["s1", { tier: "S", status: "ranked", score: 0.49, games: 30, rank: 1 }],
+    ["s2", { tier: "S", status: "ranked", score: 0.48, games: 30, rank: 2 }],
+    ["a1", { tier: "A", status: "ranked", score: 0.45, games: 30, rank: 3 }],
+    ["low", { tier: "C", status: "low-sample", score: null, games: 0, rank: null }],
+  ]);
+  assert.deepEqual(names(sortByDisplayedTier(comps, tiers)), ["S-one", "S-two", "A-one", "Low"]);
 });

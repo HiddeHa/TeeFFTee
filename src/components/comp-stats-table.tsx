@@ -1,9 +1,9 @@
 import Link from "next/link";
 
-import { TIER_ORDER } from "@/lib/data";
-import { CompGuide, TierSources, compareComps, compTier } from "@/components/comp-filters";
+import { CompGuide, TierSources } from "@/components/comp-filters";
 import type { Tier } from "@/content/types";
 import type { CompListItem } from "@/lib/data";
+import { sortByDisplayedTier, tierComps } from "@/lib/tiering";
 import { classNames, formatDate, formatGames, formatPercent, formatPlace } from "@/lib/format";
 import type { TraitIndex } from "@/lib/traits";
 
@@ -93,14 +93,14 @@ export function CompStatsTable({
     );
   }
 
-  const ordered = [...comps].sort((a, b) => {
-    return TIER_ORDER.indexOf(compTier(a)) - TIER_ORDER.indexOf(compTier(b)) || compareComps(a, b);
-  });
+  const tiers = tierComps(comps);
+  const ordered = sortByDisplayedTier(comps, tiers);
 
   return (
     <section className="mt-6 overflow-hidden rounded-xl border border-line bg-surface">
       <p className="border-b border-line px-3 py-2 text-[11px] leading-relaxed text-muted">
-        Tiers use the top-4 confidence floor or an editorial rating without a sample.
+        Tiers use the same measured rule as /meta: minimum 10 games, 10–19 provisional,
+        under 10 low sample in C, qualified comps split into relative S/A/B bands.
         A dash means unavailable, not zero. Consensus comes from published tier lists.
       </p>
 
@@ -147,7 +147,8 @@ export function CompStatsTable({
 
           <tbody>
             {ordered.map((comp) => {
-              const tier = compTier(comp);
+              const info = tiers.get(comp.slug)!;
+              const tier = info.tier;
               const stats = comp.visibleStats;
               const board = comp.visibleBoard;
               const costs = board
@@ -179,7 +180,7 @@ export function CompStatsTable({
                           "w-3.5 text-center text-xs font-black leading-none",
                           TIER_TEXT[tier],
                         )}
-                        title={`${stats ? "Sample" : "Editorial"} tier ${tier}`}
+                        title={`${info.status === "low-sample" ? "Low sample" : info.status === "provisional" ? "Provisional" : "Sample"} tier ${tier}`}
                       >
                         {tier}
                       </span>
@@ -196,7 +197,7 @@ export function CompStatsTable({
                     <span className="mt-1 block text-muted">
                       {stats ? comp.statsSource === "crawl" ? "Master+ crawl" : "Editorial snapshot" : "Editorial · no sample"}
                     </span>
-                    <TierSources comp={comp} />
+                    <TierSources comp={comp} info={info} />
                     <CompGuide comp={comp} />
                   </th>
 
