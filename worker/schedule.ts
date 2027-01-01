@@ -125,7 +125,10 @@ async function main(): Promise<void> {
     yielded += 1;
     const day = slot.toISOString().slice(0, 10);
     const cycleStartedAt = Date.now();
-    log.info("cycle start", {
+    // "cycle starting" is the wording the AgentOffice crawl feed parses; keep it
+    // exact and add the counts so both the raw log and the office feed show real
+    // cycles.
+    log.info("cycle starting", {
       cycle: yielded,
       slot: slot.toISOString(),
       fetchLimit: config.fetchLimitPerCycle,
