@@ -20,6 +20,8 @@ import { rowsOf } from "./db-rows";
  */
 
 export const DATA_STALE_MINUTES = 120;
+/** Above this share of unclassified boards, the meta pages show a degraded banner. */
+export const UNCLASSIFIED_WARN_SHARE = 0.15;
 
 // Discovery looks at game time, not fetch time or aggregation time (worker/config.ts).
 const configuredHours = Number(process.env.CRAWL_DISCOVERY_WINDOW_HOURS);
@@ -69,6 +71,39 @@ export function isStaleAge(
   threshold = DATA_STALE_MINUTES,
 ): boolean {
   return minutes !== null && minutes > threshold;
+}
+
+/**
+ * Why the data should be shown as degraded, for the banner on the meta pages.
+ * Driven by aggregate age and the unclassified rate. Empty list = not degraded.
+ */
+export function degradedDataReasons(
+  health: DataHealth | null,
+  now: Date = new Date(),
+): string[] {
+  if (health === null) return ["data health unavailable"];
+  const reasons: string[] = [];
+  if (!health.matches || !health.boards) {
+    reasons.push("no Master+ sample yet");
+    return reasons;
+  }
+  if (!health.aggregation) {
+    reasons.push("no aggregate yet");
+    return reasons;
+  }
+  const age = aggregationAgeMinutes(health.aggregation.at, now);
+  if (age === null || age > DATA_STALE_MINUTES) {
+    reasons.push(
+      age === null
+        ? `aggregate time unknown (limit ${DATA_STALE_MINUTES}m)`
+        : `stats are ${age}m old (limit ${DATA_STALE_MINUTES}m)`,
+    );
+  }
+  if (health.aggregation.share > UNCLASSIFIED_WARN_SHARE) {
+    const percent = Math.round(health.aggregation.share * 100);
+    reasons.push(`${percent}% of boards are unclassified`);
+  }
+  return reasons;
 }
 
 /**

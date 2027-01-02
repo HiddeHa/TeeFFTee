@@ -109,6 +109,8 @@ export const RIOT_DISCLAIMER = `${site.name} isn't endorsed by Riot Games and do
 export const METHODOLOGY = {
   sample:
     "Every number is computed from full 8-player matches crawled from the EUW and KR ranked ladders, seeded from Master, Grandmaster and Challenger entries.",
+  schedule:
+    "The crawler runs 6 cycles a day at 00:00, 04:00, 08:00, 12:00, 16:00 and 20:00 UTC and fetches up to 300 matches per cycle. A cycle that is missed shows up as older data on the stats page and in the health check.",
   bucket:
     "Rank buckets describe which ladders were crawled, not each player's rank at the time of the match — Riot does not expose historical rank per match. Treat “Master+” as “high-elo ladder sample”.",
   assignment:

@@ -20,7 +20,7 @@ import { syncComps } from "./sync-comps";
  *
  * Hosted Postgres (Prisma) has a monthly operation budget, so the crawler runs
  * at a few fixed UTC times a day (default 00:00, 04:00, 08:00, 12:00, 16:00,
- * 20:00 — six cycles, about 42 a week, 360 matches a day at 60 per cycle).
+ * 20:00 — six cycles, about 42 a week, up to 1,800 matches a day at 300 per cycle).
  * Each cycle is the same work the `run` loop did:
  * discover, fetch, bootstrap, prune, aggregate and refresh patterns. The ladder
  * tables are seeded once a day (first cycle, and whenever the UTC date changes).

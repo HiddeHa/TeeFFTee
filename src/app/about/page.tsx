@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 
 const METHOD_SECTIONS = [
   { title: "Where the sample comes from", body: METHODOLOGY.sample },
+  { title: "How often the data updates", body: METHODOLOGY.schedule },
   { title: "What “Master+” actually means", body: METHODOLOGY.bucket },
   { title: "How a board becomes a comp", body: METHODOLOGY.assignment },
   { title: "Why the ranking is not just win rate", body: METHODOLOGY.confidence },

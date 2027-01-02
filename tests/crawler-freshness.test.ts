@@ -24,6 +24,22 @@ test("claimBatch takes the newest queued match ids first", () => {
   assert.equal((orderBy[1] ?? "").toUpperCase(), "DESC");
 });
 
+test("claimBatch ignores pending rows older than the queue age limit", () => {
+  const source = workerFile("queue.ts");
+  const claim = source.slice(source.indexOf("export async function claimBatch"));
+  assert.match(claim, /enqueued_at\s*>=\s*now\(\)\s*-\s*make_interval\(hours =>/);
+  const config = workerFile("config.ts");
+  assert.match(config, /queueMaxAgeHours:\s*Math\.max\(1,\s*intEnv\("CRAWL_QUEUE_MAX_AGE_HOURS",\s*48\)\)/);
+});
+
+test("the hosted crawler schedule is 6 cycles x 300 matches", () => {
+  const compose = readFileSync(path.join(process.cwd(), "compose.crawl.neon.yml"), "utf8");
+  assert.match(compose, /CRAWL_FETCH_LIMIT:\s*\$\{CRAWL_FETCH_LIMIT:-300\}/);
+  assert.match(compose, /CRAWL_SCHEDULE_TIMES_UTC:\s*\$\{CRAWL_SCHEDULE_TIMES_UTC:-00:00,04:00,08:00,12:00,16:00,20:00\}/);
+  const config = workerFile("config.ts");
+  assert.match(config, /fetchLimitPerCycle:\s*intEnv\("CRAWL_FETCH_LIMIT",\s*300\)/);
+});
+
 test("first-time discovery looks back 24 hours by default", () => {
   const source = workerFile("config.ts");
   const match = /discoveryWindowHours:\s*intEnv\(\s*"CRAWL_DISCOVERY_WINDOW_HOURS"\s*,\s*(\d+)\s*\)/.exec(source);

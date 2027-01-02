@@ -5,6 +5,7 @@ import { AssetImage } from "@/components/asset-image";
 import { CompGuide, editorialTier, filterComps, type MetaQuery } from "@/components/comp-filters";
 import { CompViewTabs } from "@/components/comp-view-tabs";
 import { DataAsOf } from "@/components/data-as-of";
+import { DegradedDataBanner } from "@/components/degraded-data-banner";
 import { Glyph, Tag } from "@/components/glyph";
 import { ItemIcon } from "@/components/item-icon";
 import { metaBriefs, metaRead } from "@/content/meta-read-set-19";
@@ -12,6 +13,7 @@ import { site } from "@/content/site";
 import type { BoardUnit, Tier } from "@/content/types";
 import { COST_BORDER } from "@/lib/costs";
 import { META_STATS_PATCH, TIER_ORDER, listComps, type CompListItem } from "@/lib/data";
+import { loadDataHealth } from "@/lib/data-health";
 import { sortByDisplayedTier, tierComps, tierLabel, type TierInfo } from "@/lib/tiering";
 import { classNames, formatDate, formatGames, formatPercent, formatPlace } from "@/lib/format";
 
@@ -243,6 +245,7 @@ export default async function CompsPage({ searchParams }: { searchParams: MetaQu
   const readDate = formatDate(metaRead.asOf);
   const ranks = new Map(comps.map((comp, index) => [comp.slug, index + 1]));
   const { comps: filtered, controls, current } = filterComps(comps, query, "board");
+  const health = await loadDataHealth(site.setNumber, META_STATS_PATCH);
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -258,6 +261,10 @@ export default async function CompsPage({ searchParams }: { searchParams: MetaQu
           <CompViewTabs active="board" tier={current.tier} style={current.style} />
         </div>
       </header>
+
+      <div className="mt-3">
+        <DegradedDataBanner health={health} />
+      </div>
 
       {controls}
 

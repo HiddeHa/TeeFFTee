@@ -3,9 +3,12 @@ import test from "node:test";
 
 import {
   DATA_STALE_MINUTES,
+  UNCLASSIFIED_WARN_SHARE,
   aggregationAgeMinutes,
+  degradedDataReasons,
   isStaleAge,
   unclassifiedShare,
+  type DataHealth,
 } from "../src/lib/data-health";
 
 test("the unclassified share is the remainder after classified boards", () => {
@@ -29,4 +32,27 @@ test("a snapshot is stale only past the aggregation interval", () => {
   assert.equal(isStaleAge(120), false);
   assert.equal(isStaleAge(121), true);
   assert.equal(isStaleAge(null), false);
+});
+
+test("degraded reasons are driven by aggregate age and unclassified rate", () => {
+  const now = new Date("2027-01-02T12:00:00Z");
+  const base: DataHealth = {
+    setNumber: 19,
+    patch: "19.2",
+    matches: 60,
+    matchesInWindow: 60,
+    boards: 500,
+    aggregation: { at: "2027-01-02T11:30:00Z", boards: 500, classified: 480, share: 0.04 },
+  };
+  assert.equal(UNCLASSIFIED_WARN_SHARE, 0.15);
+  assert.deepEqual(degradedDataReasons(base, now), []);
+
+  const old = { ...base, aggregation: { ...base.aggregation!, at: "2027-01-02T09:00:00Z" } };
+  assert.deepEqual(degradedDataReasons(old, now), ["stats are 180m old (limit 120m)"]);
+
+  const messy = { ...base, aggregation: { ...base.aggregation!, classified: 400, share: 0.2 } };
+  assert.deepEqual(degradedDataReasons(messy, now), ["20% of boards are unclassified"]);
+
+  assert.deepEqual(degradedDataReasons(null, now), ["data health unavailable"]);
+  assert.deepEqual(degradedDataReasons({ ...base, aggregation: null }, now), ["no aggregate yet"]);
 });
