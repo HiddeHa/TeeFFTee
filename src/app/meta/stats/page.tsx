@@ -6,6 +6,7 @@ import { CompViewTabs } from "@/components/comp-view-tabs";
 import { filterComps, type MetaQuery } from "@/components/comp-filters";
 import { DataAsOf } from "@/components/data-as-of";
 import { DataNote } from "@/components/data-note";
+import { DegradedDataBanner } from "@/components/degraded-data-banner";
 import { Glyph, Tag } from "@/components/glyph";
 import { Set19LaunchBand } from "@/components/set-19-launch-band";
 import { site } from "@/content/site";
@@ -147,13 +148,15 @@ export default async function CompStatsPage({ searchParams }: { searchParams: Me
         </div>
       </header>
 
+      <DegradedDataBanner health={health} />
+
       <section className="card mb-4 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="flex items-center gap-1.5 text-sm font-semibold"><Glyph name="chart" size={14} /> Data health</h2>
           <span className="chip">patch {META_STATS_PATCH}</span>
         </div>
         <p className="mt-2 text-xs text-muted">
-          {health ? `${formatGames(health.matchesInWindow)} matches played` : "Match count unavailable"} in the last {CRAWL_WINDOW_HOURS} hours on this patch. Comp stats use the full retained patch sample at aggregation time.
+          {health ? `${formatGames(health.matchesInWindow)} matches played` : "Match count unavailable"} in the last {CRAWL_WINDOW_HOURS} hours on this patch. Comp stats use the full retained patch sample at aggregation time. The crawler runs 6 cycles a day at 00:00, 04:00, 08:00, 12:00, 16:00 and 20:00 UTC with up to 300 matches per cycle.
         </p>
         <DataHealthBlock health={health} />
       </section>

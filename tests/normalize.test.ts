@@ -3,7 +3,7 @@ import test from "node:test";
 
 import matchFixture from "./fixtures/tft-match-set18.json";
 import type { TftMatchDto } from "../worker/riot-types";
-import { normalizeMatch, patchForSet, patchFromGameVersion } from "../worker/normalize";
+import { comparePatchLabels, normalizeMatch, patchForSet, patchFromGameVersion } from "../worker/normalize";
 
 /**
  * Patch attribution: a match that lands in the wrong patch window splits the
@@ -24,6 +24,33 @@ test("a version with numbers yields its major.minor pair", () => {
   assert.equal(patchFromGameVersion("19.10.1"), "19.10");
   // Two segments are enough.
   assert.equal(patchFromGameVersion("18.6"), "18.6");
+});
+
+test("a sub-patch letter in the version stays on the patch label", () => {
+  assert.equal(patchFromGameVersion("19.2b.712.1234"), "19.2b");
+  assert.equal(patchFromGameVersion("Version 19.2C.99"), "19.2c");
+  assert.equal(patchFromGameVersion("19.2b"), "19.2b");
+});
+
+test("sub-patches order after their base patch and never merge", () => {
+  assert.ok(comparePatchLabels("19.2", "19.2b") < 0);
+  assert.ok(comparePatchLabels("19.2b", "19.2c") < 0);
+  assert.ok(comparePatchLabels("19.2c", "19.3") < 0);
+  assert.ok(comparePatchLabels("19.2b", "19.2") > 0);
+  assert.equal(comparePatchLabels("19.2b", "19.2b"), 0);
+  assert.notEqual(comparePatchLabels("19.2", "19.2b"), 0);
+});
+
+test("patchForSet uses declared sub-patch windows by game time", () => {
+  const windows = [
+    { setNumber: 19, patch: "19.2", releasedAt: "2026-12-15" },
+    { setNumber: 19, patch: "19.2b", releasedAt: "2026-12-18" },
+    { setNumber: 19, patch: "19.2c", releasedAt: "2026-12-22" },
+  ];
+  assert.equal(patchForSet(19, new Date("2026-12-17T12:00:00Z"), windows), "19.2");
+  assert.equal(patchForSet(19, new Date("2026-12-18T00:00:00Z"), windows), "19.2b");
+  assert.equal(patchForSet(19, new Date("2026-12-22T10:00:00Z"), windows), "19.2c");
+  assert.equal(patchForSet(19, null, windows), "19.2c");
 });
 
 test("an unreadable version is null, never a guess", () => {

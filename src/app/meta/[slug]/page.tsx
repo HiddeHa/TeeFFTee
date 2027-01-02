@@ -5,6 +5,7 @@ import { Fragment, type ReactNode } from "react";
 
 import { CoachingCTA } from "@/components/coaching-cta";
 import { CompBoard } from "@/components/comp-board";
+import { DegradedDataBanner } from "@/components/degraded-data-banner";
 import { ItemPriority } from "@/components/item-priority";
 import { PositioningBoard } from "@/components/positioning-board";
 import { StagePlan } from "@/components/stage-plan";
@@ -19,6 +20,7 @@ import { loadCompAugments } from "@/lib/augment-stats";
 import { loadAugmentCatalogue } from "@/lib/augments";
 import { encodeCompBoard } from "@/lib/board-codec";
 import { META_STATS_PATCH, getComp, getRelatedComps } from "@/lib/data";
+import { loadDataHealth } from "@/lib/data-health";
 import { formatDate, formatGames, formatPercent, formatPlace } from "@/lib/format";
 
 // Stats are materialised by the crawler; revalidate so a fresh aggregation shows
@@ -93,6 +95,7 @@ export default async function CompPage({ params }: { params: Params }) {
   const relatedGuides = guides
     .filter((guide) => guide.compSlugs.includes(comp.slug))
     .slice(0, 3);
+  const health = await loadDataHealth(site.setNumber, META_STATS_PATCH);
   const stats = comp.visibleStats;
   const brief = metaBriefs[comp.slug];
   const early = brief
@@ -122,6 +125,8 @@ export default async function CompPage({ params }: { params: Params }) {
         <span className="px-2">/</span>
         <span className="text-fg/70">{comp.name}</span>
       </nav>
+
+      <DegradedDataBanner health={health} />
 
       <header className="mt-4 flex items-start gap-4">
         <TierBadge tier={comp.tier} />

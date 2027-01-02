@@ -1,5 +1,6 @@
 import { config, REGION_ROUTING, type Region, type SeedTier } from "./config";
 import type { RateLimiter } from "./limiter";
+import { createLogger } from "./log";
 import type { LadderResponse, RiotAccountDto, TftMatchDto } from "./riot-types";
 
 export class RiotApiError extends Error {
@@ -37,6 +38,8 @@ type HostKind = "platform" | "regional";
  * rate-limit slot before every request, translate HTTP failures into two
  * categories (retriable / terminal), and honour retry-after on 429.
  */
+const log = createLogger("riot");
+
 export class RiotClient {
   /** Counts every HTTP attempt, so the stub run can prove the budget is respected. */
   requestCount = 0;
@@ -149,6 +152,13 @@ export class RiotClient {
       if (response.status === 429) {
         const header = Number.parseFloat(response.headers.get("retry-after") ?? "1");
         const retryAfterMs = Math.max(1_000, Math.ceil((Number.isFinite(header) ? header : 1) * 1000));
+        log.warn("riot rate limited (HTTP 429)", {
+          status: 429,
+          region,
+          path,
+          attempt,
+          retryAfterMs,
+        });
         this.limiter.pause(retryAfterMs);
         if (attempt === config.maxRetries) {
           throw new RiotApiError("rate limited: retries exhausted", 429, true, retryAfterMs);
@@ -157,6 +167,7 @@ export class RiotClient {
       }
 
       if (response.status === 401 || response.status === 403) {
+        log.error("riot key rejected", { status: response.status, region, path });
         throw new RiotApiError(
           `Riot rejected the API key (HTTP ${response.status}). Development keys expire every ` +
             "24 hours — regenerate it, or set RIOT_API_BASE_URL to the local stub.",

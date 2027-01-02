@@ -33,6 +33,10 @@ services:
       db:
         condition: service_healthy
     stop_grace_period: 45s
+    command:
+      - sh
+      - -c
+      - npx drizzle-kit migrate && exec node --import tsx worker/schedule.ts
     environment:
       DATABASE_URL: postgres://tft:${POSTGRES_PASSWORD:-tft}@db:5432/tft
       # Dev keys expire every 24 hours. A production key is what you want here.
@@ -42,7 +46,9 @@ services:
       CRAWL_BUDGET_PERCENT: ${CRAWL_BUDGET_PERCENT:-65}
       CRAWL_SEED_TIERS: ${CRAWL_SEED_TIERS:-challenger,grandmaster}
       CRAWL_CONCURRENCY: ${CRAWL_CONCURRENCY:-4}
-      CRAWL_LOOP_INTERVAL_SECONDS: ${CRAWL_LOOP_INTERVAL_SECONDS:-300}
+      CRAWL_FETCH_LIMIT: ${CRAWL_FETCH_LIMIT:-300}
+      # Fixed UTC cycle times: 6 cycles a day, about 42 a week (same as the hosted crawler).
+      CRAWL_SCHEDULE_TIMES_UTC: ${CRAWL_SCHEDULE_TIMES_UTC:-00:00,04:00,08:00,12:00,16:00,20:00}
       # How often comp_stats is re-materialised. Pages revalidate every 5 minutes,
       # so this is the effective freshness of the numbers on the site.
       CRAWL_AGGREGATE_MINUTES: ${CRAWL_AGGREGATE_MINUTES:-30}

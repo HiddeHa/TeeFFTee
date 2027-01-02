@@ -91,11 +91,17 @@ export const config = {
   /**
    * Matches one loop cycle fetches. A cycle costs discovery (~1 request per
    * player) plus this many match requests, so on a development key, at ~1.8 s
-   * per match, 500 is ~15 minutes. The number is what decides how often the
-   * aggregate timer gets a chance to fire: 1,000 made every cycle 40 minutes and
-   * left the site reading a half-hour-old aggregate.
+   * per match, 500 is ~15 minutes. The hosted container runs 300 per cycle
+   * (compose.crawl.neon.yml); this default matches that so a local run and the
+   * hosted crawler use the same schedule.
    */
-  fetchLimitPerCycle: intEnv("CRAWL_FETCH_LIMIT", 500),
+  fetchLimitPerCycle: intEnv("CRAWL_FETCH_LIMIT", 300),
+  /**
+   * Pending queue rows older than this are not claimed any more, so stale
+   * match ids cannot eat a cycle's fetch budget. They are left in the table
+   * until a separate cleanup deletes them.
+   */
+  queueMaxAgeHours: Math.max(1, intEnv("CRAWL_QUEUE_MAX_AGE_HOURS", 48)),
   /**
    * Players whose Riot ID is resolved per `crawl -- names` run. One request per
    * player, so this is a quota decision: raise it on a production key.

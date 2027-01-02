@@ -58,14 +58,43 @@ export type NormalizedMatch = {
 };
 
 /**
- * Game versions look like "18.5.712.1234" or "Version 18.5.712.1234".
- * The patch is the leading major.minor pair.
+ * Game versions look like "18.5.712.1234", "Version 18.5.712.1234" or, for a
+ * mid-patch update, "19.2b.712.1234". The patch is the leading major.minor pair
+ * plus an optional letter suffix, lowercased (19.2b, 19.2c).
  */
 export function patchFromGameVersion(version: string | null | undefined): string | null {
   if (!version) return null;
-  const match = /(\d+)\.(\d+)\.(\d+)/.exec(version) ?? /(\d+)\.(\d+)/.exec(version);
+  const match = /(\d+)\.(\d+)([A-Za-z])?(?:\.|$)/.exec(version);
   if (!match || match[1] === undefined || match[2] === undefined) return null;
-  return `${match[1]}.${match[2]}`;
+  const suffix = match[3] ? match[3].toLowerCase() : "";
+  return `${match[1]}.${match[2]}${suffix}`;
+}
+
+/**
+ * Patch label order: 19.2 < 19.2b < 19.2c < 19.3 < 19.10. Numeric segments
+ * compare as numbers, and a sub-patch letter sorts after the base patch.
+ * Sub-patches never compare equal to their base patch, so they cannot merge.
+ */
+export function comparePatchLabels(a: string, b: string): number {
+  const parse = (label: string) => {
+    const match = /^(\d+)\.(\d+)([A-Za-z])?$/.exec(label.trim());
+    if (!match) return null;
+    return {
+      major: Number(match[1]),
+      minor: Number(match[2]),
+      suffix: (match[3] ?? "").toLowerCase(),
+    };
+  };
+  const left = parse(a);
+  const right = parse(b);
+  if (!left || !right) return a.localeCompare(b);
+  if (left.major !== right.major) return left.major - right.major;
+  if (left.minor !== right.minor) return left.minor - right.minor;
+  if (left.suffix === right.suffix) return 0;
+  // Base patch first, then lettered sub-patches in letter order.
+  if (left.suffix === "") return -1;
+  if (right.suffix === "") return 1;
+  return left.suffix.localeCompare(right.suffix);
 }
 
 /**
@@ -91,7 +120,7 @@ export function patchForSet(
     : declared;
   if (candidates.length === 0) return null;
   const latest = [...candidates].sort((a, b) =>
-    b.patch.localeCompare(a.patch, undefined, { numeric: true }),
+    comparePatchLabels(b.patch, a.patch),
   )[0];
   return latest?.patch ?? null;
 }

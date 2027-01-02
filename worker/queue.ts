@@ -71,11 +71,14 @@ export async function claimBatch(limit: number): Promise<QueueRow[]> {
     WHERE q.match_id IN (
       SELECT match_id
       FROM match_queue
-      WHERE status = 'pending'
-         OR (
-           status = 'fetching'
-           AND claimed_at < now() - make_interval(mins => ${config.claimTimeoutMinutes})
-         )
+      WHERE enqueued_at >= now() - make_interval(hours => ${config.queueMaxAgeHours})
+        AND (
+          status = 'pending'
+          OR (
+            status = 'fetching'
+            AND claimed_at < now() - make_interval(mins => ${config.claimTimeoutMinutes})
+          )
+        )
       ORDER BY enqueued_at DESC
       LIMIT ${limit}
       FOR UPDATE SKIP LOCKED

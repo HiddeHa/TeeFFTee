@@ -444,6 +444,15 @@ The hosted crawler writes to the same **Prisma Postgres** database the site read
 The filename and comments in [compose.crawl.neon.yml](compose.crawl.neon.yml)
 are historical. Unlike `compose.crawl.yml`, it runs no local database.
 
+On the hosted Prisma Postgres database the crawler does not run continuously:
+`compose.crawl.neon.yml` starts `worker/schedule.ts`, which runs 6 cycles a day
+at fixed UTC times (00:00, 04:00, 08:00, 12:00, 16:00, 20:00 — about 42 a week)
+with up to 300 matches per cycle, and the ladder job runs once a day. The same
+6 x 300 schedule is what the running container has used. That schedule does
+NOT fit the Prisma free plan (see [docs/crawl-schedule.md](docs/crawl-schedule.md)
+for the ~540k operations/month estimate and the open choice: paid plan, move
+the database, or change the public claim).
+
 1. On the existing Docker host, use the original Compose project directory.
    Confirm `docker compose -f compose.crawl.neon.yml ps` lists `teefftee-crawler-1`.
    If not, check the project before proceeding to avoid starting a second loop.
